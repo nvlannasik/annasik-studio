@@ -8,6 +8,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 - [Design](#design)
 - [Material and layout](#material-and-layout)
 - [Several colors of heat transfer vinyl](#several-colors-of-heat-transfer-vinyl)
+- [See it on a shirt](#see-it-on-a-shirt)
 - [Print and cut](#print-and-cut)
 - [Blade, speed, and size](#blade-speed-and-size)
 - [Files and shortcuts](#files-and-shortcuts)
@@ -127,6 +128,23 @@ This was not tested on a shirt yet. Start with a small design and an old piece o
 | **Alignment frame** | Cuts the same rectangle around every layer. Trim the plastic along it, then line up the corners on the shirt. Good for designs that are hard to align, but it uses more material |
 
 Parts smaller than 1 mm join the color around them. Photos and gradients become a few flat colors. In a picture with a background, areas in the color of the background are left open; turn on **Fill holes** for the picture to cut them too.
+
+## See it on a shirt
+
+Choose **Shirt** at the top. It shows the design on a shirt in its real size, following the folds of the cloth. Nothing can be cut from here, and nothing about the cut changes.
+
+![The design on a black shirt, with the color and width of the shirt on the right](images/shirt.png)
+
+1. Lay your shirt flat, measure it from side to side just below the sleeves, and enter that at **Shirt width**. Sizes S, M, and L differ between brands, so the app cannot know it.
+2. Choose the color of the shirt.
+3. Drag the design to its place, or press the arrow keys to move it by 1 mm. With Shift, 1 cm.
+4. Click **Save picture of the shirt** for a JPG.
+
+Text and shapes need a color, in the **Objects** tab. With **Split the design by color** on, you see the vinyl colors, and a color that is not cut shows the shirt.
+
+**Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. The photo keeps its own color, and is saved only in your browser and in the project file.
+
+Colors on the screen are not exactly those of the shirt and the vinyl. There is only a front view so far.
 
 ## Print and cut
 

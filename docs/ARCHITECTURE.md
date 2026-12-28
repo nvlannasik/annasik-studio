@@ -113,6 +113,15 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Catatan "sudah dipotong" menempel pada hasil pemisahan (`cutLayers.of`), jadi hilang kalau desain, jumlah, atau urutannya berubah. Tidak disimpan.
 - Mode ini mematikan cetak lalu potong, dan mengabaikan objek yang disembunyikan, karena tiap warna dipotong dari bahan lain.
 
+## Kaos (mockup)
+- `core/mockup.ts` membaca kain dari foto (`clothOf`): terang tiap piksel, dan ke mana lipatan menggeser gambar. `dye` mengganti warna kain, `printOn` menempelkan desain mengikuti lipatan dan bayangannya. Semuanya fungsi murni.
+- Pergeseran di lipatan adalah perkiraan dari terang dan gelapnya foto, supaya terlihat wajar. Bukan bentuk 3D yang diukur.
+- Kaos bawaan (`apps/web/src/shirt/`) berasal dari foto CC0 di Wikimedia Commons. Kaosnya dibuat abu-abu dengan latar transparan, dan latar aslinya disimpan terpisah, supaya pinggirnya bersih untuk warna apa pun.
+- Foto milik pemakai tidak dipisahkan dari latarnya, jadi warnanya tetap dan desain bisa keluar dari pinggir kaos. Fotonya dikecilkan dan disimpan ulang sebagai JPG, sehingga data lokasi di dalamnya ikut hilang.
+- Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.
+- Desainnya digambar oleh `drawDesign`, fungsi yang sama dengan yang dipakai lapisan warna. Kalau desain dipecah per warna, yang tampil adalah hasil pemisahannya.
+- Memotong tidak bisa dilakukan dari tampilan ini, karena gambarnya tidak menunjukkan apa yang akan dipotong.
+
 ## Cetak lalu potong (Fase 4)
 - Objek selain gambar dicetak kalau punya warna (`fill`, dan `backing` untuk alas teks). `colors.ts` menempatkan warnanya dengan `placePaths`, fungsi yang juga menempatkan garis potong, jadi keduanya tidak bisa berbeda.
 - `printOnly`: objek dicetak tetapi tidak pernah masuk ke data potong. Penyaringannya di `layout()` di `core`. Tempatnya tetap dihitung untuk jarak antarsalinan.

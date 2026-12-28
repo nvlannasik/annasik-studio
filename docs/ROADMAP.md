@@ -20,6 +20,8 @@ Polyflex wajib mengingatkan mirror. Angka tekanan/kecepatan preset harus dari ha
 
 Lapisan warna (28 Des 2026): desain berwarna dipecah menjadi satu potongan per warna polyflex, bersebelahan dengan tumpukan 1 mm. Rancangannya di `docs/superpowers/specs/2026-12-28-lapisan-warna-polyflex-design.md`. Belum dites di mesin.
 
+Mockup kaos (28 Des 2026): desain dilihat di kaos dalam ukuran sebenarnya, dengan kaos bawaan atau foto sendiri. Berikutnya, kalau Noval setuju setelah melihat percobaannya: foto itu dijadikan kaos 3D yang bisa diputar. Tampak belakang menunggu foto yang lisensinya bebas.
+
 ## Fase 4: print and cut tanpa sensor
 Cetak lembar A4/A3 skala 100% dengan 3 tanda. Geser pisau ke tiap tanda, catat posisinya, hitung transform affine, lalu potong.
 Tolak jika transform tidak wajar (terbalik, skala meleset lebih dari 10%, putaran lebih dari 10 derajat). Butuh langkah geser 0,1 mm.

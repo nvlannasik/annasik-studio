@@ -6,6 +6,7 @@ import {
   Moon,
   Redo2,
   Save,
+  Shirt,
   SquareDashed,
   Sun,
   Undo2,
@@ -15,10 +16,11 @@ import {
 import { IconButton, shortcut } from './IconButton';
 import { t } from './i18n';
 
-export type View = 'material' | 'machine';
+export type View = 'material' | 'machine' | 'mockup';
 const VIEWS = [
   ['material', 'Bahan', SquareDashed],
   ['machine', 'Mesin 3D', Box],
+  ['mockup', 'Kaos', Shirt],
 ] as const;
 
 interface TopBarProps {

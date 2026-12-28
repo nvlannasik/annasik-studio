@@ -7,7 +7,9 @@ import {
   type DesignObject,
   type ImageSpec,
   type LayerSpec,
+  type MockupSpec,
   NO_LAYERS,
+  NO_MOCKUP,
   type Shape,
   type SvgSpec,
   type TextSpec,
@@ -31,7 +33,9 @@ export function writeProject(project: Project): string {
   const objects = project.objects.map((o) =>
     o.image ? { ...o, image: { ...o.image, data: toBase64(o.image.data) } } : o,
   );
-  return JSON.stringify({ app: 'jinka-studio', version: VERSION, ...project, objects, fonts });
+  const { photo, ...shirt } = project.mockup;
+  const mockup = photo ? { ...shirt, photo: { ...photo, data: toBase64(photo.data) } } : shirt;
+  return JSON.stringify({ app: 'jinka-studio', version: VERSION, ...project, objects, mockup, fonts });
 }
 
 export function readProject(text: string): Project {
@@ -64,6 +68,7 @@ export function parseProject(raw: unknown): Project {
     copies: check(number(p.copies, 1, 500), Number.isInteger),
     // Not in projects from before this existed.
     layers: p.layers === undefined ? NO_LAYERS : parseLayers(object(p.layers)),
+    mockup: p.mockup === undefined ? NO_MOCKUP : parseMockup(object(p.mockup)),
     material: {
       materialWidth: number(m.materialWidth, 10, 5000),
       isSheet: boolean(m.isSheet),
@@ -91,6 +96,20 @@ const parseLayers = (l: Raw): LayerSpec => ({
     .map(object)
     .map((pair) => ({ color: color(pair.color), into: color(pair.into) })),
 });
+
+function parseMockup(m: Raw): MockupSpec {
+  const shirt = {
+    color: color(m.color),
+    chest: number(m.chest, 100, 2000),
+    x: number(m.x, -2000, 2000),
+    y: number(m.y, -2000, 2000),
+  };
+  if (m.photo === undefined) return shirt;
+  const photo = object(m.photo);
+  const left = number(photo.left, 0, 1);
+  const right = check(number(photo.right, 0, 1), (n) => n > left);
+  return { ...shirt, photo: { data: bytes(photo.data), left, right, collar: number(photo.collar, 0, 1) } };
+}
 
 function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
   return {
@@ -203,7 +222,7 @@ function toBase64(data: Uint8Array): string {
   for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
   return btoa(binary);
 }
-function fromBase64(text: string): Uint8Array {
+export function fromBase64(text: string): Uint8Array {
   let binary = '';
   try {
     binary = atob(text);

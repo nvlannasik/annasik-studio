@@ -5,6 +5,7 @@ export * from './geometry';
 export * from './hpgl';
 export * from './job';
 export * from './layout';
+export * from './mockup';
 export * from './pack';
 export * from './progress';
 export * from './register';

@@ -57,9 +57,15 @@ function inWorker<N extends keyof Tasks>(
 /** Has nothing that could be split into colors. */
 export const isUnpainted = (o: DesignObject) => !isPicture(o) && !layersOf(o, false).length;
 
-/** The design as it will look on the shirt, upright and not mirrored. null when there is nothing in color. */
-async function drawDesign(objects: DesignObject[]): Promise<{ pixels: ImageData; scale: number } | null> {
-  const painted = objects.filter((o) => !isUnpainted(o));
+/**
+ * The design as it will look on the shirt, upright and not mirrored. null when there is nothing in color. `mirror`
+ * tells whether the objects are mirrored now. `scale` is the size of a pixel in mm.
+ */
+export async function drawDesign(
+  objects: DesignObject[],
+  mirror: boolean,
+): Promise<{ pixels: ImageData; scale: number } | null> {
+  const painted = (mirror ? mirrorItems(objects) : objects).filter((o) => !isUnpainted(o));
   if (!painted.length) return null;
   const all = extent(
     painted.map((o) => {
@@ -98,7 +104,7 @@ const orderOf = (palette: string[], order: string[]) =>
     : palette;
 
 /** The same list as before when it still holds the same objects. */
-function useSame(objects: DesignObject[]): DesignObject[] {
+export function useSame(objects: DesignObject[]): DesignObject[] {
   const last = useRef(objects);
   const isSame =
     last.current.length === objects.length && last.current.every((object, i) => object === objects[i]);
@@ -143,9 +149,8 @@ export function useLayers(
     const timer = setTimeout(async () => {
       let picture: DesignColors | null = null;
       try {
-        // On the shirt it is the right way round again.
         const { objects, mirror, count } = wanted;
-        const drawn = await drawDesign(mirror ? mirrorItems(objects) : objects);
+        const drawn = await drawDesign(objects, mirror);
         if (isGone) return;
         if (drawn) {
           const { pixels, scale } = drawn;

@@ -481,7 +481,7 @@ h1 {
   background: var(--line);
 }
 .segments.views {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, auto);
 }
 .views span {
   padding: 0 14px;
@@ -793,6 +793,101 @@ main[data-dragging="true"] .stage {
 .machine-view {
   cursor: move;
 }
+.mockup {
+  position: absolute;
+  inset: 16px;
+  display: grid;
+  place-content: center;
+  container-type: size;
+}
+.mockup > div {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+}
+.mockup canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  touch-action: none;
+}
+.mockup canvas[data-over="true"] {
+  cursor: move;
+}
+.measure {
+  position: absolute;
+  touch-action: none;
+}
+/* Easier to grab than it looks. */
+.measure::before {
+  content: "";
+  position: absolute;
+  background: var(--strong);
+}
+.measure:not([data-line="collar"]) {
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  translate: -50%;
+  cursor: ew-resize;
+}
+.measure:not([data-line="collar"])::before {
+  inset: 0 8px;
+}
+.measure[data-line="collar"] {
+  left: 0;
+  right: 0;
+  height: 18px;
+  translate: 0 -50%;
+  cursor: ns-resize;
+}
+.measure[data-line="collar"]::before {
+  inset: 8px 0;
+}
+.measure span {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--strong);
+  color: var(--panel);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.measure[data-line="right"] span {
+  right: 14px;
+  left: auto;
+}
+.shirt-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shirt-colors label {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.shirt-colors input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.shirt-colors label:has(:checked) {
+  outline: 2px solid var(--strong);
+  outline-offset: 2px;
+}
+.shirt-colors label:has(:focus-visible) {
+  outline: 3px solid var(--strong);
+  outline-offset: 2px;
+}
 .empty {
   position: absolute;
   inset: 0;
@@ -1037,7 +1132,8 @@ aside {
 }
 .tablist {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   padding: 0 10px;
   border-bottom: 1px solid var(--line);
 }
@@ -1138,6 +1234,9 @@ footer {
   padding: 14px 16px 16px;
   overflow-y: auto;
   border-top: 1px solid var(--line);
+}
+footer[hidden] {
+  display: none;
 }
 .stats {
   display: flex;

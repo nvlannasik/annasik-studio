@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Project, parseProject, readProject, writeProject } from '../src/project';
-import { NO_LAYERS } from '../src/useDesign';
+import { NO_LAYERS, NO_MOCKUP } from '../src/useDesign';
 
 // biome-ignore lint/suspicious/noExplicitAny: these tests break the file on purpose.
 type Loose = any;
@@ -114,6 +114,13 @@ const project: Project = {
     skipped: ['#ffffff'],
     joined: [{ color: '#ffb84d', into: '#fac81e' }],
   },
+  mockup: {
+    color: '#fafafa',
+    chest: 520,
+    x: -12.5,
+    y: 90,
+    photo: { data: new Uint8Array([9, 0, 255]), left: 0.2, right: 0.8, collar: 0.15 },
+  },
   material: {
     materialWidth: 210,
     isSheet: true,
@@ -145,6 +152,11 @@ test('a project from before the color layers opens with one color', () => {
   const old = JSON.parse(writeProject(project));
   delete old.layers;
   expect(readProject(JSON.stringify(old)).layers).toEqual(NO_LAYERS);
+});
+test('projects from before there were shirts still open', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.mockup;
+  expect(readProject(JSON.stringify(old)).mockup).toEqual(NO_MOCKUP);
 });
 test('layers from before colors could be joined still open', () => {
   const old = JSON.parse(writeProject(project));
@@ -212,6 +224,12 @@ describe('files that cannot be used', () => {
       'layer color with something else in it',
       (p) => {
         p.layers.order = ['url(https://a.b)'];
+      },
+    ],
+    [
+      'shirt that is as wide as nothing',
+      (p) => {
+        p.mockup.photo.right = p.mockup.photo.left;
       },
     ],
     [

@@ -47,6 +47,7 @@ import {
   Layers,
   Scissors,
   Shapes,
+  Shirt,
   SlidersHorizontal,
   TriangleAlert,
 } from 'lucide-react';
@@ -61,6 +62,8 @@ import { importSvg } from './importSvg';
 import { LayerPanel } from './LayerPanel';
 import { arrangeLayer, isUnpainted, useLayers, withoutFrame } from './layers';
 import { MachinePanel } from './MachinePanel';
+import { MockupPanel } from './MockupPanel';
+import { MockupView } from './MockupView';
 import { coversMark, MARK_PLACES, marksOn, REGISTER_PROBLEMS } from './marks';
 import { ObjectList } from './ObjectList';
 import { Preview } from './Preview';
@@ -88,6 +91,7 @@ import {
   toMachine,
   toPacing,
 } from './settings';
+import { jpgOf, useArt } from './shirt';
 import { steadySleep } from './steadySleep';
 import { loadArt, readArt } from './svgPicture';
 import { TextPanel } from './TextPanel';
@@ -103,7 +107,8 @@ const TABS = [
   ['material', 'Bahan', Layers],
   ['machine', 'Mesin', SlidersHorizontal],
 ] as const;
-type Tab = (typeof TABS)[number][0];
+const SHIRT_TAB = ['shirt', 'Kaos', Shirt] as const;
+type Tab = (typeof TABS)[number][0] | 'shirt';
 const ignore = () => {};
 
 /** Whether a print of one is also right for the other. */
@@ -122,6 +127,13 @@ export function App() {
   });
   const [view, setView] = useState<View>('material');
   const [tab, setTab] = useState<Tab>('object');
+  const changeView = (to: View) => {
+    setView(to);
+    if (to === 'mockup') setTab('shirt');
+    else if (tab === 'shirt') setTab('object');
+  };
+  const shirtCanvas = useRef<HTMLCanvasElement>(null);
+  const [isMeasuring, setIsMeasuring] = useState(false);
   /** What the machine is doing. Stays until the user has seen how it ended. */
   const [run, setRun] = useState<Run | null>(null);
   const changeRun = (change: Partial<Run>) => setRun((r) => r && { ...r, ...change });
@@ -214,7 +226,7 @@ export function App() {
 
   const fail = (e: unknown) => say(messageOf(e), true);
   const design = useDesign(fail);
-  const { objects, shown: active, chosen, selected, mirror, copies, layers, fonts } = design;
+  const { objects, shown: active, chosen, selected, mirror, copies, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
 
@@ -240,6 +252,7 @@ export function App() {
         mirror,
         copies,
         layers,
+        mockup,
         material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
         fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
       };
@@ -249,6 +262,7 @@ export function App() {
       mirror,
       copies,
       layers,
+      mockup,
       fonts,
       materialWidth,
       isSheet,
@@ -262,8 +276,8 @@ export function App() {
   );
   function openProject(project: Project, isRestore = false) {
     design.addFonts(project.fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
-    const { objects, mirror, copies, layers } = project;
-    design.load({ objects, mirror, copies, layers }, isRestore);
+    const { objects, mirror, copies, layers, mockup } = project;
+    design.load({ objects, mirror, copies, layers, mockup }, isRestore);
   }
 
   // Nothing is saved before the last design is back, so an empty start cannot overwrite it.
@@ -321,6 +335,7 @@ export function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
   useEffect(forgetSheet, [machine.connected, isPrinted, materialWidth, materialLength]);
   const split = useLayers(design, isLayered, gap, fail);
+  const art = useArt(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
   /** How often each color was cut. Starts again when the layers are different ones. */
   const [cutLayers, setCutLayers] = useState<{
     of: unknown;
@@ -510,6 +525,15 @@ export function App() {
       target.closest?.('input, textarea, select, [role="tablist"], [role="dialog"], [role="menu"], .machine')
     )
       return;
+    // The shirt shows the print, so that is what moves.
+    if (view === 'mockup') {
+      const way = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+      if (!way) return;
+      const mm = e.shiftKey ? 10 : 1;
+      design.changeMockup({ x: mockup.x + way[0]! * mm, y: mockup.y + way[1]! * mm });
+      e.preventDefault();
+      return;
+    }
     if (!chosen.length) return;
     if (key === 'delete' || key === 'backspace') {
       if (!e.repeat) design.remove(chosen.map((o) => o.id));
@@ -853,6 +877,12 @@ export function App() {
     }
   }
 
+  function saveMockup() {
+    if (!shirtCanvas.current) return;
+    download(jpgOf(shirtCanvas.current) as BlobPart, 'image/jpeg', 'jpg', objects[0], t('kaos'));
+    say(t('Gambar kaos disimpan ke folder unduhan.'));
+  }
+
   // The layers are cut from other material than what is hidden.
   const used = isLayered ? [] : objects.filter((o) => o.hidden && o.paths.length).map(footprint);
   // It is cut last, so it is the last line of the job.
@@ -887,7 +917,7 @@ export function App() {
             : undefined
         }
         view={view}
-        onView={setView}
+        onView={changeView}
         isEmpty={!objects.length}
         busy={machine.busy}
         connected={machine.connected}
@@ -977,7 +1007,15 @@ export function App() {
         <div className="stage" data-view={view}>
           {/* What is on the screen is what is being cut, so it must not change meanwhile. */}
           <div key={uiLanguage} className="picture" inert={machine.busy}>
-            {view === 'machine' ? (
+            {view === 'mockup' ? (
+              <MockupView
+                design={design}
+                art={art}
+                isMeasuring={isMeasuring}
+                canvas={shirtCanvas}
+                onError={fail}
+              />
+            ) : view === 'machine' ? (
               <Suspense fallback={null}>
                 <MachineView
                   {...shown}
@@ -1071,7 +1109,7 @@ export function App() {
           onValueChange={(value) => setTab(value as Tab)}
         >
           <Tabs.List className="tablist" aria-label={t('Setelan')}>
-            {TABS.map(([id, name, Icon]) => (
+            {(view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(([id, name, Icon]) => (
               <Tabs.Trigger key={id} value={id}>
                 <Icon size={16} aria-hidden="true" />
                 {t(name)}
@@ -1079,6 +1117,17 @@ export function App() {
             ))}
           </Tabs.List>
           <Tabs.Content key={tab} className="settings" value={tab} tabIndex={-1}>
+            {tab === 'shirt' && (
+              <MockupPanel
+                design={design}
+                art={art}
+                unit={unit}
+                isMeasuring={isMeasuring}
+                onMeasure={setIsMeasuring}
+                unpainted={active.some(isUnpainted) ? named(active.filter(isUnpainted)) : undefined}
+                onError={fail}
+              />
+            )}
             {tab === 'object' && isLocked && (
               <section>
                 <p className="hint">
@@ -1128,7 +1177,7 @@ export function App() {
                 onError={fail}
               />
             )}
-            {!(tab === 'object' && isLocked) && (
+            {tab !== 'shirt' && !(tab === 'object' && isLocked) && (
               <Inspector
                 tab={tab}
                 isFromFront={isFromFront}
@@ -1192,7 +1241,16 @@ export function App() {
             )}
           </Tabs.Content>
         </Tabs.Root>
-        <footer>
+        {/* Nothing is cut from here, because this picture does not show what would be cut. */}
+        {view === 'mockup' && (
+          <footer>
+            <button type="button" className="strong" onClick={saveMockup}>
+              <ImageDown size={18} aria-hidden="true" />
+              {t('Simpan gambar kaos')}
+            </button>
+          </footer>
+        )}
+        <footer hidden={view === 'mockup'}>
           {job && (
             <dl className="stats">
               <div>

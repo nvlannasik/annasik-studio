@@ -10,6 +10,41 @@ export const en = {
   Bahan: 'Material',
   'Mesin 3D': '3D machine',
   'Versi baru siap': 'New version ready',
+
+  // The design on a shirt
+  Kaos: 'Shirt',
+  kaos: 'shirt',
+  'Desain di kaos': 'The design on a shirt',
+  'Melihat desain di kaos dalam ukuran sebenarnya. Tidak mengubah apa pun yang dipotong.':
+    'Shows the design on a shirt in its real size. It changes nothing about what is cut.',
+  'Ukur kaosmu dari sisi ke sisi tepat di bawah lengan, lalu isi di Lebar kaos. Ukuran S, M, dan L berbeda di setiap merek.':
+    'Measure your shirt from side to side just below the sleeves, and enter it at Shirt width. Sizes S, M, and L differ between brands.',
+  'Warna di layar tidak sama persis dengan warna kaos dan polyflex.':
+    'Colors on the screen are not exactly those of the shirt and the vinyl.',
+  'Warna kaos': 'Shirt color',
+  'Warna lain': 'Another color',
+  'Lebar kaos': 'Shirt width',
+  'Pakai foto kaos sendiri': 'Use a photo of your own shirt',
+  'Ganti foto': 'Change photo',
+  'Kaos bawaan': 'Built-in shirt',
+  'Tampilkan garis ukur': 'Show measuring lines',
+  'Geser garisnya di foto: kiri dan kanan ke sisi kaos di bawah lengan, dan satu ke bawah kerah.':
+    'Drag the lines on the photo: left and right to the sides of the shirt below the sleeves, and one to the lowest point of the collar.',
+  'Sisi kiri': 'Left side',
+  'Sisi kanan': 'Right side',
+  'Bawah kerah': 'Below collar',
+  'Letak desain': 'Place of the design',
+  'Dari kerah': 'From the collar',
+  'Dari tengah': 'From the middle',
+  'Ke tengah kaos': 'To the middle of the shirt',
+  'Belum ada desain. Tambahkan gambar, teks, atau bentuk di kiri.':
+    'There is no design yet. Add a picture, text, or shape on the left.',
+  'Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.':
+    'The design is {width} × {height}. Drag it on the shirt.',
+  '{name} belum diberi warna, jadi tidak terlihat di kaos.':
+    '{name} has no color yet, so it cannot be seen on the shirt.',
+  'Simpan gambar kaos': 'Save picture of the shirt',
+  'Gambar kaos disimpan ke folder unduhan.': 'The picture of the shirt was saved to the downloads folder.',
   'Tema terang': 'Light theme',
   'Tema gelap': 'Dark theme',
   'Belum terhubung': 'Not connected',

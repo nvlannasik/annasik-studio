@@ -185,3 +185,30 @@ test('nothing stays in Indonesian while cutting color layers', async ({ page }) 
   await expect(button(page, 'Open the color layers')).toBeVisible();
   await expectEnglish(page);
 });
+
+test('nothing stays in Indonesian on the shirt', async ({ page }) => {
+  await chooseEnglish(page);
+  await page.getByTestId('file').setInputFiles({
+    name: 'a.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="50mm" viewBox="0 0 50 50"><rect width="40" height="40" fill="#fac81e"/></svg>',
+    ),
+  });
+  await button(page, 'Add text').click();
+  await page.getByRole('radio', { name: 'Shirt', exact: true }).check();
+  await expect(page.getByText('Drag it on the shirt.')).toBeVisible();
+  await expect(page.getByText('so it cannot be seen on the shirt')).toBeVisible();
+  await expectEnglishHelp(page);
+  await page.getByTestId('shirt-file').setInputFiles({
+    name: 'shirt.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot(),
+  });
+  await expect(button(page, 'Built-in shirt')).toBeVisible();
+  await expect(page.getByLabel('Left side')).toBeVisible();
+  await expectEnglish(page);
+  await button(page, 'Save picture of the shirt').click();
+  await expect(page.getByRole('status')).toContainText('saved to the downloads folder');
+  await expectEnglish(page);
+});

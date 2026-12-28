@@ -1,0 +1,210 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const show = (page: Page, name: 'Bahan' | 'Mesin 3D' | 'Kaos') =>
+  page.getByRole('group', { name: 'Tampilan' }).getByRole('radio', { name }).check();
+const shirt = (page: Page) => page.getByRole('img', { name: 'Desain di kaos' });
+const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
+
+/** 100 mm wide, red on the left and green on the right. */
+const FLAG = `<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="80mm" viewBox="0 0 100 80">
+<path d="M0 0h50v80h-50z" fill="#e02020"/><path d="M50 0h50v80h-50z" fill="#20c040"/></svg>`;
+async function openFlag(page: Page) {
+  await page
+    .getByTestId('file')
+    .setInputFiles({ name: 'bendera.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(FLAG) });
+  await expect(field(page, 'Lebar')).toHaveValue('10');
+}
+/** Where the red and the green are on the picture, and the color of the shirt below the print. */
+const look = (page: Page) =>
+  shirt(page).evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+    const box = () => ({ left: width, right: 0, top: height, bottom: 0 });
+    const [red, green] = [box(), box()];
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const [r, g, b] = data.subarray((y * width + x) * 4) as unknown as [number, number, number];
+        const found =
+          r > 90 && g < r / 2 && b < r / 2 ? red : g > 70 && r < g / 2 && b < g * 0.7 ? green : null;
+        if (!found) continue;
+        found.left = Math.min(found.left, x);
+        found.right = Math.max(found.right, x);
+        found.top = Math.min(found.top, y);
+        found.bottom = Math.max(found.bottom, y);
+      }
+    const at = (Math.round(height * 0.8) * width + Math.round(width / 2)) * 4;
+    return { width, height, red, green, cloth: [...data.subarray(at, at + 3)] };
+  });
+const isPrinted = async (page: Page) => {
+  const { red } = await look(page);
+  return red.right > red.left;
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+test('the design is on the shirt in its real size, below the collar, and not mirrored', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const { width, height, red, green } = await look(page);
+  // The shirt is 56 cm wide, from 25.7% to 74% of the photo.
+  const perMm = (0.483 * width) / 560;
+  expect(red.right).toBeLessThan(green.left + 6);
+  expect((green.right - red.left) / perMm).toBeGreaterThan(98);
+  expect((green.right - red.left) / perMm).toBeLessThan(102);
+  expect((red.top - 0.212 * height) / perMm).toBeGreaterThan(78);
+  expect((red.top - 0.212 * height) / perMm).toBeLessThan(82);
+  // Also when it is mirrored for the machine.
+  await show(page, 'Bahan');
+  await page.getByRole('tab', { name: 'Bahan' }).click();
+  await page.getByLabel('Cermin seluruh desain').check();
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  await page.waitForTimeout(500);
+  const again = await look(page);
+  expect(again.red.right).toBeLessThan(again.green.left + 6);
+});
+
+test('nothing can be cut from the shirt, and the other views stay as they were', async ({ page }) => {
+  await openFlag(page);
+  await expect(button(page, 'Potong sekarang')).toBeVisible();
+  await show(page, 'Kaos');
+  await expect(button(page, 'Potong sekarang')).toBeHidden();
+  await expect(page.getByRole('tab', { name: 'Kaos' })).toHaveAttribute('data-state', 'active');
+  await show(page, 'Bahan');
+  await expect(button(page, 'Potong sekarang')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Kaos' })).toHaveCount(0);
+  await expect(field(page, 'Lebar')).toHaveValue('10');
+});
+
+test('dragging moves the print, the arrows move it by 1 mm, and it can go back to the middle', async ({
+  page,
+}) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const { width, red, green } = await look(page);
+  const box = (await shirt(page).boundingBox())!;
+  const k = box.width / width;
+  const [x, y] = [box.x + red.right * k, box.y + ((green.top + green.bottom) / 2) * k];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y + 30, { steps: 5 });
+  await page.mouse.up();
+  const perMm = (0.483 * box.width) / 560;
+  expect(Number(await field(page, 'Dari tengah').inputValue()) * 10).toBeCloseTo(40 / perMm, -1);
+  expect(Number(await field(page, 'Dari kerah').inputValue()) * 10).toBeCloseTo(80 + 30 / perMm, -1);
+  expect((await look(page)).red.left).toBeGreaterThan(red.left + 30 / k);
+
+  await button(page, 'Ke tengah kaos').click();
+  await expect(field(page, 'Dari tengah')).toHaveValue('0');
+  await shirt(page).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(field(page, 'Dari tengah')).toHaveValue('0.1');
+  // Delete is for objects, and none is chosen here.
+  await page.keyboard.press('Delete');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+});
+
+test('the shirt takes another color and width, and remembers them', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const before = await look(page);
+  expect(Math.max(...before.cloth)).toBeLessThan(60);
+  await page.getByRole('radio', { name: 'putih' }).check();
+  await expect.poll(async () => Math.min(...(await look(page)).cloth)).toBeGreaterThan(170);
+  // A wider shirt makes the same print look smaller.
+  await field(page, 'Lebar kaos').fill('70');
+  await expect
+    .poll(async () => {
+      const { red, green } = await look(page);
+      return (green.right - red.left) / (before.green.right - before.red.left);
+    })
+    .toBeCloseTo(56 / 70, 1);
+  await page.waitForTimeout(600);
+  await page.reload();
+  await show(page, 'Kaos');
+  await expect(field(page, 'Lebar kaos')).toHaveValue('70');
+  await expect(page.getByRole('radio', { name: 'putih' })).toBeChecked();
+});
+
+test('a color that is not cut is the shirt itself', async ({ page }) => {
+  await openFlag(page);
+  await page.getByRole('tab', { name: 'Bahan' }).click();
+  await page.getByLabel('Jenis bahan').selectOption('Polyflex');
+  await page.getByLabel('Pecah desain per warna').check();
+  await button(page, 'Jangan potong 1 (hijau)').click();
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const { red, green } = await look(page);
+  expect(red.right).toBeGreaterThan(red.left);
+  expect(green.right).toBe(0);
+});
+
+test('a photo of an own shirt keeps its color, and its lines set the size', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  // 400 px wide, with a blue shirt from 100 to 300.
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [400, 500];
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#ddd';
+    g.fillRect(0, 0, 400, 500);
+    g.fillStyle = '#3040a0';
+    g.fillRect(100, 50, 200, 400);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page
+    .getByTestId('shirt-file')
+    .setInputFiles({ name: 'kaosku.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+  await expect(field(page, 'Sisi kiri')).toHaveValue('25');
+  await expect(page.getByLabel('Warna lain')).toHaveCount(0);
+  await expect.poll(async () => (await look(page)).width).toBe(400);
+  const { red, green, cloth } = await look(page);
+  expect(cloth[2]).toBeGreaterThan(140);
+  expect(green.right - red.left).toBeGreaterThan((200 / 560) * 100 - 3);
+  expect(green.right - red.left).toBeLessThan((200 / 560) * 100 + 3);
+
+  const box = (await shirt(page).boundingBox())!;
+  const y = box.y + box.height * 0.8;
+  await page.mouse.move(box.x + box.width * 0.75, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.65, y, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await field(page, 'Sisi kanan').inputValue())).toBeCloseTo(65, 0);
+
+  await page.waitForTimeout(600);
+  await page.reload();
+  await show(page, 'Kaos');
+  await expect.poll(async () => (await look(page)).width).toBe(400);
+  await button(page, 'Kaos bawaan').click();
+  await expect.poll(async () => (await look(page)).width).toBe(1600);
+});
+
+test('the picture is saved as it is on the screen', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const waiting = page.waitForEvent('download');
+  await button(page, 'Simpan gambar kaos').click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe('bendera kaos.jpg');
+  const bytes = readFileSync(await download.path());
+  expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  expect(bytes.length).toBeGreaterThan(50_000);
+});
+
+test('text without a color says why it cannot be seen', async ({ page }) => {
+  await button(page, 'Tambah teks').click();
+  await show(page, 'Kaos');
+  await expect(page.getByText('Beri warna pada objek di tab Objek')).toBeVisible();
+});

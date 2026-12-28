@@ -114,12 +114,38 @@ export const NO_LAYERS: LayerSpec = {
   joined: [],
 };
 
+/** Where a photo shows the shirt. All are parts of its width or height, from 0 to 1. */
+export interface ShirtPhoto {
+  /** The image file, made smaller. */
+  data: Uint8Array;
+  /** The sides of the shirt just below the sleeves. */
+  left: number;
+  right: number;
+  /** The lowest point of the collar. */
+  collar: number;
+}
+/** The design as it will look on a shirt. Lengths are in mm. */
+export interface MockupSpec {
+  /** Of the shirt, as #rrggbb. A photo of one's own keeps its color. */
+  color: string;
+  /** From side to side, just below the sleeves. */
+  chest: number;
+  /** From the middle of the shirt to that of the design. To the right is more. */
+  x: number;
+  /** From the collar to the design. */
+  y: number;
+  /** Absent for the shirt that comes with the app. */
+  photo?: ShirtPhoto | undefined;
+}
+export const NO_MOCKUP: MockupSpec = { color: '#1b1b1e', chest: 560, x: 0, y: 80 };
+
 /** What undo and redo go back and forth through. */
 export interface Content {
   objects: DesignObject[];
   mirror: boolean;
   copies: number;
   layers: LayerSpec;
+  mockup: MockupSpec;
 }
 
 const NEW_TEXT: Omit<TextSpec, 'text'> = {
@@ -132,7 +158,7 @@ const NEW_TEXT: Omit<TextSpec, 'text'> = {
   outline: 0,
 };
 
-const EMPTY: Content = { objects: [], mirror: false, copies: 1, layers: NO_LAYERS };
+const EMPTY: Content = { objects: [], mirror: false, copies: 1, layers: NO_LAYERS, mockup: NO_MOCKUP };
 
 const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
 const sizeOf = (box: Box, scale = 1) => ({ width: round1(box.w * scale), height: round1(box.h * scale) });
@@ -230,7 +256,7 @@ async function outline(spec: TextSpec, choice: FontChoice): Promise<Outlines> {
 /** Everything that is cut together. */
 export function useDesign(onError: (e: unknown) => void) {
   const [history, setHistory] = useState(() => start(EMPTY));
-  const { objects, mirror, copies, layers } = history.present;
+  const { objects, mirror, copies, layers, mockup } = history.present;
   const [selection, setSelection] = useState({ ids: [] as number[], isNew: false });
   const [fonts, setFonts] = useState(BUILT_IN_FONTS);
   const lastId = useRef(0);
@@ -339,11 +365,16 @@ export function useDesign(onError: (e: unknown) => void) {
     layers,
     changeLayers: (to: Partial<LayerSpec>) =>
       step((c) => ({ ...c, layers: { ...c.layers, ...to } }), `layers ${Object.keys(to)}`),
+    mockup,
+    /** `key` tells one drag from the next. */
+    changeMockup: (to: Partial<MockupSpec>, key = `mockup ${Object.keys(to)}`) =>
+      step((c) => ({ ...c, mockup: { ...c.mockup, ...to } }), key),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
-    clear: () => step(() => EMPTY),
+    /** The next design is likely to go on the same shirt. */
+    clear: () => step(({ mockup }) => ({ ...EMPTY, mockup: { ...mockup, x: NO_MOCKUP.x, y: NO_MOCKUP.y } })),
 
     addSvg: (file: string, outlines: Outlines, svg: SvgSpec, gap: number, availableWidth: number) =>
       add(outlines, { file, svg }, gap, availableWidth),
