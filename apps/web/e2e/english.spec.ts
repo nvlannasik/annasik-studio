@@ -200,6 +200,9 @@ test('nothing stays in Indonesian on the shirt', async ({ page }) => {
   await expect(page.getByText('Drag it on the shirt.')).toBeVisible();
   await expect(page.getByText('so it cannot be seen on the shirt')).toBeVisible();
   await expectEnglishHelp(page);
+  await page.getByLabel('Turn in 3D').check();
+  await expect(button(page, 'From behind')).toBeVisible();
+  await expectEnglish(page);
   await page.getByTestId('shirt-file').setInputFiles({
     name: 'shirt.png',
     mimeType: 'image/png',

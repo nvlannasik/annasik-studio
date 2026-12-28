@@ -1,16 +1,42 @@
-import { type PointerEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  type PointerEvent,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { t } from './i18n';
-import { type Art, drawPrint, drawShirt, normalOf, placeOnShirt, scaleArt, useShirt } from './shirt';
+import {
+  type Art,
+  coverOf,
+  drawPrint,
+  drawShirt,
+  normalOf,
+  placeOnShirt,
+  printed,
+  scaleArt,
+  useShirt,
+} from './shirt';
 import type { Design, ShirtPhoto } from './useDesign';
+
+/** Loaded when it is first opened, like the machine: it needs three.js. */
+const ShirtTurner = lazy(() => import('./ShirtTurner').then((m) => ({ default: m.ShirtTurner })));
 
 interface MockupViewProps {
   design: Pick<Design, 'mockup' | 'changeMockup'>;
   art: Art | null;
   /** Shows where the shirt is in the photo. */
   isMeasuring: boolean;
+  /** Can be turned. Only the shirt that comes with the app. */
+  is3d: boolean;
   /** To save the picture. */
   canvas: RefObject<HTMLCanvasElement | null>;
   onError: (e: unknown) => void;
+  /** This browser cannot show the shirt in 3D. */
+  onNo3d: (e: unknown) => void;
 }
 type Line = keyof Omit<ShirtPhoto, 'data'>;
 
@@ -20,7 +46,7 @@ const LEAST = 0.05;
 let drags = 0;
 
 /** The design on a shirt, in its real size. */
-export function MockupView({ design, art, isMeasuring, canvas, onError }: MockupViewProps) {
+export function MockupView({ design, art, isMeasuring, is3d, canvas, onError, onNo3d }: MockupViewProps) {
   const { mockup, changeMockup } = design;
   const { photo, chest, x, y } = mockup;
   const color = photo ? null : mockup.color;
@@ -38,7 +64,20 @@ export function MockupView({ design, art, isMeasuring, canvas, onError }: Mockup
   const print = useMemo(() => (art && scale ? scaleArt(art, scale) : null), [art, scale]);
   const [atX, atY] = [place?.x ?? 0, place?.y ?? 0];
 
+  const cloth = useMemo(
+    () => (is3d && shirt && color ? coverOf(shirt, normal, color) : null),
+    [is3d, shirt, normal, color],
+  );
+  const cover = useMemo(
+    () =>
+      cloth && shirt
+        ? { cloth, front: print ? printed(cloth, shirt, normal, print, [atX, atY]) : cloth }
+        : null,
+    [cloth, shirt, normal, print, atX, atY],
+  );
+
   useEffect(() => {
+    if (is3d) return;
     const g = canvas.current?.getContext('2d');
     if (!g || !shirt || !bare) return;
     const { width, height } = shirt.cloth.pixels;
@@ -46,7 +85,7 @@ export function MockupView({ design, art, isMeasuring, canvas, onError }: Mockup
     if (g.canvas.width !== width || g.canvas.height !== height) Object.assign(g.canvas, { width, height });
     g.drawImage(bare, 0, 0);
     if (print) drawPrint(g, shirt, normal, print, [atX, atY]);
-  }, [canvas, shirt, normal, bare, print, atX, atY]);
+  }, [is3d, canvas, shirt, normal, bare, print, atX, atY]);
 
   const drag = useRef<{ key: string; x: number; y: number; from: { x: number; y: number } } | null>(null);
   const [isOver, setIsOver] = useState(false);
@@ -74,6 +113,12 @@ export function MockupView({ design, art, isMeasuring, canvas, onError }: Mockup
     changeMockup({ photo: { ...photo, [line]: Math.min(1, Math.max(0, to)) } }, key);
   }
 
+  if (is3d)
+    return (
+      <Suspense fallback={null}>
+        {shirt && cover && <ShirtTurner shirt={shirt} cover={cover} canvas={canvas} onError={onNo3d} />}
+      </Suspense>
+    );
   return (
     <div className="mockup">
       <div

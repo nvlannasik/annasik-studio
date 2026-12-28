@@ -33,6 +33,15 @@ export const en = {
   'Sisi kiri': 'Left side',
   'Sisi kanan': 'Right side',
   'Bawah kerah': 'Below collar',
+  'Putar 3D': 'Turn in 3D',
+  Menyamping: 'From the side',
+  'Dari belakang': 'From behind',
+  'Tarik untuk memutar. Bentuk 3D-nya perkiraan dari satu foto tampak depan, dan sisi belakangnya bukan foto asli.':
+    'Drag to turn. The 3D shape is an estimate from one photo of the front, and the back is not a real photo.',
+  'Kaos 3D tidak bisa ditampilkan karena WebGL mati di browser ini.':
+    'The 3D shirt cannot be shown, because WebGL is off in this browser.',
+  'Geser desain dengan tombol panah atau angka di atas.':
+    'Move the design with the arrow keys or the numbers above.',
   'Letak desain': 'Place of the design',
   'Dari kerah': 'From the collar',
   'Dari tengah': 'From the middle',

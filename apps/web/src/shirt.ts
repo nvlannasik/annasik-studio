@@ -28,7 +28,7 @@ const BUILT_IN = { left: 0.257, right: 0.74, collar: 0.212 };
 const FIRST_GUESS = { left: 0.25, right: 0.75, collar: 0.2 };
 const DELAY_MS = 200;
 
-const canvasOf = (width: number, height: number) => {
+export const canvasOf = (width: number, height: number) => {
   const canvas = new OffscreenCanvas(width, height);
   return { canvas, g: canvas.getContext('2d', { willReadFrequently: true })! };
 };
@@ -87,8 +87,16 @@ export async function readShirtPhoto(file: Blob): Promise<ShirtPhoto> {
   return { data: jpgOf(canvas), ...FIRST_GUESS };
 }
 /** Not `toBlob`, for the same reason as in `pictures.ts`. */
-export const jpgOf = (canvas: HTMLCanvasElement) =>
-  fromBase64(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]!);
+export function jpgOf(picture: HTMLCanvasElement): Uint8Array {
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas, { width: picture.width, height: picture.height });
+  const g = canvas.getContext('2d')!;
+  // The 3D shirt has nothing behind it. This is what is there on the screen.
+  g.fillStyle = '#e8e9ee';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(picture, 0, 0);
+  return fromBase64(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]!);
+}
 
 const rgbOf = (color: string) =>
   [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
@@ -202,11 +210,14 @@ export function drawShirt({ cloth, backdrop }: Shirt, normal: number, color: str
   const { width, height } = cloth.pixels;
   const shirt = canvasOf(width, height);
   shirt.g.putImageData(imageOf(color ? dye(cloth, normal, rgbOf(color)) : cloth.pixels), 0, 0);
-  if (!backdrop) return shirt.canvas;
-  const { canvas, g } = canvasOf(width, height);
+  return backdrop ? putBehind(shirt.canvas, (g) => g.drawImage(backdrop, 0, 0, width, height)) : shirt.canvas;
+}
+/** The same picture with something else where it is transparent. */
+export function putBehind(picture: OffscreenCanvas, draw: (g: OffscreenCanvasRenderingContext2D) => void) {
+  const { canvas, g } = canvasOf(picture.width, picture.height);
   g.imageSmoothingQuality = 'high';
-  g.drawImage(backdrop, 0, 0, width, height);
-  g.drawImage(shirt.canvas, 0, 0);
+  draw(g);
+  g.drawImage(picture, 0, 0);
   return canvas;
 }
 
@@ -223,7 +234,7 @@ export function scaleArt(art: Art, scale: number): ImageData {
 }
 
 export function drawPrint(
-  g: CanvasRenderingContext2D,
+  g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   { cloth }: Shirt,
   normal: number,
   art: ImageData,
@@ -233,4 +244,24 @@ export function drawPrint(
   const { canvas, g: own } = canvasOf(print.pixels.width, print.pixels.height);
   own.putImageData(imageOf(print.pixels), 0, 0);
   g.drawImage(canvas, ...print.at);
+}
+
+/** What the 3D shirt is covered with. */
+export interface Cover {
+  /** Without a print. */
+  cloth: OffscreenCanvas;
+  front: OffscreenCanvas;
+}
+/** The photo without what is behind it, because that would show at the sides. */
+export function coverOf(shirt: Shirt, normal: number, color: string): OffscreenCanvas {
+  return putBehind(drawShirt({ ...shirt, backdrop: null }, normal, color), (g) => {
+    g.fillStyle = color;
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+  });
+}
+export function printed(cloth: OffscreenCanvas, shirt: Shirt, normal: number, art: ImageData, at: Point) {
+  const { canvas, g } = canvasOf(cloth.width, cloth.height);
+  g.drawImage(cloth, 0, 0);
+  drawPrint(g, shirt, normal, art, at);
+  return canvas;
 }

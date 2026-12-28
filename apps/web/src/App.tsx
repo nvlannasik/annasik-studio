@@ -134,6 +134,7 @@ export function App() {
   };
   const shirtCanvas = useRef<HTMLCanvasElement>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
+  const [is3d, setIs3d] = useState(false);
   /** What the machine is doing. Stays until the user has seen how it ended. */
   const [run, setRun] = useState<Run | null>(null);
   const changeRun = (change: Partial<Run>) => setRun((r) => r && { ...r, ...change });
@@ -1012,8 +1013,13 @@ export function App() {
                 design={design}
                 art={art}
                 isMeasuring={isMeasuring}
+                is3d={is3d && !mockup.photo}
                 canvas={shirtCanvas}
                 onError={fail}
+                onNo3d={(e) => {
+                  setIs3d(false);
+                  fail(e);
+                }}
               />
             ) : view === 'machine' ? (
               <Suspense fallback={null}>
@@ -1122,6 +1128,8 @@ export function App() {
                 design={design}
                 art={art}
                 unit={unit}
+                is3d={is3d}
+                on3d={setIs3d}
                 isMeasuring={isMeasuring}
                 onMeasure={setIsMeasuring}
                 unpainted={active.some(isUnpainted) ? named(active.filter(isUnpainted)) : undefined}

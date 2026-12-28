@@ -203,6 +203,77 @@ test('the picture is saved as it is on the screen', async ({ page }) => {
   expect(bytes.length).toBeGreaterThan(50_000);
 });
 
+/** Which part of the 3D picture is red, and is green, and the same for all of the shirt. */
+const look3d = (page: Page) =>
+  shirt(page).evaluate((element) => {
+    const { width, height } = element as HTMLCanvasElement;
+    const copy = new OffscreenCanvas(width, height);
+    const g = copy.getContext('2d')!;
+    g.drawImage(element as HTMLCanvasElement, 0, 0);
+    const { data } = g.getImageData(0, 0, width, height);
+    let [red, green, solid] = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, gr, b, a] = [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!];
+      if (a > 200) solid++;
+      if (r > 90 && gr < r / 2 && b < r / 2) red++;
+      else if (gr > 70 && r < gr / 2 && b < gr * 0.7) green++;
+    }
+    const all = width * height;
+    return { red: red / all, green: green / all, solid: solid / all };
+  });
+
+test('the shirt can be turned, and the print is only on its front', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await page.getByLabel('Putar 3D').check();
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  await button(page, 'Dari depan').click();
+  const front = await look3d(page);
+  expect(front.solid).toBeGreaterThan(0.15);
+  expect(front.red / front.green).toBeGreaterThan(0.8);
+  expect(front.red / front.green).toBeLessThan(1.25);
+
+  // A quarter turn with the mouse: only the side is seen, and it is narrower.
+  const box = (await shirt(page).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 180, y, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await look3d(page)).solid).toBeLessThan(front.solid * 0.6);
+
+  await button(page, 'Dari belakang').click();
+  await expect.poll(async () => (await look3d(page)).red).toBe(0);
+  expect((await look3d(page)).solid).toBeCloseTo(front.solid, 1);
+
+  // Moving and coloring work here too.
+  await button(page, 'Dari depan').click();
+  await field(page, 'Dari tengah').fill('5');
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  await page.getByLabel('Putar 3D').uncheck();
+  await expect.poll(() => isPrinted(page)).toBe(true);
+});
+
+test('without WebGL the shirt stays a photo', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
+    ) {
+      return type.startsWith('webgl') ? null : original.call(this, type as '2d', ...(rest as []));
+    } as typeof original;
+  });
+  await page.reload();
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await page.getByLabel('Putar 3D').click();
+  await expect(page.getByText('WebGL mati')).toBeVisible();
+  await expect(page.getByLabel('Putar 3D')).not.toBeChecked();
+  await expect.poll(() => isPrinted(page)).toBe(true);
+});
+
 test('text without a color says why it cannot be seen', async ({ page }) => {
   await button(page, 'Tambah teks').click();
   await show(page, 'Kaos');

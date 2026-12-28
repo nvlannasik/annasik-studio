@@ -144,7 +144,9 @@ Text and shapes need a color, in the **Objects** tab. With **Split the design by
 
 **Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. The photo keeps its own color, and is saved only in your browser and in the project file.
 
-Colors on the screen are not exactly those of the shirt and the vinyl. There is only a front view so far.
+**Turn in 3D** (a trial) makes the built-in shirt a body that you can turn: drag it, or click **From the front**, **From the side**, or **From behind**. Move the design with the arrow keys or the numbers. The 3D shape is an estimate from one photo of the front, so it looks best up to about 45 degrees. The back is not a real photo, and a design can only be on the front. Photos of your own shirt cannot be turned.
+
+Colors on the screen are not exactly those of the shirt and the vinyl.
 
 ## Print and cut
 

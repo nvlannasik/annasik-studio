@@ -120,6 +120,8 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Foto milik pemakai tidak dipisahkan dari latarnya, jadi warnanya tetap dan desain bisa keluar dari pinggir kaos. Fotonya dikecilkan dan disimpan ulang sebagai JPG, sehingga data lokasi di dalamnya ikut hilang.
 - Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.
 - Desainnya digambar oleh `drawDesign`, fungsi yang sama dengan yang dipakai lapisan warna. Kalau desain dipecah per warna, yang tampil adalah hasil pemisahannya.
+- Kaos 3D (percobaan) dibuat dari foto kaos bawaan, tanpa model 3D. `core/inflate.ts` menggembungkan siluetnya menjadi badan depan dan belakang, dengan leher, lengan, dan bawah yang terbuka. Letak bukaannya dibaca dari foto itu dan ditulis di `shirtScene.ts`, jadi foto milik pemakai tidak bisa diputar.
+- Lipatan dan cahaya kaos 3D berasal dari foto. Shader hanya menambah perubahan cahaya akibat diputar, supaya tampak depannya tetap sama dengan foto. Sisi belakang adalah foto depan yang kerahnya ditutup kain polos.
 - Memotong tidak bisa dilakukan dari tampilan ini, karena gambarnya tidak menunjukkan apa yang akan dipotong.
 
 ## Cetak lalu potong (Fase 4)

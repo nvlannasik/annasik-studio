@@ -13,6 +13,8 @@ interface MockupPanelProps {
   design: Pick<Design, 'mockup' | 'changeMockup' | 'objects'>;
   art: Art | null;
   unit: LengthUnit;
+  is3d: boolean;
+  on3d: (is3d: boolean) => void;
   isMeasuring: boolean;
   onMeasure: (isMeasuring: boolean) => void;
   /** What has no color, so it cannot be seen on the shirt. */
@@ -27,6 +29,8 @@ export function MockupPanel({
   design,
   art,
   unit,
+  is3d,
+  on3d,
   isMeasuring,
   onMeasure,
   unpainted,
@@ -56,6 +60,9 @@ export function MockupPanel({
         </div>
         {!photo && (
           <>
+            <CheckField checked={is3d} onChange={on3d}>
+              {t('Putar 3D')}
+            </CheckField>
             <fieldset className="shirt-colors">
               <legend className="hidden">{t('Warna kaos')}</legend>
               {COLORS.map((c) => (
@@ -193,10 +200,12 @@ export function MockupPanel({
           {!objects.length
             ? t('Belum ada desain. Tambahkan gambar, teks, atau bentuk di kiri.')
             : art
-              ? t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
-                  width: withUnit(art.width, unit),
-                  height: withUnit(art.height, unit),
-                })
+              ? is3d && !photo
+                ? t('Geser desain dengan tombol panah atau angka di atas.')
+                : t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
+                    width: withUnit(art.width, unit),
+                    height: withUnit(art.height, unit),
+                  })
               : t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')}
         </p>
         {art && unpainted && (
