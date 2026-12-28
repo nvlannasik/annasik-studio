@@ -1,6 +1,6 @@
 # Lapisan warna untuk polyflex
 
-Status: menunggu persetujuan Noval. Belum ada kode yang dibuat.
+Status: disetujui Noval, 28 Des 2026. Bingkai pelurus menjadi pilihan yang bisa dinyalakan.
 
 ## Tujuan
 Satu lembar polyflex hanya punya satu warna. Desain berwarna harus dipotong satu lapisan per warna, lalu di-press satu per satu. Memecahnya dengan tangan lama dan mudah meleset. App harus melakukannya sendiri: masukkan desain berwarna, dapat satu potongan siap kirim untuk setiap warna.

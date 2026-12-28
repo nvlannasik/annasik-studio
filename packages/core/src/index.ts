@@ -8,6 +8,7 @@ export * from './layout';
 export * from './pack';
 export * from './progress';
 export * from './register';
+export * from './separate';
 export * from './shape';
 export * from './svg';
 export * from './svgPath';

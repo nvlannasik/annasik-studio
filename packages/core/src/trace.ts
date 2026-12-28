@@ -11,7 +11,7 @@ export interface Field {
 export type TraceMode = 'alpha' | 'dark' | 'background';
 
 /** As in the ImageData of a browser: 4 bytes per pixel. */
-interface Pixels {
+export interface Pixels {
   data: Uint8ClampedArray;
   width: number;
   height: number;
@@ -31,7 +31,7 @@ export function imageField({ data, width, height }: Pixels, mode: TraceMode): Fi
 }
 
 /** 0 for the same color, 1 for black against white. */
-const difference = (a: number[], b: number[]) =>
+export const difference = (a: number[], b: number[]) =>
   Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) / Math.hypot(255, 255, 255);
 
 /** The corner that is most like the other corners, so one corner covered by the shape does not matter. */
