@@ -828,6 +828,9 @@ main[data-dragging="true"] .stage {
   touch-action: none;
   cursor: grab;
 }
+.shirt-3d canvas[data-over="true"] {
+  cursor: move;
+}
 .shirt-3d canvas:active {
   cursor: grabbing;
 }

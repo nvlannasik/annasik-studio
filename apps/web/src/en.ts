@@ -36,12 +36,10 @@ export const en = {
   'Putar 3D': 'Turn in 3D',
   Menyamping: 'From the side',
   'Dari belakang': 'From behind',
-  'Tarik untuk memutar. Bentuk 3D-nya perkiraan dari satu foto tampak depan, dan sisi belakangnya bukan foto asli.':
-    'Drag to turn. The 3D shape is an estimate from one photo of the front, and the back is not a real photo.',
+  'Tarik kaosnya untuk memutar, atau tarik desainnya untuk memindahkan. Potongan kaos ini contoh, jadi bisa berbeda dari kaosmu.':
+    'Drag the shirt to turn it, or drag the design to move it. The cut of this shirt is an example, so yours can look different.',
   'Kaos 3D tidak bisa ditampilkan karena WebGL mati di browser ini.':
     'The 3D shirt cannot be shown, because WebGL is off in this browser.',
-  'Geser desain dengan tombol panah atau angka di atas.':
-    'Move the design with the arrow keys or the numbers above.',
   'Letak desain': 'Place of the design',
   'Dari kerah': 'From the collar',
   'Dari tengah': 'From the middle',

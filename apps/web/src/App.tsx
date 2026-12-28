@@ -102,6 +102,7 @@ import { useUpdate } from './useUpdate';
 
 /** Loaded when it is first opened: three.js is as large as the rest of the app. */
 const MachineView = lazy(() => import('./MachineView').then((m) => ({ default: m.MachineView })));
+const ShirtTurner = lazy(() => import('./ShirtTurner').then((m) => ({ default: m.ShirtTurner })));
 const TABS = [
   ['object', 'Objek', Shapes],
   ['material', 'Bahan', Layers],
@@ -1009,18 +1010,27 @@ export function App() {
           {/* What is on the screen is what is being cut, so it must not change meanwhile. */}
           <div key={uiLanguage} className="picture" inert={machine.busy}>
             {view === 'mockup' ? (
-              <MockupView
-                design={design}
-                art={art}
-                isMeasuring={isMeasuring}
-                is3d={is3d && !mockup.photo}
-                canvas={shirtCanvas}
-                onError={fail}
-                onNo3d={(e) => {
-                  setIs3d(false);
-                  fail(e);
-                }}
-              />
+              is3d && !mockup.photo ? (
+                <Suspense fallback={null}>
+                  <ShirtTurner
+                    design={design}
+                    art={art}
+                    canvas={shirtCanvas}
+                    onError={(e) => {
+                      setIs3d(false);
+                      fail(e);
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <MockupView
+                  design={design}
+                  art={art}
+                  isMeasuring={isMeasuring}
+                  canvas={shirtCanvas}
+                  onError={fail}
+                />
+              )
             ) : view === 'machine' ? (
               <Suspense fallback={null}>
                 <MachineView

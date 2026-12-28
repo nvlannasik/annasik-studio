@@ -203,7 +203,7 @@ test('the picture is saved as it is on the screen', async ({ page }) => {
   expect(bytes.length).toBeGreaterThan(50_000);
 });
 
-/** Which part of the 3D picture is red, and is green, and the same for all of the shirt. */
+/** Which part of the 3D picture is red, is green, and is shirt, and where the red is. */
 const look3d = (page: Page) =>
   shirt(page).evaluate((element) => {
     const { width, height } = element as HTMLCanvasElement;
@@ -211,15 +211,24 @@ const look3d = (page: Page) =>
     const g = copy.getContext('2d')!;
     g.drawImage(element as HTMLCanvasElement, 0, 0);
     const { data } = g.getImageData(0, 0, width, height);
-    let [red, green, solid] = [0, 0, 0];
+    let [red, green, solid, x, y] = [0, 0, 0, 0, 0];
     for (let i = 0; i < data.length; i += 4) {
       const [r, gr, b, a] = [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!];
       if (a > 200) solid++;
-      if (r > 90 && gr < r / 2 && b < r / 2) red++;
-      else if (gr > 70 && r < gr / 2 && b < gr * 0.7) green++;
+      if (r > 90 && gr < r / 2 && b < r / 2) {
+        red++;
+        x += (i / 4) % width;
+        y += Math.floor(i / 4 / width);
+      } else if (gr > 70 && r < gr / 2 && b < gr * 0.7) green++;
     }
     const all = width * height;
-    return { red: red / all, green: green / all, solid: solid / all };
+    return {
+      red: red / all,
+      green: green / all,
+      solid: solid / all,
+      x: x / red / width,
+      y: y / red / height,
+    };
   });
 
 test('the shirt can be turned, and the print is only on its front', async ({ page }) => {
@@ -240,16 +249,29 @@ test('the shirt can be turned, and the print is only on its front', async ({ pag
   await page.mouse.down();
   await page.mouse.move(x + 180, y, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => (await look3d(page)).solid).toBeLessThan(front.solid * 0.6);
+  await expect.poll(async () => (await look3d(page)).solid).toBeLessThan(front.solid * 0.75);
 
   await button(page, 'Dari belakang').click();
   await expect.poll(async () => (await look3d(page)).red).toBe(0);
   expect((await look3d(page)).solid).toBeCloseTo(front.solid, 1);
 
-  // Moving and coloring work here too.
+  // A wider shirt makes the same print look smaller.
   await button(page, 'Dari depan').click();
-  await field(page, 'Dari tengah').fill('5');
-  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  await field(page, 'Lebar kaos').fill('80');
+  await expect.poll(async () => (await look3d(page)).red / front.red).toBeCloseTo((56 / 80) ** 2, 1);
+  await field(page, 'Lebar kaos').fill('56');
+
+  // On the print, dragging moves it.
+  await expect.poll(async () => (await look3d(page)).red / front.red).toBeCloseTo(1, 1);
+  const [printX, printY] = [box.x + front.x * box.width, box.y + front.y * box.height];
+  await page.mouse.move(printX, printY);
+  await page.mouse.down();
+  await page.mouse.move(printX + 60, printY + 40, { steps: 6 });
+  await page.mouse.up();
+  const moved = async (name: string) => Number(await field(page, name).inputValue());
+  expect(await moved('Dari tengah')).toBeGreaterThan(3);
+  expect(await moved('Dari kerah')).toBeGreaterThan(10);
+  expect((await look3d(page)).solid).toBeCloseTo(front.solid, 2);
   await page.getByLabel('Putar 3D').uncheck();
   await expect.poll(() => isPrinted(page)).toBe(true);
 });

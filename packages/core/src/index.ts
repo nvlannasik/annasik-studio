@@ -3,7 +3,6 @@ export * from './clamps';
 export * from './drawing';
 export * from './geometry';
 export * from './hpgl';
-export * from './inflate';
 export * from './job';
 export * from './layout';
 export * from './mockup';

@@ -200,12 +200,10 @@ export function MockupPanel({
           {!objects.length
             ? t('Belum ada desain. Tambahkan gambar, teks, atau bentuk di kiri.')
             : art
-              ? is3d && !photo
-                ? t('Geser desain dengan tombol panah atau angka di atas.')
-                : t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
-                    width: withUnit(art.width, unit),
-                    height: withUnit(art.height, unit),
-                  })
+              ? t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
+                  width: withUnit(art.width, unit),
+                  height: withUnit(art.height, unit),
+                })
               : t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')}
         </p>
         {art && unpainted && (
