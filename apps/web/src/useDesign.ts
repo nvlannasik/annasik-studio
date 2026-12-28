@@ -87,11 +87,35 @@ export interface DesignObject extends LayoutItem, Outlines {
   backing?: string | undefined;
 }
 
+/** How the design is split into one cut per color, for material that has only one. Colors are #rrggbb. */
+export interface LayerSpec {
+  isOn: boolean;
+  /** How many colors. 0 finds out by itself. */
+  count: number;
+  /** How far a color goes on below the next one, in mm. */
+  overlap: number;
+  /** The same rectangle around every layer, to line them up. */
+  hasFrame: boolean;
+  /** From the lowest to the uppermost. Empty is light before dark. */
+  order: string[];
+  /** Not cut, such as the color of the shirt. */
+  skipped: string[];
+}
+export const NO_LAYERS: LayerSpec = {
+  isOn: false,
+  count: 0,
+  overlap: 1,
+  hasFrame: false,
+  order: [],
+  skipped: [],
+};
+
 /** What undo and redo go back and forth through. */
 export interface Content {
   objects: DesignObject[];
   mirror: boolean;
   copies: number;
+  layers: LayerSpec;
 }
 
 const NEW_TEXT: Omit<TextSpec, 'text'> = {
@@ -104,7 +128,7 @@ const NEW_TEXT: Omit<TextSpec, 'text'> = {
   outline: 0,
 };
 
-const EMPTY: Content = { objects: [], mirror: false, copies: 1 };
+const EMPTY: Content = { objects: [], mirror: false, copies: 1, layers: NO_LAYERS };
 
 const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
 const sizeOf = (box: Box, scale = 1) => ({ width: round1(box.w * scale), height: round1(box.h * scale) });
@@ -202,7 +226,7 @@ async function outline(spec: TextSpec, choice: FontChoice): Promise<Outlines> {
 /** Everything that is cut together. */
 export function useDesign(onError: (e: unknown) => void) {
   const [history, setHistory] = useState(() => start(EMPTY));
-  const { objects, mirror, copies } = history.present;
+  const { objects, mirror, copies, layers } = history.present;
   const [selection, setSelection] = useState({ ids: [] as number[], isNew: false });
   const [fonts, setFonts] = useState(BUILT_IN_FONTS);
   const lastId = useRef(0);
@@ -308,6 +332,9 @@ export function useDesign(onError: (e: unknown) => void) {
     mirror,
     copies,
     setCopies: (copies: number) => step((c) => ({ ...c, copies }), 'copies'),
+    layers,
+    changeLayers: (to: Partial<LayerSpec>) =>
+      step((c) => ({ ...c, layers: { ...c.layers, ...to } }), `layers ${Object.keys(to)}`),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: useCallback(() => setHistory(undo), []),
@@ -377,7 +404,7 @@ export function useDesign(onError: (e: unknown) => void) {
           along: tidy(o.along + dy),
         })),
       );
-      step((c) => ({ ...c, objects: [...next, ...copied], copies: 1 }));
+      step((c) => ({ ...c, objects: [...next, ...copied], copies: places.length > 1 ? 1 : c.copies }));
     },
     select: useCallback((ids: number[]) => setSelection({ ids, isNew: false }), []),
     /** The members are listed together from now on, at the place of the first. */

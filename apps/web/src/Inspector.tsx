@@ -12,6 +12,7 @@ import {
   RotateCw,
   Ungroup,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Calibration } from './Calibration';
 import { ColorPanel } from './ColorPanel';
 import { CheckField, LengthField, NumberField, SelectField } from './fields';
@@ -42,7 +43,11 @@ interface InspectorProps {
   connected: boolean;
   /** On the ruler of the machine. */
   clamps: number[];
+  /** One color is cut at a time, and arranged by itself. */
+  isLayered: boolean;
   onArrange: (isFull: boolean) => void;
+  /** Shown below the material. */
+  children?: ReactNode;
 }
 
 const QUARTERS = [0, 90, 180, 270];
@@ -62,7 +67,9 @@ export function Inspector({
   within,
   connected,
   clamps,
+  isLayered,
   onArrange,
+  children,
 }: InspectorProps) {
   const { chosen, selected: p } = design;
   const id = p?.id ?? 0;
@@ -390,6 +397,8 @@ export function Inspector({
             </p>
           </section>
 
+          {children}
+
           <section>
             <div className="heading">
               <h2>{t('Susunan')}</h2>
@@ -436,25 +445,31 @@ export function Inspector({
                 onChange={(gap) => set({ gap })}
               />
             </div>
-            <div className="pair">
-              <button type="button" disabled={!design.objects.length} onClick={() => onArrange(false)}>
-                {t('Susun hemat')}
-              </button>
-              <button
-                type="button"
-                disabled={!design.objects.length || !s.isSheet}
-                title={s.isSheet ? undefined : t('Hanya untuk bahan lembaran')}
-                onClick={() => onArrange(true)}
-              >
-                {t('Penuhi lembar')}
-              </button>
-            </div>
+            {isLayered ? (
+              <p className="hint">{t('Setiap warna disusun otomatis, sehemat mungkin.')}</p>
+            ) : (
+              <div className="pair">
+                <button type="button" disabled={!design.objects.length} onClick={() => onArrange(false)}>
+                  {t('Susun hemat')}
+                </button>
+                <button
+                  type="button"
+                  disabled={!design.objects.length || !s.isSheet}
+                  title={s.isSheet ? undefined : t('Hanya untuk bahan lembaran')}
+                  onClick={() => onArrange(true)}
+                >
+                  {t('Penuhi lembar')}
+                </button>
+              </div>
+            )}
             <CheckField checked={design.mirror} onChange={design.toggleMirror}>
               {t('Cermin seluruh desain (wajib untuk polyflex)')}
             </CheckField>
-            <CheckField checked={s.weedBox} onChange={(weedBox) => set({ weedBox })}>
-              {t('Kotak weeding di sekeliling desain')}
-            </CheckField>
+            <fieldset disabled={isLayered && design.layers.hasFrame}>
+              <CheckField checked={s.weedBox} onChange={(weedBox) => set({ weedBox })}>
+                {t('Kotak weeding di sekeliling desain')}
+              </CheckField>
+            </fieldset>
           </section>
         </>
       )}

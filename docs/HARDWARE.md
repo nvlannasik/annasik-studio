@@ -46,6 +46,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - `VS` (kecepatan) dan `FS` (tekanan). Pada VEVOR SK-720L, `VS` bekerja dan tekanan hanya dari panel. Satuan `VS` berbeda antarmesin.
 - Kecepatan dan tekanan di panel. Foto tanggal 24 Des 2026 menunjukkan kira-kira 57 atau 67 mm/s dan 85 g, tetapi digitnya kabur. Samakan "Kecepatan di panel" di app dengan angka aslinya.
 - Cetak lalu potong dengan printer asli: skala dan ketelitian printernya, dan selisih akhir garis potong terhadap cetakan. Targetnya di bawah 1 mm. Mencatat tanda dan memotongnya sudah terbukti dengan pulpen.
+- Lapisan warna polyflex: apakah tumpukannya benar sekitar 1 mm di hasil potong, dan apakah 1 mm cukup untuk ketelitian heat press.
 - Apakah tombol Origin menggeser batas gerak mesin sendiri. Anggap tidak: batas ujung 69 cm harus dijaga app.
 - Apakah bahan benar bergeser di 1,5 cm terakhir lembaran.
 - Ujung kiri dan kanan roller. Dari foto, tekstur di kanan masih ada sampai sekitar 10,5 cm. Saran klip di app menganggap roller ada di seluruh jangkauan pisau.

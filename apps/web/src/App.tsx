@@ -58,6 +58,8 @@ import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
 import { setLanguage, t, tKnown } from './i18n';
 import { importSvg } from './importSvg';
+import { LayerPanel } from './LayerPanel';
+import { arrangeLayer, isUnpainted, useLayers, withoutFrame } from './layers';
 import { MachinePanel } from './MachinePanel';
 import { coversMark, MARK_PLACES, marksOn, REGISTER_PROBLEMS } from './marks';
 import { ObjectList } from './ObjectList';
@@ -70,6 +72,7 @@ import { type Project, readProject, writeProject } from './project';
 import { Rich } from './Rich';
 import { SvgPanel } from './SvgPanel';
 import {
+  changeKind,
   clampsFor,
   hasPrintedMarks,
   heldLengthOf,
@@ -101,6 +104,7 @@ const TABS = [
   ['machine', 'Mesin', SlidersHorizontal],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+const ignore = () => {};
 
 /** Whether a print of one is also right for the other. */
 const looksSame = (a: DesignObject, b: DesignObject) =>
@@ -109,9 +113,9 @@ const looksSame = (a: DesignObject, b: DesignObject) =>
   );
 
 export function App() {
-  const [settings, setSettings] = useState(loadSettings);
+  const [stored, setSettings] = useState(loadSettings);
   // Before anything is written below. Everything is drawn again when this setting changes.
-  setLanguage(settings.uiLanguage);
+  setLanguage(stored.uiLanguage);
   const [status, setStatus] = useState({
     text: t('Tambah gambar, teks, atau bentuk, atau hubungkan mesin lalu tes huruf F.'),
     bad: false,
@@ -178,9 +182,9 @@ export function App() {
       ...(('materialWidth' in change || 'materialLength' in change) && { hasMarks: false }),
       ...change,
     }));
-  useEffect(() => saveSettings(settings), [settings]);
+  useEffect(() => saveSettings(stored), [stored]);
 
-  const { theme, uiLanguage } = settings;
+  const { theme, uiLanguage } = stored;
   const isDark =
     theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   // Before the pictures are drawn, which read their colors from the page.
@@ -210,11 +214,23 @@ export function App() {
 
   const fail = (e: unknown) => say(messageOf(e), true);
   const design = useDesign(fail);
-  const { objects, shown: active, chosen, selected, mirror, copies, fonts } = design;
+  const { objects, shown: active, chosen, selected, mirror, copies, layers, fonts } = design;
 
   const { undo, redo } = design;
 
-  const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = settings;
+  /** One color of the design is cut at a time, each from a material of its own. */
+  const isLayered = stored.kind === 'polyflex' && layers.isOn;
+  const { hasFrame } = layers;
+  const settings = useMemo<Settings>(
+    () =>
+      isLayered
+        ? // Nothing is printed on it, and the frame already does what the weeding box is for.
+          { ...stored, printCut: false, printMarks: false, weedBox: stored.weedBox && !hasFrame }
+        : stored,
+    [stored, isLayered, hasFrame],
+  );
+
+  const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = stored;
   const snapshot = useMemo(
     () => async (): Promise<Project> => {
       const used = new Set(objects.map((o) => o.text?.spec.fontId));
@@ -223,6 +239,7 @@ export function App() {
         objects,
         mirror,
         copies,
+        layers,
         material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
         fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
       };
@@ -231,6 +248,7 @@ export function App() {
       objects,
       mirror,
       copies,
+      layers,
       fonts,
       materialWidth,
       isSheet,
@@ -244,7 +262,8 @@ export function App() {
   );
   function openProject(project: Project, isRestore = false) {
     design.addFonts(project.fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
-    design.load({ objects: project.objects, mirror: project.mirror, copies: project.copies }, isRestore);
+    const { objects, mirror, copies, layers } = project;
+    design.load({ objects, mirror, copies, layers }, isRestore);
   }
 
   // Nothing is saved before the last design is back, so an empty start cannot overwrite it.
@@ -301,19 +320,56 @@ export function App() {
   // Any of these means another sheet, or that the position of the head is counted anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
   useEffect(forgetSheet, [machine.connected, isPrinted, materialWidth, materialLength]);
+  const split = useLayers(design, isLayered, gap, fail);
+  /** How often each color was cut. Starts again when the layers are different ones. */
+  const [cutLayers, setCutLayers] = useState<{
+    of: unknown;
+    copies: number;
+    counts: Record<string, number>;
+  }>();
+  const counts =
+    split.layers && cutLayers?.of === split.layers && cutLayers.copies === copies ? cutLayers.counts : {};
+  const isCut = (o: DesignObject) => (counts[o.fill!] ?? 0) >= copies;
+  const [layerColor, setLayerColor] = useState<string>();
+  const layer =
+    split.layers?.find((l) => l.fill === layerColor) ??
+    split.layers?.find((l) => !isCut(l)) ??
+    split.layers?.[0] ??
+    null;
+  /** What is cut already can be cut again, for example when something went wrong. */
+  const leftOf = (o: DesignObject) => (isCut(o) ? copies : copies - (counts[o.fill!] ?? 0));
+  const layerLeft = layer && leftOf(layer);
+  const roomFor = useMemo(() => {
+    const { length, ...room } = roomToPack(settings, machine.origin);
+    return { ...room, length: settings.isSheet ? length : null };
+  }, [settings, machine.origin]);
+  const arranged = useMemo(
+    () => (layer && layerLeft ? arrangeLayer(layer, layerLeft, roomFor) : null),
+    [layer, layerLeft, roomFor],
+  );
   const job = useMemo(() => {
+    if (isLayered)
+      return arranged
+        ? buildJob(
+            [arranged.item],
+            toJobOptions(settings, { mirror, copies: arranged.copies }, machine.origin),
+          )
+        : null;
     const cut = objects.filter((o) => o.paths.length);
     return cut.some((o) => !o.printOnly && !o.hidden)
       ? buildJob(cut, toJobOptions(settings, { mirror, copies }, machine.origin, matrix))
       : null;
-  }, [objects, mirror, copies, settings, machine.origin, matrix]);
+  }, [isLayered, arranged, objects, mirror, copies, settings, machine.origin, matrix]);
+  /** The objects are changed in one tab, and what is cut of them is shown in the others. */
+  const isShowingLayer = isLayered && tab !== 'object';
   const [isPrinting, setIsPrinting] = useState(false);
   /** Also known when nothing is cut. */
   const places = useMemo<Point[]>(() => {
     const visible = active.filter((o) => o.paths.length);
+    if (isLayered && !isShowingLayer) return [[0, 0]];
     if (job || !visible.length) return job?.places ?? [[0, 0]];
     return copyPlaces(visible, { copies, gap, margin }, materialWidth);
-  }, [job, active, copies, gap, margin, materialWidth]);
+  }, [isLayered, isShowingLayer, job, active, copies, gap, margin, materialWidth]);
   /** What the last print was made of. Anything that is cut but not in there has no print below it. */
   const [printedFrom, setPrintedFrom] = useState<{ sheet: string; objects: DesignObject[] } | null>(null);
   const sheet = String([mirror, materialWidth, materialLength, margin, places]);
@@ -376,15 +432,20 @@ export function App() {
     () => (machine.busy && run?.job ? cutUntil(run.job.paths, run.ratio) : null),
     [machine.busy, run?.job, run?.ratio],
   );
+  const layerShown = useMemo(
+    () => (arranged ? [withoutFrame(arranged.item, hasFrame)] : []),
+    [arranged, hasFrame],
+  );
   const shown = {
-    job,
+    job: isLayered && !isShowingLayer ? null : job,
     cutPaths: live?.done ?? null,
     places,
     mirror,
-    objects,
-    chosen: isLocked || machine.busy ? [] : chosen,
-    onSelect: design.select,
-    onMove: design.move,
+    objects: isShowingLayer ? layerShown : objects,
+    chosen: isShowingLayer || isLocked || machine.busy ? [] : chosen,
+    // A layer has its place from the app.
+    onSelect: isShowingLayer ? ignore : design.select,
+    onMove: isShowingLayer ? ignore : design.move,
     onTurn: design.turn,
     onRotate: design.rotate,
     onResize: design.resizeCorner,
@@ -400,7 +461,7 @@ export function App() {
         : null,
   };
   const heldLength = heldLengthOf(settings);
-  const ready = job && !job.problem;
+  const ready = job && !job.problem && isShowingLayer === isLayered;
   const canCut = ready && machine.connected && !machine.busy && !machine.moving && (!isPrinted || matrix);
   const pacing = toPacing(settings);
   const unit = settings.displayUnit;
@@ -478,7 +539,10 @@ export function App() {
       if (file.name.toLowerCase().endsWith('.jinka')) {
         const project = readProject(await file.text());
         openProject(project);
-        changeSettings(project.material);
+        changeSettings({
+          ...project.material,
+          ...(project.layers.isOn && settings.kind !== 'polyflex' && changeKind(settings, 'polyflex')),
+        });
         return say(t('Proyek dibuka. Klik Urungkan untuk kembali ke desain sebelumnya.'));
       }
       if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name)) {
@@ -682,6 +746,30 @@ export function App() {
     setPrintedFrom({ sheet: String([mirror, materialWidth, materialLength, margin, [[0, 0]]]), objects: [] });
     say(t('Yang sudah dipotong disembunyikan. Tambahkan objek baru di tempat yang kosong.'));
   }
+  /** Only this layer. The next one needs another material, so it waits for the user. */
+  async function cutLayer() {
+    if (!layer || !arranged || !split.layers || !canCut) return;
+    const done = copies - leftOf(layer) + arranged.copies;
+    const next = split.layers.find((l) => l !== layer && !isCut(l));
+    const what =
+      done < copies
+        ? t('Semua data terkirim. Setelah mesin selesai, pasang lembar berikutnya untuk {n} sisanya.', {
+            n: copies - done,
+          })
+        : next
+          ? t('Semua data terkirim. Setelah mesin selesai, pilih lapisan {name} dan pasang polyflexnya.', {
+              name: next.file,
+            })
+          : t('Semua data terkirim. Semua lapisan sudah dipotong.');
+    setLayerColor(layer.fill);
+    const result = await send(t('Sedang memotong lapisan {name}', { name: layer.file }), job.commands, what, {
+      length: job.feedLength,
+      ids: [],
+      places,
+    });
+    if (result === 'sent')
+      setCutLayers({ of: split.layers, copies, counts: { ...counts, [layer.fill!]: done } });
+  }
   function continueAfterCut() {
     if (!cut) return;
     const { length: cutLength } = cut;
@@ -745,11 +833,11 @@ export function App() {
     }
   }
 
-  function download(content: BlobPart, type: string, extension: string, object = objects[0]) {
+  function download(content: BlobPart, type: string, extension: string, object = objects[0], part = '') {
     const url = URL.createObjectURL(new Blob([content], { type }));
-    const name = (object ? nameOf(object) : t('desain'))
+    const name = `${(object ? nameOf(object) : t('desain'))
       .replace(/\.(svg|png|jpe?g|webp|gif|bmp)$/i, '')
-      .replace(/[^\p{L}\p{N} _-]/gu, '');
+      .replace(/[^\p{L}\p{N} _-]/gu, '')} ${part}`.trim();
     Object.assign(document.createElement('a'), {
       href: url,
       download: `${name || t('desain')}.${extension}`,
@@ -765,9 +853,10 @@ export function App() {
     }
   }
 
-  const used = objects.filter((o) => o.hidden && o.paths.length).map(footprint);
+  // The layers are cut from other material than what is hidden.
+  const used = isLayered ? [] : objects.filter((o) => o.hidden && o.paths.length).map(footprint);
   // It is cut last, so it is the last line of the job.
-  const weedLine = weedBox && job ? bounds(job.paths.slice(-1)) : null;
+  const weedLine = settings.weedBox && job ? bounds(job.paths.slice(-1)) : null;
   const isWeedBoxOverUsed =
     weedLine !== null && used.some((u) => runsOver(weedLine, { ...u, x: u.x + margin, y: u.y + margin }));
   const covering = active.filter((o) => {
@@ -786,6 +875,7 @@ export function App() {
   const named = (some: DesignObject[]) =>
     some.length > 1 ? t('{n} objek', { n: some.length }) : nameOf(some[0]!);
   const printOnly = active.filter((o) => o.printOnly);
+  const unpainted = active.filter((o) => !o.printOnly && o.paths.length > 0 && isUnpainted(o));
   const seconds = job ? ((job.cutLength + job.travelLength) / pacing.speed) * SLOWDOWN : 0;
 
   return (
@@ -859,7 +949,7 @@ export function App() {
         onHide={(id) => {
           design.hide(
             [id],
-            places,
+            isLayered ? [[0, 0]] : places,
             active.map((o) => o.id),
           );
           // It leaves room on a sheet that was printed or drawn already.
@@ -1048,10 +1138,40 @@ export function App() {
                 design={design}
                 connected={machine.connected}
                 clamps={clamps}
+                isLayered={isLayered}
                 onArrange={arrange}
-              />
+              >
+                {settings.kind === 'polyflex' && (
+                  <LayerPanel
+                    design={design}
+                    onSplit={(isOn) => {
+                      design.changeLayers({ isOn });
+                      if (isOn) changeSettings({ printCut: false });
+                    }}
+                    result={split}
+                    chosen={layer?.fill ?? layerColor}
+                    onChoose={setLayerColor}
+                    describe={(l) => {
+                      const cut = counts[l.fill!] ?? 0;
+                      const { length } = arrangeLayer(l, leftOf(l), { ...roomFor, length: null });
+                      return [
+                        t('{n} buah, bahan {length}', {
+                          n: leftOf(l),
+                          length: withUnit(margin + length, unit),
+                        }),
+                        cut >= copies
+                          ? t('sudah dipotong')
+                          : cut > 0 && t('{n} dari {all} sudah dipotong', { n: cut, all: copies }),
+                      ]
+                        .filter(Boolean)
+                        .join(', ');
+                    }}
+                    unpainted={unpainted.length ? named(unpainted) : undefined}
+                  />
+                )}
+              </Inspector>
             )}
-            {tab === 'material' && (
+            {tab === 'material' && !isLayered && (
               <PrintCut
                 settings={settings}
                 onSettings={changeSettings}
@@ -1102,6 +1222,27 @@ export function App() {
                 'Desain masuk ke {length} terakhir lembaran. Di sana bahan sudah lepas dari roller dan bisa bergeser. Geser desain ke depan, atau tempel bahan di alas yang lebih panjang.',
                 { length: withUnit(LOOSE_MM, unit) },
               )}
+            </p>
+          )}
+          {isLayered && !isShowingLayer && (
+            <div className="note">
+              <p>{t('Yang dipotong adalah lapisan warnanya, satu per satu.')}</p>
+              <button type="button" onClick={() => setTab('material')}>
+                {t('Buka lapisan warna')}
+              </button>
+            </div>
+          )}
+          {isShowingLayer && layer && arranged && (
+            <p className="note">
+              <span className="swatch" style={{ background: layer.fill }} />
+              {t('Pasang polyflex untuk lapisan {name}. Hanya lapisan ini yang dipotong.', {
+                name: layer.file,
+              })}{' '}
+              {layerLeft! > arranged.copies &&
+                t('Muat {n} di lembar ini. {left} sisanya di lembar berikutnya.', {
+                  n: arranged.copies,
+                  left: layerLeft! - arranged.copies,
+                })}
             </p>
           )}
           {settings.kind === 'polyflex' && job && !mirror && (
@@ -1230,12 +1371,14 @@ export function App() {
             className="cut"
             disabled={!canCut}
             onClick={() =>
-              canCut &&
-              send(t('Sedang memotong'), job.commands, sent, {
-                length: job.feedLength,
-                ids: active.map((o) => o.id),
-                places,
-              })
+              isLayered
+                ? cutLayer()
+                : canCut &&
+                  send(t('Sedang memotong'), job.commands, sent, {
+                    length: job.feedLength,
+                    ids: active.map((o) => o.id),
+                    places,
+                  })
             }
           >
             <Scissors size={19} aria-hidden="true" />
@@ -1269,7 +1412,10 @@ export function App() {
             <button
               type="button"
               disabled={!ready}
-              onClick={() => ready && download(toPlt(job.commands), 'application/octet-stream', 'plt')}
+              onClick={() =>
+                ready &&
+                download(toPlt(job.commands), 'application/octet-stream', 'plt', objects[0], layer?.file)
+              }
             >
               {t('Unduh .plt')}
             </button>

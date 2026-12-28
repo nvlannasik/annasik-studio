@@ -73,7 +73,7 @@ describe('colors of a picture', () => {
       [RED, inBox(100, 100, 200, 200)],
       [[160, 30, 30], inBox(120, 120, 140, 140)],
     ];
-    expect(separate(picture(300, shapes), { scale: SCALE }).palette).toHaveLength(3);
+    expect(separate(picture(300, shapes), { scale: SCALE, count: 3 }).palette).toHaveLength(3);
     expect(separate(picture(300, shapes), { scale: SCALE, count: 2 }).palette).toEqual([
       '#fac81e',
       '#d73228',
@@ -86,6 +86,16 @@ describe('colors of a picture', () => {
     expect(palette.length).toBeGreaterThan(1);
     expect(palette.length).toBeLessThanOrEqual(8);
     expect(labels.every((label) => label > 0)).toBe(true);
+  });
+  test('a trace of a similar shade is dirt of the image, a real part of the design is not', () => {
+    const shade: Color = [252, 184, 74];
+    const dirt = (size: number): Shape[] => [
+      [YELLOW, inBox(20, 20, 280, 280)],
+      [shade, inBox(100, 100, 100 + size, 110)],
+    ];
+    expect(separate(picture(300, dirt(40)), { scale: SCALE }).palette).toEqual(['#fac81e']);
+    const real: Shape[] = [face[0]!, [shade, inDisc(150, 150, 50)]];
+    expect(separate(picture(300, real), { scale: SCALE }).palette).toHaveLength(2);
   });
   test('nothing to see gives no colors', () => {
     expect(separate(picture(50, []), { scale: 1 }).palette).toEqual([]);
@@ -118,6 +128,12 @@ describe('layers', () => {
     expect(yellow!.h).toBeCloseTo(20, 1);
     expect(black!.x).toBeCloseTo(15, 1);
     expect(black!.w).toBeCloseTo(10, 1);
+  });
+  test('a slanted edge stays straight, without the steps of the pixels', () => {
+    const [slanted] = cut([[RED, (x, y) => x > 40 && y > 40 && (x - 40) / 230 + (y - 40) / 97 < 1]], 1);
+    expect(slanted).toHaveLength(1);
+    expect(slanted![0]!.pts.length).toBeLessThan(30);
+    expectArea(slanted!, (23 * 9.7) / 2);
   });
   test('another order changes which one goes on', () => {
     const [black, yellow] = cut(face, 1, [2, 1]);

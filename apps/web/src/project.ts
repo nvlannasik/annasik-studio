@@ -1,8 +1,17 @@
-import type { Path, Point } from '@jinka/core';
+import { MAX_LAYERS, type Path, type Point } from '@jinka/core';
 import { BUILT_IN_FONTS } from './fonts';
 import { t } from './i18n';
 import type { Settings } from './settings';
-import type { Content, DesignObject, ImageSpec, Shape, SvgSpec, TextSpec } from './useDesign';
+import {
+  type Content,
+  type DesignObject,
+  type ImageSpec,
+  type LayerSpec,
+  NO_LAYERS,
+  type Shape,
+  type SvgSpec,
+  type TextSpec,
+} from './useDesign';
 
 /** What a project remembers of the settings. The rest belongs to the machine, not to the design. */
 export type Material = Pick<
@@ -53,6 +62,8 @@ export function parseProject(raw: unknown): Project {
     objects: list(p.objects).map((value) => parseObject(object(value), fontIds)),
     mirror: boolean(p.mirror),
     copies: check(number(p.copies, 1, 500), Number.isInteger),
+    // Not in projects from before this existed.
+    layers: p.layers === undefined ? NO_LAYERS : parseLayers(object(p.layers)),
     material: {
       materialWidth: number(m.materialWidth, 10, 5000),
       isSheet: boolean(m.isSheet),
@@ -67,6 +78,15 @@ export function parseProject(raw: unknown): Project {
     fonts,
   };
 }
+
+const parseLayers = (l: Raw): LayerSpec => ({
+  isOn: boolean(l.isOn),
+  count: check(number(l.count, 0, MAX_LAYERS), Number.isInteger),
+  overlap: number(l.overlap, 0, 3),
+  hasFrame: boolean(l.hasFrame),
+  order: list(l.order).map(color),
+  skipped: list(l.skipped).map(color),
+});
 
 function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
   return {

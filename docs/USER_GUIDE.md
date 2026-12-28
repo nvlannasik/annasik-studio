@@ -7,6 +7,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 - [First cut](#first-cut)
 - [Design](#design)
 - [Material and layout](#material-and-layout)
+- [Several colors of heat transfer vinyl](#several-colors-of-heat-transfer-vinyl)
 - [Print and cut](#print-and-cut)
 - [Blade, speed, and size](#blade-speed-and-size)
 - [Files and shortcuts](#files-and-shortcuts)
@@ -104,6 +105,28 @@ All of this is in the **Material** tab.
 On a sheet, the last 1.5 cm or so may have left the rollers when it is cut, and can shift. The app shades that part. Leave it empty if you can.
 
 After a cut on a roll, **Go on with the rest** moves the start past what was cut.
+
+## Several colors of heat transfer vinyl
+
+A sheet of heat transfer vinyl has only one color. The app splits a design into one cut per color.
+
+![The color layers: a fox in five colors, with the second layer ready to cut six times](images/color-layers.png)
+
+This was not tested on a shirt yet. Start with a small design and an old piece of cloth.
+
+1. In the **Material** tab choose **Heat transfer vinyl (polyflex)**, turn on **Mirror the whole design**, then **Split the design by color**. Pictures and color SVGs have their colors already. Give text and shapes a color in the **Objects** tab.
+2. Check the small picture. When there are too many colors, lower **Number of colors**. Click the crossed circle beside a color that need not be cut, such as white on a white shirt.
+3. Set **Copies** to the number of shirts. Every color is arranged by itself on as little material as possible. What belongs to one shirt stays together, so both eyes of a face can be placed at once.
+4. Choose layer 1, load its vinyl, and click **Cut now**. Only the chosen layer is cut. When not all copies fit on the sheet, load the next one and cut again.
+5. Choose the next layer, and so on. The app marks what was cut.
+6. Press the layers in the order of the list. Layer 1 goes directly on the shirt.
+
+| Label | Meaning |
+|---|---|
+| **Overlap** | How far a color goes on below the next one. With 1 mm, a layer may be placed 1 mm off without a gap. The outer edge of the design does not change |
+| **Alignment frame** | Cuts the same rectangle around every layer. Trim the plastic along it, then line up the corners on the shirt. Good for designs that are hard to align, but it uses more material |
+
+Parts smaller than 1 mm join the color around them. Photos and gradients become a few flat colors. In a picture with a background, areas in the color of the background are left open; turn on **Fill holes** for the picture to cut them too.
 
 ## Print and cut
 

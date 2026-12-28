@@ -4,7 +4,7 @@ import { memo, useState } from 'react';
 import { paint, placesOf } from './colors';
 import { IconButton } from './IconButton';
 import { t } from './i18n';
-import { pictureIn } from './pictures';
+import { drawPicture } from './pictures';
 import { type LengthUnit, LOOSE_MM } from './settings';
 import { formatLength } from './text';
 import type { DesignObject } from './useDesign';
@@ -274,26 +274,16 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
     );
   }
 
-  function drawPicture(object: DesignObject, [dx, dy]: Point) {
-    const picture = pictureIn(object);
-    if (!picture) return;
-    const { box, width, height, rotate } = object;
-    const { canvas, place, clip } = picture;
+  function showPicture(object: DesignObject, [dx, dy]: Point) {
     const b = boxOf(object, p.margin);
-    g.save();
     g.globalAlpha = isPrint ? 1 : 0.45;
-    // Turned around the middle of the object, in the same order as the cut lines: mirrored first.
-    g.translate(toX(p.origin[0] + b.x + dx + b.w / 2), toY(p.origin[1] + b.y + dy + b.h / 2));
-    g.rotate(((rotate + (p.frontView ? 0 : 180)) * Math.PI) / 180);
-    g.scale(((p.mirror ? -1 : 1) * s * width) / box.w, (s * height) / box.h);
-    g.translate(-box.x - box.w / 2, -box.y - box.h / 2);
-    if (clip) {
-      g.beginPath();
-      g.rect(clip.x, clip.y, clip.w, clip.h);
-      g.clip();
-    }
-    g.drawImage(canvas, place.x, place.y, place.w, place.h);
-    g.restore();
+    drawPicture(g, object, {
+      middle: [toX(p.origin[0] + b.x + dx + b.w / 2), toY(p.origin[1] + b.y + dy + b.h / 2)],
+      scale: s,
+      turn: p.frontView ? 0 : 180,
+      mirror: p.mirror,
+    });
+    g.globalAlpha = 1;
   }
 
   g.save();
@@ -323,7 +313,7 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
         toX(p.origin[0] + p.margin + place[0] + across),
         toY(p.origin[1] + p.margin + place[1] + along),
       ]);
-      if (!object.hidden) drawPicture(object, place);
+      if (!object.hidden) showPicture(object, place);
     }
   g.restore();
 

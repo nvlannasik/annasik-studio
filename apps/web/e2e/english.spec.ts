@@ -156,3 +156,32 @@ test('nothing stays in Indonesian while the machine works', async ({ page }) => 
   await expect(progress).toContainText(/Done in \d+ s\./, { timeout: 20_000 });
   await expectEnglish(page);
 });
+
+test('nothing stays in Indonesian while cutting color layers', async ({ page }) => {
+  await chooseEnglish(page);
+  await page.getByTestId('file').setInputFiles({
+    name: 'a.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="50mm" viewBox="0 0 50 50"><rect width="40" height="40" fill="#fac81e"/><circle cx="20" cy="20" r="9" fill="#141419"/></svg>',
+    ),
+  });
+  await button(page, 'Add text').click();
+  await page.getByLabel('Text', { exact: true }).fill('Ann');
+  await tab(page, 'Material');
+  await page.getByLabel('Kind of material').selectOption('polyflex');
+  await page.getByLabel('Split the design by color').check();
+  await expect(page.getByRole('radio', { name: /^1\. yellow/ })).toBeVisible();
+  await expect(page.getByText('Ann has no color yet')).toBeVisible();
+  await expectEnglishHelp(page);
+  await button(page, 'Do not cut 1 (yellow)').click();
+  await expect(button(page, 'Cut yellow')).toBeVisible();
+  await expectEnglish(page);
+  await button(page, 'Connect machine').click();
+  await button(page, 'Cut now').click();
+  await expect(page.getByRole('status')).toContainText('Every layer has been cut');
+  await expectEnglish(page);
+  await tab(page, 'Objects');
+  await expect(button(page, 'Open the color layers')).toBeVisible();
+  await expectEnglish(page);
+});

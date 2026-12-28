@@ -3,6 +3,7 @@ import {
   finishTrace,
   imageField,
   type Path,
+  type Point,
   smoothField,
   type TraceMode,
   traceField,
@@ -63,6 +64,39 @@ export function pictureIn({ image, svg, box }: DesignObject) {
       return canvas.toDataURL();
     },
   };
+}
+
+/** Draws an object that has colors of its own, once it is loaded. `clip` is in the units of its lines. */
+export function drawPicture(
+  g: CanvasRenderingContext2D,
+  object: DesignObject,
+  /** `middle` and `scale` lead to pixels, `turn` comes on top of that of the object. */
+  { middle, scale, turn, mirror }: { middle: Point; scale: number; turn: number; mirror: boolean },
+  clip?: Path[],
+) {
+  const picture = pictureIn(object);
+  if (!picture) return;
+  const { box, width, height, rotate } = object;
+  const { canvas, place } = picture;
+  g.save();
+  // Turned around the middle of the object, in the same order as the cut lines: mirrored first.
+  g.translate(...middle);
+  g.rotate(((rotate + turn) * Math.PI) / 180);
+  g.scale(((mirror ? -1 : 1) * scale * width) / box.w, (scale * height) / box.h);
+  g.translate(-box.x - box.w / 2, -box.y - box.h / 2);
+  if (clip || picture.clip) {
+    g.beginPath();
+    if (clip)
+      for (const { pts } of clip) {
+        g.moveTo(...pts[0]!);
+        for (const q of pts) g.lineTo(...q);
+        g.closePath();
+      }
+    else if (picture.clip) g.rect(picture.clip.x, picture.clip.y, picture.clip.w, picture.clip.h);
+    g.clip();
+  }
+  g.drawImage(canvas, place.x, place.y, place.w, place.h);
+  g.restore();
 }
 
 function load(data: Uint8Array): Promise<Picture> {

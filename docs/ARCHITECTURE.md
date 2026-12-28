@@ -102,6 +102,16 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - "Lanjut di sisa bahan" hanya memindahkan awal potong di app (`advanceOrigin`) dan memendekkan panjang lembaran. Tidak ada yang dikirim ke mesin.
 - Setelan pisau dan catatan angka panel diingat per jenis bahan (`changeKind`). App tidak menyarankan angka, karena harus berasal dari tes potong.
 
+## Lapisan warna untuk polyflex
+- Desain digambar ke kanvas dalam posisi tegak dan tidak dicerminkan (`layers.ts`, 20 piksel per mm, paling besar 2400 piksel), jadi teks, bentuk, SVG, dan gambar memakai satu cara. Gambar dipotong mengikuti bentuk yang terbaca, tanpa garis tepinya.
+- `separate` di `core` mencari warna dari piksel yang rata, lalu tepi yang halus ikut warna tetangga yang paling mirip. Warna kecil yang mirip warna besar dianggap sisa kompresi JPG, kecuali pemakai menentukan sendiri jumlah warnanya.
+- `layerPaths` membuat garis tiap lapisan. Tumpukan tumbuh dari tepi warna bawah dan hanya melewati piksel warna di atasnya, jadi tidak melompati celah dan tidak mengubah pinggir luar. Bukaan yang lebih sempit dari 0,5 mm di antara dua tumpukan ditutup.
+- Keduanya berjalan di Web Worker. Desain 25 cm butuh sekitar 2 detik di Mac Apple Silicon.
+- Setiap lapisan menjadi satu `DesignObject` yang disusun `pack`, lalu lewat `buildJob` yang sama. Garis potong objek aslinya tidak dipakai, dan objeknya tidak berubah.
+- Yang tampil di bahan sama dengan yang dipotong: di tab Objek desainnya bisa diubah tetapi tidak bisa dipotong, di tab lain yang tampil adalah lapisannya.
+- Catatan "sudah dipotong" menempel pada hasil pemisahan (`cutLayers.of`), jadi hilang kalau desain, jumlah, atau urutannya berubah. Tidak disimpan.
+- Mode ini mematikan cetak lalu potong, dan mengabaikan objek yang disembunyikan, karena tiap warna dipotong dari bahan lain.
+
 ## Cetak lalu potong (Fase 4)
 - Objek selain gambar dicetak kalau punya warna (`fill`, dan `backing` untuk alas teks). `colors.ts` menempatkan warnanya dengan `placePaths`, fungsi yang juga menempatkan garis potong, jadi keduanya tidak bisa berbeda.
 - `printOnly`: objek dicetak tetapi tidak pernah masuk ke data potong. Penyaringannya di `layout()` di `core`. Tempatnya tetap dihitung untuk jarak antarsalinan.

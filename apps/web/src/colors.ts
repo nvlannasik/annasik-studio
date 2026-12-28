@@ -1,4 +1,5 @@
 import { type Box, bounds, type Path, type Point, placePaths } from '@jinka/core';
+import type { Text } from './i18n';
 import { isPicture } from './pictures';
 import type { DesignObject } from './useDesign';
 
@@ -52,7 +53,7 @@ export function printBoxOf(object: DesignObject, mirror: boolean, margin: number
 }
 
 /** Adds the lines to the current path. Skips points closer than half a pixel, like `stroke`. */
-function trace(g: CanvasRenderingContext2D, paths: Path[], at: (q: Point) => Point) {
+export function trace(g: CanvasRenderingContext2D, paths: Path[], at: (q: Point) => Point) {
   g.beginPath();
   for (const { pts } of paths) {
     let [x, y] = at(pts[0]!);
@@ -96,4 +97,38 @@ export function paint(
   g.setLineDash([3, 3]);
   g.stroke();
   g.setLineDash([]);
+}
+
+/** Below this difference between the strongest and the weakest channel it is a gray. */
+const GRAY = 28;
+/** Where each name ends, by hue in degrees. */
+const HUES = [
+  [15, 'merah'],
+  [42, 'jingga'],
+  [70, 'kuning'],
+  [165, 'hijau'],
+  [200, 'biru muda'],
+  [255, 'biru'],
+  [295, 'ungu'],
+  [345, 'merah muda'],
+  [360, 'merah'],
+] as const satisfies readonly (readonly [number, Text])[];
+
+/** What people call a color, to find the right roll. From #rrggbb. */
+export function colorName(hex: string): Text {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  const [most, least] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const range = most - least;
+  const light = (most + least) / 2;
+  if (most < 48) return 'hitam';
+  if (range < GRAY) return light > 215 ? 'putih' : light < 60 ? 'hitam' : 'abu-abu';
+  const sector = most === r ? (g - b) / range : most === g ? 2 + (b - r) / range : 4 + (r - g) / range;
+  const hue = (sector * 60 + 360) % 360;
+  const name = HUES.find(([end]) => hue <= end)![1];
+  if (name === 'jingga' && light < 100) return 'cokelat';
+  return name === 'merah' && light > 185 ? 'merah muda' : name;
 }

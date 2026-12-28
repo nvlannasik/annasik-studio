@@ -18,6 +18,8 @@ Selesai jika: PNG transparan menjadi stiker dengan garis tepi 2 mm yang mulus.
 Jumlah dan susun hemat bahan (boleh putar 90 derajat), kotak weeding, lanjut di sisa bahan, menghindari bagian lembar yang sudah terpotong (26 Des 2026), preset bahan, estimasi waktu dan panjang bahan.
 Polyflex wajib mengingatkan mirror. Angka tekanan/kecepatan preset harus dari hasil tes Noval, jangan mengarang.
 
+Lapisan warna (28 Des 2026): desain berwarna dipecah menjadi satu potongan per warna polyflex, bersebelahan dengan tumpukan 1 mm. Rancangannya di `docs/superpowers/specs/2026-12-28-lapisan-warna-polyflex-design.md`. Belum dites di mesin.
+
 ## Fase 4: print and cut tanpa sensor
 Cetak lembar A4/A3 skala 100% dengan 3 tanda. Geser pisau ke tiap tanda, catat posisinya, hitung transform affine, lalu potong.
 Tolak jika transform tidak wajar (terbalik, skala meleset lebih dari 10%, putaran lebih dari 10 derajat). Butuh langkah geser 0,1 mm.
@@ -36,4 +38,5 @@ Yang tidak ikut: tanda desimal di kolom isian, karena browser yang menentukannya
 ## Utang (ditunda, bukan dibatalkan)
 - **Tes dengan printer asli (Fase 4).** Mencatat tanda dan memotong mengikutinya sudah terbukti di mesin pada 25 Des 2026, dengan lembar yang digambar pulpen (lihat HARDWARE.md). Yang belum: lembar dari printer, karena printer Noval bermasalah. Sampai dites, jangan sebut Fase 4 selesai. Yang dibutuhkan: selisih garis potong terhadap cetakan di sisi kiri, kanan, atas, dan bawah dalam mm.
 - **Fakta mesin yang belum dicatat.** Lihat "Belum terbukti" di HARDWARE.md, terutama apakah mesin memakai kecepatan dan tekanan dari app.
+- **Lapisan warna polyflex.** Lolos tes otomatis, belum pernah dipotong. Urutan tesnya: dua warna pulpen di satu kertas dengan bingkai pelurus untuk mengukur tumpukannya, lalu polyflex 2 warna yang kecil di kain bekas.
 - **Tes potong yang belum dicatat hasilnya.** Teks font script yang digabung (syarat selesai Fase 1), PNG dengan garis tepi 2 mm (Fase 2), dan polyflex dengan cermin (Fase 3). Semua sudah lolos tes otomatis; yang belum ada hanya catatan hasil di mesin.

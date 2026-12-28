@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Project, parseProject, readProject, writeProject } from '../src/project';
+import { NO_LAYERS } from '../src/useDesign';
 
 // biome-ignore lint/suspicious/noExplicitAny: these tests break the file on purpose.
 type Loose = any;
@@ -104,6 +105,14 @@ const project: Project = {
   ],
   mirror: true,
   copies: 4,
+  layers: {
+    isOn: true,
+    count: 3,
+    overlap: 1.5,
+    hasFrame: true,
+    order: ['#141419', '#fac81e'],
+    skipped: ['#ffffff'],
+  },
   material: {
     materialWidth: 210,
     isSheet: true,
@@ -130,6 +139,11 @@ test('a project from before the weeding box and printing still opens', () => {
     printCut: false,
     hasMarks: false,
   });
+});
+test('a project from before the color layers opens with one color', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.layers;
+  expect(readProject(JSON.stringify(old)).layers).toEqual(NO_LAYERS);
 });
 test('a text from before the outline is cut as it was', () => {
   const old = JSON.parse(writeProject(project));
@@ -186,6 +200,24 @@ describe('files that cannot be used', () => {
       'color with something else in it',
       (p) => {
         p.objects[1].fill = 'url(https://a.b)';
+      },
+    ],
+    [
+      'layer color with something else in it',
+      (p) => {
+        p.layers.order = ['url(https://a.b)'];
+      },
+    ],
+    [
+      'too many layers',
+      (p) => {
+        p.layers.count = 1000;
+      },
+    ],
+    [
+      'overlap below zero',
+      (p) => {
+        p.layers.overlap = -1;
       },
     ],
     [

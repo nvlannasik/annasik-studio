@@ -610,6 +610,66 @@ export const en = {
   'Klik panah, atau tekan tombol ↑ ↓, untuk mengubah {step}':
     'Click the arrows, or press ↑ ↓, to change it by {step}',
 
+  // Layers of heat transfer vinyl
+  'Lapisan warna': 'Color layers',
+  'Satu lembar polyflex hanya punya satu warna. App memecah desain menjadi satu potongan per warna. Pilih satu warna, pasang polyflexnya, potong, lalu lanjut ke warna berikutnya.':
+    'A sheet of heat transfer vinyl has only one color. The app splits the design into one cut per color. Choose a color, load its vinyl, cut it, then go on with the next color.',
+  'Warna diletakkan bersebelahan supaya tidak tebal. Tumpukan adalah seberapa jauh warna bawah masuk ke bawah warna di atasnya, supaya tidak ada celah kalau letaknya meleset sedikit.':
+    'The colors lie side by side, so the print stays thin. Overlap is how far a lower color goes on below the one above it, so no gap shows when they are placed a little off.',
+  'Press sesuai urutan di daftar: nomor 1 paling dulu, langsung di kaos. Warna terang di bawah membuat sambungannya tidak terlihat.':
+    'Press them in the order of the list: number 1 first, directly on the shirt. With light colors below, the seams do not show.',
+  'Bingkai pelurus memotong kotak yang sama di sekeliling setiap warna. Gunting plastiknya mengikuti kotak itu, lalu luruskan sudutnya di kaos. Lebih mudah pas, tetapi lebih boros bahan.':
+    'The alignment frame cuts the same rectangle around every color. Trim the plastic along it, then line up the corners on the shirt. That makes it easier to place, but uses more material.',
+  'Foto dan gradasi menjadi beberapa warna rata. Kurangi jumlah warnanya kalau terlalu banyak.':
+    'Photos and gradients become a few flat colors. Lower the number of colors when there are too many.',
+  'Pecah desain per warna': 'Split the design by color',
+  'Jumlah warna': 'Number of colors',
+  warna: 'colors',
+  Tumpukan: 'Overlap',
+  'Bingkai pelurus': 'Alignment frame',
+  'Desain dalam warna polyflex': 'The design in the colors of the vinyl',
+  '{name} belum diberi warna, jadi tidak masuk ke lapisan mana pun.':
+    '{name} has no color yet, so it is not in any layer.',
+  'Menghitung…': 'Working it out…',
+  'Terlalu kecil untuk dipotong': 'Too small to cut',
+  'Naikkan {name}': 'Move {name} up',
+  'Turunkan {name}': 'Move {name} down',
+  'Jangan potong {name}': 'Do not cut {name}',
+  'Potong {name}': 'Cut {name}',
+  'Tidak dipotong, misalnya karena sama dengan warna kaos:':
+    'Not cut, for example because the shirt has the same color:',
+  '{n} buah, bahan {length}': '{n} pcs, material {length}',
+  'sudah dipotong': 'already cut',
+  '{n} dari {all} sudah dipotong': '{n} of {all} already cut',
+  'Yang dipotong adalah lapisan warnanya, satu per satu.': 'The color layers are cut, one by one.',
+  'Buka lapisan warna': 'Open the color layers',
+  'Pasang polyflex untuk lapisan {name}. Hanya lapisan ini yang dipotong.':
+    'Load the vinyl for layer {name}. Only this layer is cut.',
+  'Muat {n} di lembar ini. {left} sisanya di lembar berikutnya.':
+    '{n} fit on this sheet. The other {left} go on the next sheet.',
+  'Setiap warna disusun otomatis, sehemat mungkin.':
+    'Every color is arranged by itself, on as little material as possible.',
+  'Sedang memotong lapisan {name}': 'Cutting layer {name}',
+  'Semua data terkirim. Setelah mesin selesai, pasang lembar berikutnya untuk {n} sisanya.':
+    'All data was sent. When the machine has finished, load the next sheet for the other {n}.',
+  'Semua data terkirim. Setelah mesin selesai, pilih lapisan {name} dan pasang polyflexnya.':
+    'All data was sent. When the machine has finished, choose layer {name} and load its vinyl.',
+  'Semua data terkirim. Semua lapisan sudah dipotong.': 'All data was sent. Every layer has been cut.',
+  'Warna desain tidak bisa dipisahkan. Muat ulang halaman, lalu coba lagi.':
+    'The colors of the design could not be split. Reload the page, then try again.',
+  putih: 'white',
+  hitam: 'black',
+  'abu-abu': 'gray',
+  merah: 'red',
+  jingga: 'orange',
+  cokelat: 'brown',
+  kuning: 'yellow',
+  hijau: 'green',
+  'biru muda': 'light blue',
+  biru: 'blue',
+  ungu: 'purple',
+  'merah muda': 'pink',
+
   // From the packages, see `tKnown`
   'Font WOFF belum didukung. Pakai file TTF atau OTF.':
     'WOFF fonts are not supported yet. Use a TTF or OTF file.',

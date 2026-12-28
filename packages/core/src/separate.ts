@@ -1,4 +1,4 @@
-import type { Path } from './geometry';
+import { type Path, simplifyLoop } from './geometry';
 import { difference, finishTrace, type Pixels, smoothField, traceField } from './trace';
 
 const FAR = Number.POSITIVE_INFINITY;
@@ -20,6 +20,12 @@ const SPECK_MM = 1;
 const SLIVER_MM = 0.25;
 /** Colors closer to each other than this are one. 1 is black against white. */
 const SAME_COLOR = 0.1;
+/** Compressing an image leaves traces of similar shades. They are at most this far from the real color... */
+const DIRT_COLOR = 0.2;
+/** ...and cover at most this much of what it covers. */
+const DIRT_SHARE = 0.05;
+/** The steps that pixels make in a slanted edge, after smoothing. */
+const STEPS_PIXELS = 0.3;
 /** Between neighbors, in steps of 255. More is an edge, whose blends are no colors of the design. */
 const FLAT = 13;
 
@@ -36,7 +42,7 @@ export function separate(pixels: Pixels, { count, scale }: { count?: number; sca
   const { data, width, height } = pixels;
   const labels = new Uint8Array(width * height);
   const flat = flatPixels(pixels);
-  const colors = colorsOf(data, flat, (SPECK_MM / scale) ** 2 / 4, count ?? MAX_LAYERS);
+  const colors = colorsOf(data, flat, (SPECK_MM / scale) ** 2 / 4, count);
   if (!colors.length) return { palette: [], labels, width, height };
 
   const rgbAt = (i: number) => [data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!];
@@ -123,7 +129,7 @@ function flatPixels({ data, width, height }: Pixels): Uint8Array {
 }
 
 /** The colors that cover most, each with everything similar to it. Joins the least important ones down to `count`. */
-function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: number, count: number): Color[] {
+function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: number, count?: number): Color[] {
   /** Per 8 steps of every channel: the sums, and how many. */
   const bins = new Map<number, [number, number, number, number]>();
   for (let i = 0; i < flat.length; i++) {
@@ -148,7 +154,15 @@ function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: number, coun
     else colors.push({ rgb, count });
   }
   colors = colors.filter((color) => color.count >= least);
-  while (colors.length > Math.min(MAX_LAYERS, Math.max(1, count))) {
+  // Who asks for more colors can have the smallest shades too.
+  if (count === undefined)
+    colors = colors.filter(
+      (color) =>
+        !colors.some(
+          (other) => color.count < DIRT_SHARE * other.count && difference(color.rgb, other.rgb) < DIRT_COLOR,
+        ),
+    );
+  while (colors.length > Math.min(MAX_LAYERS, Math.max(1, count ?? MAX_LAYERS))) {
     // What is lost by joining two: more for large areas and for colors that differ much.
     let [cheapest, from, to] = [FAR, 0, 0];
     colors.forEach((a, i) => {
@@ -237,8 +251,11 @@ export function layerPaths(
       for (const i of reached) if (!beyond[i] || reopened[i] === FAR) own[i] = 1;
     }
     const field = smoothField({ values: own, width, height });
+    const lines = traceField(field, 0.5)
+      .map(({ pts }) => ({ closed: true, pts: simplifyLoop(pts, STEPS_PIXELS) }))
+      .filter(({ pts }) => pts.length > 2);
     // Loses a little in the smoothing, so what was just large enough must not vanish here.
-    return finishTrace(traceField(field, 0.5), {
+    return finishTrace(lines, {
       scale,
       distance: 0,
       speck: 0.8 * SPECK_MM,

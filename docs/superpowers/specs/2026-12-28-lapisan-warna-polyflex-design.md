@@ -91,3 +91,11 @@ Di gambar 10 cm, trace sekarang meleset kurang dari 0,02 mm di tepi dan sekitar 
 1. Pemisahan warna di `core` dan tampilannya.
 2. Potong per lapisan, susunan otomatis untuk banyak kaos, bingkai, dan penyimpanan.
 3. Dokumentasi, lalu tes di mesin.
+
+## Berubah saat dikerjakan
+- Desain utuh dengan lapisan terpilih yang ditonjolkan ada di gambar kecil di panel, bukan di bahan. Di bahan hanya ada lapisan yang dipotong, karena tiap warna disusun sendiri.
+- Kalau tidak muat semua, app menulis "Muat 6 di lembar ini. 4 sisanya di lembar berikutnya", tanpa nomor lembar, karena ukuran bahan boleh diganti di tengah jalan.
+- Pesan memakai nomor lapisan, misalnya "lapisan 2 (jingga)", karena dua warna bisa bernama sama.
+- Objek "Hanya dicetak" tidak ikut dipecah, sesuai namanya: objek itu tidak pernah dipotong.
+- Bukaan sempit di bawah 0,5 mm di antara dua tumpukan ditutup.
+- Dipisah di Web Worker, dengan 20 piksel per mm.
