@@ -3,9 +3,9 @@
 Status: menunggu persetujuan Noval. Belum ada kode yang dibuat.
 
 ## Tujuan
-Satu lembar polyflex hanya punya satu warna. Desain berwarna harus dipotong satu lapisan per warna, lalu disetrika satu per satu. Memecahnya dengan tangan lama dan mudah meleset. App harus melakukannya sendiri: masukkan desain berwarna, dapat satu potongan siap kirim untuk setiap warna.
+Satu lembar polyflex hanya punya satu warna. Desain berwarna harus dipotong satu lapisan per warna, lalu di-press satu per satu. Memecahnya dengan tangan lama dan mudah meleset. App harus melakukannya sendiri: masukkan desain berwarna, dapat satu potongan siap kirim untuk setiap warna.
 
-**Selesai jika:** logo 3 warna dari PNG dan dari SVG terpecah tanpa disunting, tiap lapisan bisa dipotong sendiri, dan setelah disetrika tidak ada celah di sambungannya.
+**Selesai jika:** logo 3 warna dari PNG dan dari SVG terpecah tanpa disunting, tiap lapisan bisa dipotong sendiri, dan setelah di-press tidak ada celah di sambungannya.
 
 **Gagal kalau:** hasilnya terasa tebal di kaos, ada celah kaos di antara warna, atau pengguna harus merapikan garis satu per satu.
 
@@ -15,6 +15,7 @@ Satu lembar polyflex hanya punya satu warna. Desain berwarna harus dipotong satu
 - Warna diletakkan **bersebelahan**, bukan ditumpuk penuh, supaya tidak tebal.
 - Di sambungan tetap ada **tumpukan tipis**, untuk menutup geseran sekitar 1 mm.
 - Warna dipisah **dari gambar jadi** (cara A di bawah).
+- Noval memakai heat press, dan sering butuh banyak kaos dalam satu kali potong. Potongan tiap warna harus **tersusun otomatis** di bahannya.
 
 ## Cara yang dipertimbangkan
 - **A. Dari gambar jadi. Dipilih.** Desain digambar menjadi piksel, disederhanakan menjadi beberapa warna, lalu tiap warna di-trace. Satu cara untuk PNG, JPG, SVG, teks, dan bentuk, termasuk yang saling menutupi. Kekurangan: sudut tajam membulat sedikit.
@@ -28,12 +29,12 @@ Di tab Bahan ada bagian baru **Lapisan warna**, muncul saat jenis bahannya Polyf
 Lapisan warna                               (?)
 [x] Pecah desain per warna
 Jumlah warna   [ 3 ]      Tumpukan [ 1 mm ]
-[x] Bingkai pelurus
+[ ] Bingkai pelurus
 
-Potong dari atas ke bawah, setrika dengan urutan yang sama:
- (o) 1  [kuning]  12,4 x 8,0 cm    [naik][turun]
- ( ) 2  [merah]    9,1 x 7,2 cm    [naik][turun]  sudah dipotong
- ( ) 3  [hitam]   10,0 x 7,9 cm    [naik][turun]
+Potong dari atas ke bawah, press dengan urutan yang sama:
+ (o) 1  [kuning]  10 buah, bahan 21 cm    [naik][turun]
+ ( ) 2  [merah]   10 buah, bahan 17 cm    [naik][turun]  sudah dipotong
+ ( ) 3  [hitam]   10 buah, bahan 19 cm    [naik][turun]
  --- tidak dipotong (warna kaos) ---
      [putih]                       [potong]
 ```
@@ -53,17 +54,24 @@ Warna yang sama dengan kaos bisa ditandai **tidak dipotong**. Desainnya sendiri 
 - **Tumpukan:** setiap lapisan diperlebar sejauh tumpukan, tetapi hanya di tempat yang tertutup lapisan di atasnya. Pinggir luar desain dan pinggir yang bertemu warna kaos tidak bergeser. Bawaannya 1 mm, bisa 0 sampai 3 mm.
 - Lubang yang lebih sempit dari dua kali tumpukan tertutup dengan sendirinya. Di sana kedua warna bertumpuk penuh.
 
-## Bingkai pelurus
-Usulan awal saya adalah tanda kecil di setiap lapisan. Itu diganti, karena tanda dari polyflex ikut menempel di kaos.
+## Banyak kaos dalam satu potongan
+- **Jumlah** berarti jumlah kaos. Setiap lapisan dipotong sebanyak itu.
+- Setiap warna disusun sendiri di bahannya, serapat mungkin dan diputar 90 derajat kalau lebih hemat. Lapisan yang kecil hanya memakai sedikit bahan, tidak mengikuti ukuran seluruh desain. Susunannya dihitung ulang saat lapisan, jumlah, atau ukuran bahan berubah, tanpa perlu klik Susun hemat.
+- Semua bagian satu warna untuk satu kaos tetap satu kesatuan dengan jarak aslinya, supaya bisa ditempel sekali jalan. Contohnya dua mata tidak dipisah.
+- Ukuran bahan bisa diganti di antara dua lapisan, misalnya sisa polyflex yang lebih kecil.
+- Kalau tidak semuanya muat di satu lembar, app memotong sebanyak yang muat dan menyebut sisanya, misalnya "Lembar 1 dari 2: 6 dari 10". Lembar berikutnya tetap menunggu tombol Potong sekarang.
 
-Sebagai gantinya, setiap lapisan mendapat kotak yang sama persis di sekeliling desain, sejauh jarak antar-stiker. Gunting plastiknya mengikuti kotak itu, sehingga semua lapisan berukuran sama. Beri tanda dua sisi lembar pertama di kaos dengan selotip tahan panas, lalu tempelkan sudut lembar berikutnya ke sana.
+## Bingkai pelurus (pilihan, bawaannya mati)
+Usulan awal berupa tanda kecil di setiap lapisan dibatalkan, karena tanda dari polyflex ikut menempel di kaos.
 
-Tanpa bingkai, tiap lapisan digeser ke awal potong supaya hemat bahan. Pelurusannya lalu dengan mata.
+Kalau dinyalakan, setiap lapisan mendapat kotak yang sama persis, seukuran seluruh desain ditambah jarak antar-stiker. Gunting plastiknya mengikuti kotak itu, sehingga semua lapisan berukuran sama dan bisa diluruskan dari sudutnya di heat press. Lebih mudah lurus, tetapi boros bahan untuk warna yang kecil, karena itu bawaannya mati. Kotak itu ikut disusun bersama lapisannya.
+
+Tanpa bingkai, lapisan diluruskan dengan mata, dan tumpukan 1 mm menutup selisih kecil.
 
 ## Bagian teknis
 - `core/separate.ts`, fungsi murni: piksel + jumlah warna menjadi palet dan peta label; lalu label + urutan + tumpukan menjadi `Path[]` per lapisan dalam mm. Memakai `smoothField`, `traceField`, `finishTrace`, dan Clipper2 yang sudah ada. Tidak ada pustaka baru.
 - `apps/web/src/layers.ts`: menggambar desain ke kanvas (sisi terpanjang 2400 piksel, seperti trace sekarang) dan memanggil `core`. Pindah ke Web Worker kalau lebih dari 0,3 detik di Mac ini.
-- Hasilnya satu `LayoutItem` per lapisan, lalu lewat `buildJob` dan encoder yang sama. UI tidak menyusun HPGL. Batas area, kompensasi pisau, salinan, dan urutan potong tidak berubah.
+- Hasilnya satu `LayoutItem` per lapisan, lalu lewat `buildJob` dan encoder yang sama. UI tidak menyusun HPGL. Lapisan itu disusun dengan `pack` yang sudah ada, memakai lebar bahan dan jumlah kaos. Batas area, kompensasi pisau, dan urutan potong tidak berubah.
 - Setelan lapisan (menyala atau tidak, jumlah warna, urutan, warna yang tidak dipotong, tumpukan, bingkai) masuk ke `Content`, jadi ikut undo dan berkas `.jinka`. Proyek lama tetap bisa dibuka. Tanda "sudah dipotong" hanya selama app terbuka, dan hilang kalau desain berubah.
 - Tidak bisa bersamaan dengan "Cetak dulu, lalu potong mengikuti cetakan". Kotak weeding dimatikan selama bingkai pelurus menyala, karena garisnya sama.
 - Semua teks baru dalam Bahasa Indonesia dan Inggris.
@@ -74,12 +82,12 @@ Di gambar 10 cm, trace sekarang meleset kurang dari 0,02 mm di tepi dan sekitar 
 
 ## Tes
 - `core`: dua dan tiga warna bersebelahan; tidak ada celah di antara lapisan; tumpukan tepat selebar setelan; pinggir luar tidak bergeser; warna di dalam warna lain; tepi halus tidak menjadi warna baru; bintik; urutan ditukar; warna kaos.
-- Browser, dengan mesin tiruan: PNG dan SVG 3 warna terpecah; hanya lapisan yang dipilih yang terkirim; bingkai di tempat yang sama di semua lapisan; simpan lalu buka proyek; kedua bahasa.
+- Browser, dengan mesin tiruan: PNG dan SVG 3 warna terpecah; hanya lapisan yang dipilih yang terkirim; 10 salinan tersusun rapat per warna; sisa yang tidak muat masuk ke lembar berikutnya; bingkai berukuran sama di semua lapisan; simpan lalu buka proyek; kedua bahasa.
 - Di mesin, dengan persetujuan Noval untuk setiap pengiriman:
   1. Pulpen dua warna di satu kertas: tumpukan terukur sekitar 1 mm di semua sisi.
-  2. Polyflex 2 warna yang kecil, disetrika di kain bekas.
+  2. Polyflex 2 warna yang kecil, di-press di kain bekas.
 
 ## Urutan pengerjaan
 1. Pemisahan warna di `core` dan tampilannya.
-2. Potong per lapisan, bingkai, dan penyimpanan.
+2. Potong per lapisan, susunan otomatis untuk banyak kaos, bingkai, dan penyimpanan.
 3. Dokumentasi, lalu tes di mesin.
