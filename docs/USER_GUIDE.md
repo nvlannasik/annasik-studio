@@ -115,7 +115,7 @@ A sheet of heat transfer vinyl has only one color. The app splits a design into 
 This was not tested on a shirt yet. Start with a small design and an old piece of cloth.
 
 1. In the **Material** tab choose **Heat transfer vinyl (polyflex)**, turn on **Mirror the whole design**, then **Split the design by color**. Pictures and color SVGs have their colors already. Give text and shapes a color in the **Objects** tab.
-2. Check the small picture. When there are too many colors, lower **Number of colors**. Click the crossed circle beside a color that need not be cut, such as white on a white shirt.
+2. Check the small picture. When there are too many colors, lower **Number of colors**. Click the crossed circle beside a color that need not be cut, such as white on a white shirt. When two colors come from the same vinyl, click the joining arrows beside one of them and choose the other: they become one layer, which is cut once. **Joined** below that layer shows what is in it, and a click there takes it apart again.
 3. Set **Copies** to the number of shirts. Every color is arranged by itself on as little material as possible. What belongs to one shirt stays together, so both eyes of a face can be placed at once.
 4. Choose layer 1, load its vinyl, and click **Cut now**. Only the chosen layer is cut. When not all copies fit on the sheet, load the next one and cut again.
 5. Choose the next layer, and so on. The app marks what was cut.

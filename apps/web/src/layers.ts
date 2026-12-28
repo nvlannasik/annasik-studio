@@ -3,6 +3,7 @@ import {
   copyPlaces,
   extent,
   footprint,
+  joinColors,
   mirrorItems,
   type PackOptions,
   type Path,
@@ -112,6 +113,8 @@ interface DesignColors extends Separation {
 export interface ColorLayers {
   /** Every color of the design in the order of cutting. The last known ones while `isBusy`. */
   colors: string[];
+  /** What was found in the design, before some were joined. */
+  all: string[];
   /** The design in these colors. */
   picture: DesignColors | null;
   /** What is cut for each color that is not skipped. null while it is being worked out. */
@@ -127,7 +130,7 @@ export function useLayers(
   onError: (e: unknown) => void,
 ): ColorLayers {
   const { shown, mirror } = design;
-  const { count, overlap, hasFrame, order, skipped } = design.layers;
+  const { count, overlap, hasFrame, order, skipped, joined } = design.layers;
   const report = useRef(onError);
   report.current = onError;
 
@@ -159,13 +162,13 @@ export function useLayers(
     };
   }, [isOn, wanted]);
 
-  const picture = split?.picture ?? null;
+  const found = split?.picture;
+  const picture = useMemo(() => (found ? joinColors(found, joined) : null), [found, joined]);
   const colors = useMemo(() => orderOf(picture?.palette ?? [], order), [picture, order]);
   const kept = colors.filter((color) => !skipped.includes(color)).join();
   const task = useMemo(
-    () =>
-      split?.of === wanted ? { picture: split.picture, kept: kept ? kept.split(',') : [], overlap } : null,
-    [split, wanted, kept, overlap],
+    () => (split?.of === wanted ? { picture, kept: kept ? kept.split(',') : [], overlap } : null),
+    [split, wanted, picture, kept, overlap],
   );
   const [lines, setLines] = useState<{ of: typeof task; paths: Path[][] } | null>(null);
   useEffect(() => {
@@ -197,7 +200,7 @@ export function useLayers(
     () => (isOn && isDone && task && lines ? toObjects(task.kept, lines.paths, around) : null),
     [isOn, isDone, task, lines, around],
   );
-  return { colors, picture, layers, isBusy: isOn && !isDone };
+  return { colors, all: found?.palette ?? [], picture, layers, isBusy: isOn && !isDone };
 }
 
 /** `around` is how far the frame is from the design. */

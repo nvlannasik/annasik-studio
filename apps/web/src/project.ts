@@ -86,6 +86,10 @@ const parseLayers = (l: Raw): LayerSpec => ({
   hasFrame: boolean(l.hasFrame),
   order: list(l.order).map(color),
   skipped: list(l.skipped).map(color),
+  // Not in projects from before this existed.
+  joined: list(l.joined ?? [])
+    .map(object)
+    .map((pair) => ({ color: color(pair.color), into: color(pair.into) })),
 });
 
 function parseObject(o: Raw, fontIds: Set<string>): DesignObject {

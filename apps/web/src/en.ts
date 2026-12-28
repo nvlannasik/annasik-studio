@@ -635,6 +635,12 @@ export const en = {
   'Naikkan {name}': 'Move {name} up',
   'Turunkan {name}': 'Move {name} down',
   'Jangan potong {name}': 'Do not cut {name}',
+  'Gabungkan {name}': 'Join {name}',
+  'Potong bersama lapisan:': 'Cut together with layer:',
+  'Digabung:': 'Joined:',
+  'Pisahkan {name}': 'Take {name} apart',
+  'Kalau dua warna akan dipotong dari polyflex yang sama, gabungkan salah satunya ke yang lain. Keduanya lalu menjadi satu lapisan dan cukup dipotong sekali.':
+    'When two colors are cut from the same vinyl, join one of them to the other. They become one layer, which is cut only once.',
   'Potong {name}': 'Cut {name}',
   'Tidak dipotong, misalnya karena sama dengan warna kaos:':
     'Not cut, for example because the shirt has the same color:',

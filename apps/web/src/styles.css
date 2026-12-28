@@ -658,8 +658,32 @@ h1 {
 }
 .color-layers li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   border-radius: 10px;
+}
+.joined {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px 7px 43px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.joined button {
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+.color-layers .joined .swatch {
+  width: 14px;
+  height: 14px;
+}
+.menu .hint {
+  padding: 6px 10px;
 }
 .color-layers li:hover {
   background: var(--field);

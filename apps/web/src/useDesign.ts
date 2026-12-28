@@ -8,6 +8,7 @@ import {
   findSpot,
   footprint,
   frameAround,
+  type JoinedColor,
   type LayoutItem,
   mirrorItems,
   opposite,
@@ -100,6 +101,8 @@ export interface LayerSpec {
   order: string[];
   /** Not cut, such as the color of the shirt. */
   skipped: string[];
+  /** Cut together with another color, from the same material. */
+  joined: JoinedColor[];
 }
 export const NO_LAYERS: LayerSpec = {
   isOn: false,
@@ -108,6 +111,7 @@ export const NO_LAYERS: LayerSpec = {
   hasFrame: false,
   order: [],
   skipped: [],
+  joined: [],
 };
 
 /** What undo and redo go back and forth through. */

@@ -222,6 +222,25 @@ function sorted(colors: Color[], { labels, width, height }: Omit<Separation, 'pa
   };
 }
 
+/** One color that is cut as if it were another. Both as #rrggbb. */
+export interface JoinedColor {
+  color: string;
+  into: string;
+}
+
+/** The same picture with some colors changed into others. Pairs with a color that is not in it are left out. */
+export function joinColors<T extends Separation>(picture: T, joined: JoinedColor[]): T {
+  const { palette, labels } = picture;
+  const known = joined.filter(({ color, into }) => palette.includes(color) && palette.includes(into));
+  if (!known.length) return picture;
+  const target = palette.map((color) =>
+    palette.indexOf(known.find((pair) => pair.color === color)?.into ?? color),
+  );
+  const kept = palette.filter((_, i) => target.includes(i));
+  const renamed = [0, ...target.map((i) => kept.indexOf(palette[i]!) + 1)];
+  return { ...picture, palette: kept, labels: labels.map((label) => renamed[label]!) };
+}
+
 /**
  * The lines to cut for every color, in mm, in the order given: numbers of colors, from the lowest to the uppermost.
  * Each goes on for `overlap` mm below the ones above it, so that no gap shows when they are pressed a little off. The

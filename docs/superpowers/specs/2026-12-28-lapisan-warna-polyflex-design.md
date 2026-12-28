@@ -99,3 +99,4 @@ Di gambar 10 cm, trace sekarang meleset kurang dari 0,02 mm di tepi dan sekitar 
 - Objek "Hanya dicetak" tidak ikut dipecah, sesuai namanya: objek itu tidak pernah dipotong.
 - Bukaan sempit di bawah 0,5 mm di antara dua tumpukan ditutup.
 - Dipisah di Web Worker, dengan 20 piksel per mm.
+- Atas permintaan Noval, warna yang akan dipotong dari polyflex yang sama bisa digabung menjadi satu lapisan, dan dipisah lagi.

@@ -263,3 +263,28 @@ test('the 3D machine shows the layer that is cut', async ({ page }) => {
   await expect(page.getByText('lapisan 3 (hitam)')).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('two similar colors are joined by hand, cut at once, and can be taken apart again', async ({ page }) => {
+  // The hat in a darker yellow, so it is a layer of its own at first.
+  await openFace(page, FACE.replace('#d73228', '#e09a10'));
+  await split(page);
+  await connect(page);
+  await button(page, 'Gabungkan 2 (jingga)').click();
+  await page.getByRole('menuitem', { name: '1 (kuning)' }).click();
+  await expect(layers(page)).toHaveCount(2);
+  await expect(layers(page).nth(1)).toHaveAccessibleName(/^2\. hitam/);
+  await expect(layer(page, 'kuning')).toBeChecked();
+  await expect(button(page, 'Potong sekarang')).toBeEnabled();
+  // Face and hat are one shape now, with a hole for each eye.
+  const both = await cut(page);
+  expect(shapesIn(both)).toBe(3);
+  expect(sizeOf(both).map(Math.round).sort()).toEqual([80, 90]);
+
+  // Comes back with the page, and one click undoes it.
+  await page.waitForTimeout(600);
+  await page.reload();
+  await tab(page, 'Bahan');
+  await expect(layers(page)).toHaveCount(2);
+  await button(page, 'Pisahkan jingga').click();
+  await expect(layers(page)).toHaveCount(3);
+});

@@ -1,5 +1,6 @@
 import { MAX_LAYERS } from '@jinka/core';
-import { ArrowDown, ArrowUp, Ban, Scissors } from 'lucide-react';
+import { ArrowDown, ArrowUp, Ban, Merge, Scissors, X } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { useEffect, useRef } from 'react';
 import { colorName } from './colors';
 import { CheckField, NumberField } from './fields';
@@ -24,17 +25,28 @@ interface LayerPanelProps {
 
 export function LayerPanel(p: LayerPanelProps) {
   const { layers: spec, changeLayers } = p.design;
-  const { colors, layers, picture, isBusy } = p.result;
+  const { all, colors, layers, picture, isBusy } = p.result;
   const kept = colors.filter((color) => !spec.skipped.includes(color));
   const skipped = colors.filter((color) => spec.skipped.includes(color));
   const nameOf = (color: string) => t(colorName(color));
   /** Two colors may have the same name. */
   const layerName = (i: number, color: string) => `${i + 1} (${nameOf(color)})`;
 
+  /** Only while the design still has both, like the layers themselves. */
+  const joinedIn = (into: string) =>
+    spec.joined.filter((pair) => pair.into === into && all.includes(pair.color)).map((pair) => pair.color);
+
   function move(color: string, by: 1 | -1) {
     // Past the next one that is cut: the others have no place that can be seen.
     const other = kept[kept.indexOf(color) + by]!;
-    changeLayers({ order: colors.map((c) => (c === color ? other : c === other ? color : c)) });
+    const order = colors.map((c) => (c === color ? other : c === other ? color : c));
+    // What is joined comes along, so it has a place when it is taken apart.
+    changeLayers({ order: order.flatMap((c) => [c, ...joinedIn(c)]) });
+  }
+  function join(color: string, into: string) {
+    const others = spec.joined.map((pair) => (pair.into === color ? { ...pair, into } : pair));
+    changeLayers({ joined: [...others.filter((pair) => pair.color !== color), { color, into }] });
+    p.onChoose(into);
   }
 
   return (
@@ -63,6 +75,11 @@ export function LayerPanel(p: LayerPanelProps) {
             )}
           </p>
           <p>
+            {t(
+              'Kalau dua warna akan dipotong dari polyflex yang sama, gabungkan salah satunya ke yang lain. Keduanya lalu menjadi satu lapisan dan cukup dipotong sekali.',
+            )}
+          </p>
+          <p>
             {t('Foto dan gradasi menjadi beberapa warna rata. Kurangi jumlah warnanya kalau terlalu banyak.')}
           </p>
         </Info>
@@ -76,7 +93,7 @@ export function LayerPanel(p: LayerPanelProps) {
             <NumberField
               label={t('Jumlah warna')}
               unit={t('warna')}
-              value={spec.count || Math.max(1, colors.length)}
+              value={spec.count || Math.max(1, all.length)}
               min={1}
               max={MAX_LAYERS}
               onChange={(count) => changeLayers({ count: Math.round(count) })}
@@ -142,11 +159,60 @@ export function LayerPanel(p: LayerPanelProps) {
                       disabled={i === kept.length - 1}
                       onClick={() => move(color, 1)}
                     />
+                    <DropdownMenu.Root>
+                      <DropdownMenu.Trigger asChild>
+                        <button
+                          type="button"
+                          className="icon"
+                          disabled={kept.length < 2}
+                          aria-label={t('Gabungkan {name}', { name: layerName(i, color) })}
+                          title={t('Gabungkan {name}', { name: layerName(i, color) })}
+                        >
+                          <Merge size={18} aria-hidden="true" />
+                        </button>
+                      </DropdownMenu.Trigger>
+                      <DropdownMenu.Portal>
+                        <DropdownMenu.Content className="menu" sideOffset={6} align="end">
+                          <DropdownMenu.Label className="hint">
+                            {t('Potong bersama lapisan:')}
+                          </DropdownMenu.Label>
+                          {kept.map(
+                            (into, k) =>
+                              into !== color && (
+                                <DropdownMenu.Item key={into} onSelect={() => join(color, into)}>
+                                  <span className="swatch" style={{ background: into }} />
+                                  {layerName(k, into)}
+                                </DropdownMenu.Item>
+                              ),
+                          )}
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Portal>
+                    </DropdownMenu.Root>
                     <IconButton
                       icon={Ban}
                       label={t('Jangan potong {name}', { name: layerName(i, color) })}
                       onClick={() => changeLayers({ skipped: [...spec.skipped, color] })}
                     />
+                    {joinedIn(color).length > 0 && (
+                      <div className="joined">
+                        <span>{t('Digabung:')}</span>
+                        {joinedIn(color).map((other) => (
+                          <button
+                            key={other}
+                            type="button"
+                            aria-label={t('Pisahkan {name}', { name: nameOf(other) })}
+                            title={t('Pisahkan {name}', { name: nameOf(other) })}
+                            onClick={() =>
+                              changeLayers({ joined: spec.joined.filter((pair) => pair.color !== other) })
+                            }
+                          >
+                            <span className="swatch" style={{ background: other }} />
+                            {nameOf(other)}
+                            <X size={14} aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 );
               })}

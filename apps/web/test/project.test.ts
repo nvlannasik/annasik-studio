@@ -112,6 +112,7 @@ const project: Project = {
     hasFrame: true,
     order: ['#141419', '#fac81e'],
     skipped: ['#ffffff'],
+    joined: [{ color: '#ffb84d', into: '#fac81e' }],
   },
   material: {
     materialWidth: 210,
@@ -144,6 +145,11 @@ test('a project from before the color layers opens with one color', () => {
   const old = JSON.parse(writeProject(project));
   delete old.layers;
   expect(readProject(JSON.stringify(old)).layers).toEqual(NO_LAYERS);
+});
+test('layers from before colors could be joined still open', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.layers.joined;
+  expect(readProject(JSON.stringify(old)).layers).toEqual({ ...project.layers, joined: [] });
 });
 test('a text from before the outline is cut as it was', () => {
   const old = JSON.parse(writeProject(project));
@@ -206,6 +212,12 @@ describe('files that cannot be used', () => {
       'layer color with something else in it',
       (p) => {
         p.layers.order = ['url(https://a.b)'];
+      },
+    ],
+    [
+      'joined color with something else in it',
+      (p) => {
+        p.layers.joined[0].into = 'red';
       },
     ],
     [

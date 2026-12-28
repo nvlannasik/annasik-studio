@@ -105,6 +105,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 ## Lapisan warna untuk polyflex
 - Desain digambar ke kanvas dalam posisi tegak dan tidak dicerminkan (`layers.ts`, 20 piksel per mm, paling besar 2400 piksel), jadi teks, bentuk, SVG, dan gambar memakai satu cara. Gambar dipotong mengikuti bentuk yang terbaca, tanpa garis tepinya.
 - `separate` di `core` mencari warna dari piksel yang rata, lalu tepi yang halus ikut warna tetangga yang paling mirip. Warna kecil yang mirip warna besar dianggap sisa kompresi JPG, kecuali pemakai menentukan sendiri jumlah warnanya.
+- Pemakai bisa menggabungkan warna (`joined`). `joinColors` mengganti labelnya sebelum garis dibuat, jadi bagian yang bersebelahan menjadi satu bentuk tanpa sambungan. Warna asalnya tetap disimpan, supaya bisa dipisah lagi.
 - `layerPaths` membuat garis tiap lapisan. Tumpukan tumbuh dari tepi warna bawah dan hanya melewati piksel warna di atasnya, jadi tidak melompati celah dan tidak mengubah pinggir luar. Bukaan yang lebih sempit dari 0,5 mm di antara dua tumpukan ditutup.
 - Keduanya berjalan di Web Worker. Desain 25 cm butuh sekitar 2 detik di Mac Apple Silicon.
 - Setiap lapisan menjadi satu `DesignObject` yang disusun `pack`, lalu lewat `buildJob` yang sama. Garis potong objek aslinya tidak dipakai, dan objeknya tidak berubah.

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { areaOf, bounds, layerPaths, type Path, separate } from '../src';
+import { areaOf, bounds, joinColors, layerPaths, type Path, separate } from '../src';
 
 type Color = [number, number, number];
 const YELLOW: Color = [250, 200, 30];
@@ -99,6 +99,37 @@ describe('colors of a picture', () => {
   });
   test('nothing to see gives no colors', () => {
     expect(separate(picture(50, []), { scale: 1 }).palette).toEqual([]);
+  });
+});
+
+describe('colors that are joined by hand', () => {
+  const shade: Color = [255, 130, 40];
+  const parts = separate(
+    picture(300, [
+      [YELLOW, inBox(50, 50, 150, 250)],
+      [shade, inBox(150, 50, 250, 250)],
+      [BLACK, inDisc(100, 100, 20)],
+    ]),
+    { scale: SCALE },
+  );
+  const [yellow, orange, black] = parts.palette as [string, string, string];
+  test('become one shape in the color that was chosen, without a seam', () => {
+    const joined = joinColors(parts, [{ color: orange, into: yellow }]);
+    expect(joined.palette).toEqual([yellow, black]);
+    const [both, eye] = layerPaths(joined, [1, 2], { scale: SCALE, overlap: 0 });
+    // One outer line, and the hole for the black.
+    expect(both).toHaveLength(2);
+    expectArea(both!, 400 - Math.PI * 4);
+    expectArea(eye!, Math.PI * 4);
+  });
+  test('the other way round it gets the other color, and the picture itself does not change', () => {
+    const before = parts.labels.slice();
+    expect(joinColors(parts, [{ color: yellow, into: orange }]).palette).toEqual([orange, black]);
+    expect(parts.labels).toEqual(before);
+  });
+  test('colors that are no longer in the design are ignored', () => {
+    expect(joinColors(parts, [{ color: '#123456', into: yellow }])).toEqual(parts);
+    expect(joinColors(parts, [{ color: yellow, into: '#123456' }])).toEqual(parts);
   });
 });
 
