@@ -24,7 +24,8 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Setelah Batalkan ditekan, mesin berhenti dalam sekitar 3 sampai 5 detik menurut Noval. App membatasi data yang dikirim lebih dulu ke sekitar 3 detik gerakan. Satu garis yang sangat panjang bisa membuatnya lebih lama; itu belum dites.
 
 ### Angka di panel (dibaca Noval, 29 Des 2026)
-- Kecepatan 57 mm/s, tekanan 85 gram. Isi angka yang sama di "Kecepatan di panel" dan "Tekanan di panel" di app.
+- Kecepatan 57 mm/s, tekanan 85 gram.
+- Kecepatan sebenarnya bukan 57 mm/s. Dengan 20 mm/s dan 80 gram dari app (`VS20;FS80;`), satu sisi lurus 15 cm selesai dalam 1,5 detik (diukur Noval, 30 Des 2026), jadi rata-rata sekitar 100 mm/s. Itu juga bukan 20 mm/s. Sebabnya belum diketahui, lihat "Belum terbukti". Sampai jelas, biarkan "Kecepatan di panel" di app 100.
 
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
@@ -42,7 +43,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Letak tanda + ketiga tetap dihitung 2 cm dari ujung lembaran (`MARKS_END_MM`), supaya cocok dengan lembar yang sudah dicetak atau digambar.
 
 ## Belum terbukti (tanyakan atau tes)
-- Apakah angka kecepatan 100 mm/s dan tekanan 80 gram dari app benar dipakai mesin, atau mesin tetap mengikuti panelnya. Hasil potong yang baik saja tidak membuktikannya. Cara tesnya: gambar kotak 15 cm dengan pulpen dan kecepatan 20 mm/s dari app, lalu ukur waktu satu sisi lurus. Sekitar 7,5 detik berarti mesin mengikuti app, sekitar 2,6 detik berarti mengikuti panel (57 mm/s), di bawah 1 detik berarti satuan `VS` adalah cm/s. Jangan ukur waktu totalnya, karena app mengirim bertahap menurut angkanya sendiri.
+- Apakah angka kecepatan 100 mm/s dan tekanan 80 gram dari app benar dipakai mesin, atau mesin tetap mengikuti panelnya. Hasil potong yang baik saja tidak membuktikannya. Tes pertama (30 Des 2026) belum memutuskan: `VS20` memberi sekitar 100 mm/s. Mungkin `VS` dibaca sebagai cm/s (200 mm/s, lebih lambat di jarak pendek karena percepatan), mungkin diabaikan. Tes berikutnya: "Satuan kecepatan mesin" cm/s dengan kecepatan tetap 20, sehingga app mengirim `VS2`. Satu sisi lurus kotak 15 cm sekitar 7,5 detik berarti `VS` dipakai dan satuannya cm/s; tetap 1,5 detik berarti `VS` diabaikan. Ukur satu sisi, bukan waktu totalnya, karena app mengirim bertahap menurut angkanya sendiri.
 - Setelan v1 yang akhirnya dipakai saat berhasil (HPGL atau DMPL, sinyal aktivasi CDC menyala atau tidak). Diasumsikan bawaan.
 - Nomor endpoint USB. App menampilkannya saat terhubung. Kelas antarmukanya sudah terbukti.
 - Mengirim ke mesin dari Raspberry Pi lewat `/dev/usb/lp0`, dan apakah sambungan USB-nya stabil selama satu potongan penuh.
