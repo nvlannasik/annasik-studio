@@ -35,6 +35,9 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Jangan ubah Virtual COM dan Printer. Mode Printer cocok dengan antarmuka kelas printer yang dipakai app.
 - Urutan menunya sama dengan di buku panduan VEVOR (lihat Rujukan). Di sana X scale dan Y scale bawaannya 10000, dan menu Laser berisi jarak X dan Y, diatur dengan V+/V- dan F+/F-.
 
+### Laser (foto Noval, 30 Des 2026)
+- Ada laser titik merah di dudukan pisau, di sebelah kanan pisau dilihat dari depan. Titiknya jatuh sedikit di depan dan di kanan pisau.
+
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
 - Antarmuka USB-nya kelas printer (7), nomor 0, alternate 0, protokol 2 (dua arah).
@@ -64,7 +67,8 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Apakah ukuran potong sama tepat di kedua arah. X scale dan Y scale di panel berbeda 0,7%, yaitu sekitar 1 mm di 15 cm. Itu bisa saja koreksi pabrik yang benar. Tes: ukur kedua sisi kotak 15 cm sampai setengah milimeter. Tes pulpen tidak menunjukkannya, karena gambar dan potongannya dari mesin yang sama.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
 - Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
-- Sensor contour. Tidak ada titik laser atau lampu di dekat pisau saat mesin menyala (menurut Noval, 27 Des 2026), dan tidak terlihat di foto. Menu Laser di panel tidak membuktikan sensornya terpasang. Anggap tidak ada: tanda + dicatat dengan mata.
+- Kapan laser menyala. Pada 27 Des 2026 titiknya tidak terlihat saat mesin menyala, jadi mungkin hanya menyala di menu Laser. Belum diketahui apakah kepala bisa digeser dari app selama lasernya menyala, dan berapa jarak titik laser ke ujung pisau.
+- Sensor yang bisa membaca tanda sendiri. Di foto, laser hanya punya dua kabel (merah dan hitam), jadi kemungkinan hanya penunjuk. Anggap tidak ada sensor: tanda + dicatat dengan mata.
 
 ## Protokol
 - HPGL absolut: `IN;` `PUx,y;` `PDx,y;` `PU;`. Satu titik per perintah.
