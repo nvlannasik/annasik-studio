@@ -61,6 +61,11 @@ Dibaca dari berkas setelan biasa di dalam installer AnyCut Basic + Arms (2020), 
 - Tanda di setelan lama: empat siku L di pojok, panjang kaki 20 mm dan tebal 1 mm.
 - Belum diketahui: jawaban mesin setelah mencari tanda, dan arti tepat x dan y.
 
+### Dua video demo (dari Noval, 30 Des 2026)
+Mesinnya bukan mesin ini, jadi isinya petunjuk:
+- JK-1351 dengan AnyCut (2016): mode "Manual - 4 points". Titik merah dibidik ke empat tanda + dengan tombol panah, langkah terkecil 0,1 mm, setelah jarak laser ke pulpen diukur sekali. Jarak di video itu 12,9 mm ke kanan dan 8,9 mm ke depan pisau. Arahnya sama dengan laser mesin ini.
+- XL Pro V: di AnyCut dipilih sebagai "JinKa-ARMS V3" dengan "Automatic ARMS". Pisau ditaruh di dalam siku L kanan depan, Origin ditekan, lalu kepala mencari sendiri keempat siku.
+
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
 - Antarmuka USB-nya kelas printer (7), nomor 0, alternate 0, protokol 2 (dua arah).
