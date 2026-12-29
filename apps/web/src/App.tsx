@@ -59,7 +59,8 @@ import {
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadCurrent, saveCurrent } from './autosave';
-import { isPrintable, printBoxOf } from './colors';
+import { CostPanel } from './CostPanel';
+import { colorName, isPrintable, printBoxOf } from './colors';
 import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
 import { setLanguage, t, tKnown } from './i18n';
@@ -86,6 +87,7 @@ import {
   hasPrintedMarks,
   heldLengthOf,
   isPrintCut,
+  KINDS,
   LOOSE_MM,
   loadSettings,
   originOnRuler,
@@ -239,7 +241,7 @@ export function App() {
 
   const fail = (e: unknown) => say(messageOf(e), true);
   const design = useDesign(fail, view === 'mockup' && isBack);
-  const { objects, shown: active, chosen, selected, mirror, copies, layers, mockup, fonts } = design;
+  const { objects, shown: active, chosen, selected, mirror, copies, pieces, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
   const side = sideOf(mockup, isBack);
@@ -266,6 +268,7 @@ export function App() {
         objects,
         mirror,
         copies,
+        pieces,
         layers,
         mockup,
         material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
@@ -276,6 +279,7 @@ export function App() {
       objects,
       mirror,
       copies,
+      pieces,
       layers,
       mockup,
       fonts,
@@ -291,8 +295,8 @@ export function App() {
   );
   function openProject(project: Project, isRestore = false) {
     design.addFonts(project.fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
-    const { objects, mirror, copies, layers, mockup } = project;
-    design.load({ objects, mirror, copies, layers, mockup }, isRestore);
+    const { objects, mirror, copies, pieces, layers, mockup } = project;
+    design.load({ objects, mirror, copies, pieces, layers, mockup }, isRestore);
   }
 
   // Nothing is saved before the last design is back, so an empty start cannot overwrite it.
@@ -396,6 +400,20 @@ export function App() {
       ? buildJob(cut, toJobOptions(settings, { mirror, copies }, machine.origin, matrix))
       : null;
   }, [isLayered, arranged, objects, mirror, copies, settings, machine.origin, matrix]);
+  /** All that is cut for the order, also what was cut already. */
+  const materials = useMemo(() => {
+    const kind = t(KINDS.find(([id]) => id === settings.kind)![1]);
+    const used = isLayered
+      ? (split.layers ?? []).map((l) => ({
+          name: t(colorName(l.fill!)),
+          fill: l.fill,
+          mm: margin + arrangeLayer(l, copies, { ...roomFor, length: null }).length,
+        }))
+      : job
+        ? [{ name: kind, mm: job.feedLength }]
+        : [];
+    return used.map((m) => ({ ...m, length: withUnit(m.mm, settings.displayUnit) }));
+  }, [isLayered, split.layers, copies, roomFor, margin, job, settings.kind, settings.displayUnit]);
   /** The objects are changed in one tab, and what is cut of them is shown in the others. */
   const isShowingLayer = isLayered && tab !== 'object';
   const [isPrinting, setIsPrinting] = useState(false);
@@ -1348,6 +1366,16 @@ export function App() {
                   }
                   setIsPrinting(true);
                 }}
+              />
+            )}
+            {tab === 'material' && (
+              <CostPanel
+                settings={settings}
+                onSettings={changeSettings}
+                materials={materials}
+                copies={copies}
+                pieces={pieces}
+                onPieces={design.setPieces}
               />
             )}
           </Tabs.Content>

@@ -163,6 +163,8 @@ export interface Content {
   objects: DesignObject[];
   mirror: boolean;
   copies: number;
+  /** Finished items in the design, for the cost. More than one when it has the names of several people. */
+  pieces: number;
   layers: LayerSpec;
   mockup: MockupSpec;
 }
@@ -177,7 +179,14 @@ const NEW_TEXT: Omit<TextSpec, 'text'> = {
   outline: 0,
 };
 
-const EMPTY: Content = { objects: [], mirror: false, copies: 1, layers: NO_LAYERS, mockup: NO_MOCKUP };
+const EMPTY: Content = {
+  objects: [],
+  mirror: false,
+  copies: 1,
+  pieces: 1,
+  layers: NO_LAYERS,
+  mockup: NO_MOCKUP,
+};
 
 const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
 const sizeOf = (box: Box, scale = 1) => ({ width: round1(box.w * scale), height: round1(box.h * scale) });
@@ -279,7 +288,7 @@ export function useDesign(
   isBack: boolean,
 ) {
   const [history, setHistory] = useState(() => start(EMPTY));
-  const { objects, mirror, copies, layers, mockup } = history.present;
+  const { objects, mirror, copies, pieces, layers, mockup } = history.present;
   const [selection, setSelection] = useState({ ids: [] as number[], isNew: false });
   const [fonts, setFonts] = useState(BUILT_IN_FONTS);
   const lastId = useRef(0);
@@ -386,6 +395,8 @@ export function useDesign(
     mirror,
     copies,
     setCopies: (copies: number) => step((c) => ({ ...c, copies }), 'copies'),
+    pieces,
+    setPieces: (pieces: number) => step((c) => ({ ...c, pieces }), 'pieces'),
     layers,
     changeLayers: (to: Partial<LayerSpec>) =>
       step((c) => ({ ...c, layers: { ...c.layers, ...to } }), `layers ${Object.keys(to)}`),

@@ -107,6 +107,7 @@ const project: Project = {
   ],
   mirror: true,
   copies: 4,
+  pieces: 12,
   layers: {
     isOn: true,
     count: 3,
@@ -154,6 +155,11 @@ test('a project from before the weeding box and printing still opens', () => {
     printCut: false,
     hasMarks: false,
   });
+});
+test('a project from before the cost was known holds one item', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.pieces;
+  expect(readProject(JSON.stringify(old)).pieces).toBe(1);
 });
 test('a project from before the color layers opens with one color', () => {
   const old = JSON.parse(writeProject(project));

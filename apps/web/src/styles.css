@@ -1390,3 +1390,42 @@ progress {
     display: block;
   }
 }
+
+/* Cost */
+
+.cost {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cost caption {
+  padding-bottom: 6px;
+  color: var(--mute);
+  font-size: 12.5px;
+  text-align: left;
+}
+.cost th {
+  padding: 5px 0;
+  font-weight: 400;
+  text-align: left;
+}
+.cost td {
+  padding: 5px 0 5px 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+.cost tbody td:nth-child(2) {
+  color: var(--mute);
+}
+.cost tfoot tr:first-child > * {
+  border-top: 1px solid var(--line);
+}
+.cost .price > * {
+  font-size: 15px;
+  font-weight: 700;
+}
+.cost .swatch {
+  margin-right: 8px;
+  vertical-align: -3px;
+}

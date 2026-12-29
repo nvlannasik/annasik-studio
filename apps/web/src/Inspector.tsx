@@ -542,49 +542,6 @@ export function Inspector({
                 onChange={(overcut) => set({ overcut })}
               />
             </div>
-            <CheckField checked={s.controlOn} onChange={(controlOn) => set({ controlOn })}>
-              {t('Atur kecepatan dan tekanan dari sini')}
-            </CheckField>
-            {s.controlOn && (
-              <div className="grid">
-                <NumberField
-                  label={t('Kecepatan')}
-                  unit="mm/s"
-                  value={s.speed}
-                  min={10}
-                  max={800}
-                  step={10}
-                  onChange={(speed) => set({ speed })}
-                />
-                <NumberField
-                  label={t('Tekanan')}
-                  unit="gram"
-                  value={s.force}
-                  min={10}
-                  max={500}
-                  step={5}
-                  onChange={(force) => set({ force })}
-                />
-                <SelectField
-                  label={t('Satuan kecepatan mesin')}
-                  value={s.speedUnit}
-                  onChange={(speedUnit) => set({ speedUnit })}
-                  options={[
-                    [1, 'mm/s'],
-                    [10, 'cm/s'],
-                  ]}
-                />
-              </div>
-            )}
-            <p className="hint">
-              {!s.controlOn
-                ? t('Kecepatan dan tekanan mengikuti panel mesin.')
-                : s.language === 'dmpl'
-                  ? t('Hanya berlaku untuk HPGL. Sekarang mesin mengikuti panel.')
-                  : t(
-                      'Jinka Pro 721 mengabaikan angka ini: kecepatan dan tekanannya hanya diatur di panel. Mesin lain mungkin memakainya, jadi mulai dari tekanan rendah.',
-                    )}
-            </p>
           </section>
 
           <section>
@@ -688,6 +645,49 @@ export function Inspector({
                 {t(
                   'Unit per mm menentukan ukuran hasil potong. Pakai kalibrasi di atas untuk menghitungnya.',
                 )}
+              </p>
+              <CheckField checked={s.controlOn} onChange={(controlOn) => set({ controlOn })}>
+                {t('Atur kecepatan dan tekanan dari sini')}
+              </CheckField>
+              {s.controlOn && (
+                <div className="grid">
+                  <NumberField
+                    label={t('Kecepatan')}
+                    unit="mm/s"
+                    value={s.speed}
+                    min={10}
+                    max={800}
+                    step={10}
+                    onChange={(speed) => set({ speed })}
+                  />
+                  <NumberField
+                    label={t('Tekanan')}
+                    unit="gram"
+                    value={s.force}
+                    min={10}
+                    max={500}
+                    step={5}
+                    onChange={(force) => set({ force })}
+                  />
+                  <SelectField
+                    label={t('Satuan kecepatan mesin')}
+                    value={s.speedUnit}
+                    onChange={(speedUnit) => set({ speedUnit })}
+                    options={[
+                      [1, 'mm/s'],
+                      [10, 'cm/s'],
+                    ]}
+                  />
+                </div>
+              )}
+              <p className="hint">
+                {!s.controlOn
+                  ? t('Kecepatan dan tekanan mengikuti panel mesin.')
+                  : s.language === 'dmpl'
+                    ? t('Hanya berlaku untuk HPGL. Sekarang mesin mengikuti panel.')
+                    : t(
+                        'Jinka Pro 721 mengabaikan angka ini: kecepatan dan tekanannya hanya diatur di panel. Mesin lain mungkin memakainya, jadi mulai dari tekanan rendah.',
+                      )}
               </p>
               <CheckField checked={s.pacing} onChange={(pacing) => set({ pacing })}>
                 {t('Kirim bertahap mengikuti kecepatan mesin')}

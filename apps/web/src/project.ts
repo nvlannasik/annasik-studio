@@ -69,6 +69,7 @@ export function parseProject(raw: unknown): Project {
     mirror: boolean(p.mirror),
     copies: check(number(p.copies, 1, 500), Number.isInteger),
     // Not in projects from before this existed.
+    pieces: check(number(p.pieces ?? 1, 1, 500), Number.isInteger),
     layers: p.layers === undefined ? NO_LAYERS : parseLayers(object(p.layers)),
     mockup: p.mockup === undefined ? NO_MOCKUP : parseMockup(object(p.mockup)),
     material: {

@@ -288,3 +288,14 @@ test('two similar colors are joined by hand, cut at once, and can be taken apart
   await button(page, 'Pisahkan jingga').click();
   await expect(layers(page)).toHaveCount(3);
 });
+
+test('the cost counts the material of every color that is cut', async ({ page }) => {
+  await openFace(page);
+  await split(page);
+  await page.getByText('Biaya dan harga jual').click();
+  await page.getByLabel('Harga bahan per meter').fill('100000');
+  const rows = page.locator('.cost tbody tr');
+  await expect(rows).toHaveCount(3);
+  await button(page, 'Jangan potong 3 (hitam)').click();
+  await expect(rows).toHaveCount(2);
+});

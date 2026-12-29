@@ -56,6 +56,8 @@ interface Preset {
   controlOn: boolean;
   speed: number;
   force: number;
+  rollPrice: number;
+  sheetPrice: number;
 }
 
 /** Kept between visits. */
@@ -90,6 +92,14 @@ export const DEFAULT_SETTINGS = {
   controlOn: false,
   speed: 100,
   force: 60,
+  /** Of the material: a metre of the roll, or a whole sheet. */
+  rollPrice: 0,
+  sheetPrice: 0,
+  /** For one finished item: the blank shirt, and the work and ink. */
+  itemPrice: 0,
+  otherPrice: 0,
+  /** In percent, on top of the cost. */
+  profit: 0,
   speedUnit: 1,
   jogStep: 10,
   /** Only for display. Every stored length is in mm. */
@@ -125,16 +135,16 @@ function known<T extends object>(defaults: T, saved: Record<string, unknown>): T
 }
 
 const presetOf = (s: Preset): Preset => {
-  const { panelSpeed, panelForce, offset, overcut, controlOn, speed, force } = s;
-  return { panelSpeed, panelForce, offset, overcut, controlOn, speed, force };
+  const { panelSpeed, panelForce, offset, overcut, controlOn, speed, force, rollPrice, sheetPrice } = s;
+  return { panelSpeed, panelForce, offset, overcut, controlOn, speed, force, rollPrice, sheetPrice };
 };
 
 /** Remembers what was used for the current kind, and brings back what was used for the other one. */
 export const changeKind = (s: Settings, kind: Kind): Partial<Settings> => ({
   kind,
   presets: { ...s.presets, [s.kind]: presetOf(s) },
-  // The force of another material would be a guess, so it is asked again.
-  ...(s.presets[kind] ?? { panelForce: 0 }),
+  // The force and the price of another material would be a guess, so they are asked again.
+  ...(s.presets[kind] ?? { panelForce: 0, rollPrice: 0, sheetPrice: 0 }),
 });
 
 export function loadSettings(): Settings {

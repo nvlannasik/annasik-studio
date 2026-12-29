@@ -111,6 +111,14 @@ On a sheet, the last 1.5 cm or so may have left the rollers when it is cut, and 
 
 After a cut on a roll, **Go on with the rest** moves the start past what was cut.
 
+### What an order costs
+
+Open **Cost and selling price** in the **Material** tab, and fill in what you pay for a metre of the roll (or for a sheet), for the blank shirt, and for work, ink and so on. The app takes the length of material that the cut needs, for every color if the design is split, and works out the cost of one item. With your **Profit** on top, that is the selling price.
+
+- The number of items is **Copies** under **Layout**, times **Items in one design**. That is 1, unless the design itself holds several finished stickers or the names of several people.
+- Material is counted over its full width. What you throw away is not included, and neither is what is hidden.
+- The price of the material is remembered for each kind of material. All prices stay in your browser and are not in the project file.
+
 ## Several colors of heat transfer vinyl
 
 A sheet of heat transfer vinyl has only one color. The app splits a design into one cut per color.
@@ -218,7 +226,7 @@ These are in the **Machine** tab.
 | **Blade offset** | Distance from the tip of the blade to its axis. Adjust it when corners come out round or with a tail | 0.25 mm |
 | **Overcut** | How far the cut goes on past its start, so that shapes close | 1 mm |
 | **Speed on the panel**, **Force on the panel** | Your note of what the panel of the machine says. Not sent. The speed is also used to estimate the time | |
-| **Set speed and force from here** | Send speed and force from the app. The Jinka Pro 721 ignores them, so set them on its panel | |
+| **Set speed and force from here**, in **Machine settings** | Send speed and force from the app. The Jinka Pro 721 ignores them, so set them on its panel | |
 
 For a pen, set offset and overcut to 0. Drawing a sheet with **Draw with pen** does this by itself.
 

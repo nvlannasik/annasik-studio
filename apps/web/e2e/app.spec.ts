@@ -58,12 +58,48 @@ test('8 copies with speed and force match the golden file on the machine', async
   await tab(page, 'Bahan');
   await page.getByLabel('Jumlah').fill('8');
   await tab(page, 'Mesin');
-  await page.getByLabel('Atur kecepatan dan tekanan dari sini').check();
   await disablePacing(page);
+  await page.getByLabel('Atur kecepatan dan tekanan dari sini').check();
   await connect(page);
   await button(page, 'Potong sekarang').click();
   await expect(page.getByRole('status')).toContainText('Semua data terkirim');
   expect(await received(page)).toBe(golden('contoh-8x-vs100-fs60.plt'));
+});
+
+test('an order is priced by its material, the blank items and the work', async ({ page }) => {
+  await openSample(page);
+  await page.getByRole('radio', { name: '180°' }).check();
+  await tab(page, 'Bahan');
+  await page.getByLabel('Jumlah', { exact: true }).fill('8');
+  await page.getByText('Biaya dan harga jual').click();
+  const price = page.getByRole('row', { name: 'Harga jual per buah' });
+  await expect(price).toContainText('Rp 0');
+  await page.getByLabel('Harga bahan per meter').fill('100000');
+  await page.getByLabel('Barang polos per buah').fill('35000');
+  await page.getByLabel('Ongkos lain per buah').fill('10000');
+  // Its length is what the machine will use, 100 rupiah for a mm.
+  const used = await page.locator('.stats dd').first().innerText();
+  const mm = Number(used.replace(',', '.').replace(' cm', '')) * 10;
+  const each = (mm * 100) / 8 + 45_000;
+  const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+  await expect(page.getByRole('row', { name: 'Vinyl' })).toContainText(used);
+  await expect(page.getByRole('row', { name: 'Modal per buah' })).toContainText(rupiah(each));
+  await page.getByLabel('Untung').fill('40');
+  await expect(price).toContainText(rupiah(each * 1.4));
+  // Two stickers in the design make each of them cheaper.
+  await page.getByLabel('Isi satu desain').fill('2');
+  await expect(page.getByText('Untuk 16 buah')).toBeVisible();
+
+  await page.waitForTimeout(600);
+  await page.reload();
+  await tab(page, 'Bahan');
+  await page.getByText('Biaya dan harga jual').click();
+  await expect(page.getByLabel('Isi satu desain')).toHaveValue('2');
+  await expect(page.getByLabel('Harga bahan per meter')).toHaveValue('100000');
+  // The price of another material is not known.
+  await page.getByLabel('Jenis bahan').selectOption('Polyflex');
+  await expect(page.getByLabel('Harga bahan per meter')).toHaveValue('0');
+  await expect(page.getByLabel('Barang polos per buah')).toHaveValue('35000');
 });
 
 test('jog arrows move as seen from the machine front', async ({ page }) => {

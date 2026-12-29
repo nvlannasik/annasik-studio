@@ -778,4 +778,27 @@ export const en = {
     'This file is not a TTF or OTF font that can be used.',
   'tidak ada jalur data yang bisa dipakai browser': 'the browser found no data path it can use',
   'mesin menolak data': 'the machine refused the data',
+
+  'Biaya dan harga jual': 'Cost and selling price',
+  'Harga bahan per meter': 'Material price per metre',
+  'Harga bahan per lembar': 'Material price per sheet',
+  'Barang polos per buah': 'Blank item, each',
+  'Ongkos lain per buah': 'Other costs, each',
+  Untung: 'Profit',
+  'Isi satu desain': 'Items in one design',
+  Rp: '',
+  'Rp {n}': '{n}',
+  'Untuk {n} buah': 'For {n} pcs',
+  'Barang polos': 'Blank items',
+  'Ongkos lain': 'Other costs',
+  'Modal seluruhnya': 'Total cost',
+  'Modal per buah': 'Cost per item',
+  'Harga jual per buah': 'Selling price per item',
+  'Bahan dihitung dari panjang yang terpakai, selebar bahannya. Sisa yang dibuang belum termasuk. Harga bahan diingat untuk tiap jenis bahan.':
+    'Material is counted by the length that is used, over its full width. Waste is not included. The price is remembered for each kind of material.',
+  'Barang polos adalah kaos atau barang yang ditempeli. Isi 0 untuk stiker saja.':
+    'A blank item is the shirt or whatever the design goes on. Leave it at 0 for stickers.',
+  'Ongkos lain misalnya kerja, tinta, dan listrik.': 'Other costs are for example work, ink and electricity.',
+  'Isi satu desain adalah jumlah kaos atau stiker jadi di dalamnya. Dikalikan dengan Jumlah di Susunan.':
+    'Items in one design is how many finished shirts or stickers it holds. It is multiplied by Copies under Layout.',
 } as const;
