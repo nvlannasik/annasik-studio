@@ -1,5 +1,5 @@
 import { costOf } from './cost';
-import { NumberField } from './fields';
+import { MoneyField, NumberField } from './fields';
 import { Info } from './Info';
 import type { Text } from './i18n';
 import { t } from './i18n';
@@ -20,7 +20,6 @@ interface CostPanelProps {
 
 /** With cents only where they matter. */
 const money = (n: number) => t('Rp {n}', { n: format(n, n < 1000 ? 2 : 0) });
-const MOST = 1e9;
 
 export function CostPanel({
   settings: s,
@@ -42,15 +41,7 @@ export function CostPanel({
     },
   );
   const field = (label: Text, key: 'rollPrice' | 'sheetPrice' | 'itemPrice' | 'otherPrice') => (
-    <NumberField
-      label={t(label)}
-      unit={t('Rp')}
-      value={s[key]}
-      min={0}
-      max={MOST}
-      step={500}
-      onChange={(price) => set({ [key]: price })}
-    />
+    <MoneyField label={t(label)} value={s[key]} step={500} onChange={(price) => set({ [key]: price })} />
   );
   return (
     <section>

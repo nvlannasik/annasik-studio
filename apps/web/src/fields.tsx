@@ -1,7 +1,8 @@
-import { type ReactNode, useId, useState } from 'react';
+import { Triangle } from 'lucide-react';
+import { type ChangeEvent, type ReactNode, useId, useState } from 'react';
 import { t } from './i18n';
 import type { LengthUnit } from './settings';
-import { format, mmPer } from './text';
+import { format, mmPer, readAmount } from './text';
 
 interface NumberFieldProps {
   label: string;
@@ -78,6 +79,77 @@ export function LengthField(props: Omit<NumberFieldProps, 'unit' | 'step'> & { u
       max={max / scale}
       onChange={(shown) => onChange(round(shown * scale))}
     />
+  );
+}
+
+interface MoneyFieldProps {
+  label: string;
+  value: number;
+  step: number;
+  onChange: (value: number) => void;
+}
+
+/** Sets the thousands apart while it is typed, which a number field of the browser cannot do. */
+export function MoneyField({ label, value, step, onChange }: MoneyFieldProps) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const written = readAmount(format(value, 2));
+  // Not when the value was changed in another way.
+  const shown = draft !== null && readAmount(draft).value === value ? draft : written.text;
+  const stepBy = (by: number) => {
+    setDraft(null);
+    onChange(readAmount(format(Math.max(0, value + by), 2)).value);
+  };
+  function onType(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const { text, value } = readAmount(input.value);
+    // The cursor stays between the same digits.
+    const count = (part: string) => part.replace(/\D/g, '').length;
+    const after = count(input.value.slice(input.selectionStart ?? input.value.length));
+    let at = text.length;
+    while (at > 0 && count(text.slice(at)) < after) at--;
+    // Deleting forward goes on past the sign between the thousands.
+    if ((e.nativeEvent as InputEvent).inputType === 'deleteContentForward')
+      while (at < text.length && count(text.slice(at + 1)) === after) at++;
+    input.value = text;
+    input.setSelectionRange(at, at);
+    setDraft(text);
+    onChange(value);
+  }
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="input">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          className="money"
+          title={t('Klik panah, atau tekan tombol ↑ ↓, untuk mengubah {step}', {
+            step: t('Rp {n}', { n: format(step) }),
+          })}
+          value={shown}
+          onChange={onType}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            stepBy(e.key === 'ArrowUp' ? step : -step);
+          }}
+          onBlur={() => setDraft(null)}
+        />
+        <span className="unit">{t('Rp')}</span>
+        {/* The keyboard has the arrow keys for this. */}
+        <span className="arrows" aria-hidden="true">
+          <button type="button" tabIndex={-1} onClick={() => stepBy(step)}>
+            <Triangle size={6} fill="currentColor" />
+          </button>
+          <button type="button" tabIndex={-1} onClick={() => stepBy(-step)}>
+            <Triangle size={6} fill="currentColor" transform="rotate(180)" />
+          </button>
+        </span>
+      </div>
+    </div>
   );
 }
 

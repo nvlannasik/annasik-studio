@@ -5,6 +5,16 @@ import type { LengthUnit } from './settings';
 export const format = (n: number, digits = 1) =>
   n.toLocaleString(locale(), { maximumFractionDigits: digits });
 
+/** An amount of money as it is typed, with its thousands set apart. Has at most 9 digits and 2 decimals. */
+export function readAmount(typed: string): { text: string; value: number } {
+  const sign = format(0.5).charAt(1);
+  const [whole = '', ...rest] = typed.split(sign).map((part) => part.replace(/\D/g, ''));
+  const digits = whole.slice(0, 9);
+  if (!rest.length) return { text: digits && format(Number(digits)), value: Number(digits) };
+  const cents = rest.join('').slice(0, 2);
+  return { text: format(Number(digits)) + sign + cents, value: Number(`${digits || 0}.${cents}`) };
+}
+
 /** Lengths are kept in mm and shown in the unit chosen by the user. */
 export const mmPer = (unit: LengthUnit) => (unit === 'mm' ? 1 : 10);
 export const formatLength = (mm: number, unit: LengthUnit) => format(mm / mmPer(unit), 2);

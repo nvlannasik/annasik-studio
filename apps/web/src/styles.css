@@ -228,6 +228,31 @@ legend {
   color: var(--mute);
   pointer-events: none;
 }
+.input .money {
+  padding-right: 52px;
+}
+/* Like the arrows of the browser in the other fields. */
+.arrows {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+  display: grid;
+  color: var(--mute);
+}
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 13px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.arrows button:hover {
+  color: var(--ink);
+}
 .color {
   display: flex;
   align-items: center;

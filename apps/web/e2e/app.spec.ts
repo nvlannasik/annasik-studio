@@ -74,7 +74,22 @@ test('an order is priced by its material, the blank items and the work', async (
   await page.getByText('Biaya dan harga jual').click();
   const price = page.getByRole('row', { name: 'Harga jual per buah' });
   await expect(price).toContainText('Rp 0');
-  await page.getByLabel('Harga bahan per meter').fill('100000');
+  const roll = page.getByLabel('Harga bahan per meter');
+  // Thousands are set apart while typing, and the cursor stays where it is.
+  await roll.click();
+  await roll.press('ControlOrMeta+a');
+  await roll.pressSequentially('10000');
+  await expect(roll).toHaveValue('10.000');
+  await roll.press('ArrowLeft');
+  await roll.press('ArrowLeft');
+  await roll.pressSequentially('5');
+  await expect(roll).toHaveValue('100.500');
+  await roll.press('Backspace');
+  await roll.pressSequentially('0');
+  await expect(roll).toHaveValue('100.000');
+  await roll.press('ArrowUp');
+  await expect(roll).toHaveValue('100.500');
+  await roll.press('ArrowDown');
   await page.getByLabel('Barang polos per buah').fill('35000');
   await page.getByLabel('Ongkos lain per buah').fill('10000');
   // Its length is what the machine will use, 100 rupiah for a mm.
@@ -95,11 +110,11 @@ test('an order is priced by its material, the blank items and the work', async (
   await tab(page, 'Bahan');
   await page.getByText('Biaya dan harga jual').click();
   await expect(page.getByLabel('Isi satu desain')).toHaveValue('2');
-  await expect(page.getByLabel('Harga bahan per meter')).toHaveValue('100000');
+  await expect(roll).toHaveValue('100.000');
   // The price of another material is not known.
   await page.getByLabel('Jenis bahan').selectOption('Polyflex');
-  await expect(page.getByLabel('Harga bahan per meter')).toHaveValue('0');
-  await expect(page.getByLabel('Barang polos per buah')).toHaveValue('35000');
+  await expect(roll).toHaveValue('0');
+  await expect(page.getByLabel('Barang polos per buah')).toHaveValue('35.000');
 });
 
 test('jog arrows move as seen from the machine front', async ({ page }) => {
