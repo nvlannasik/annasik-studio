@@ -26,6 +26,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 ### Kecepatan dan tekanan (29 dan 30 Des 2026)
 - Angka di panel menurut Noval: kecepatan 57 mm/s, tekanan 85 gram.
 - **Mesin mengabaikan kecepatan dari app.** Satu sisi lurus 15 cm selesai dalam 1,5 detik dengan `VS20` dan 1,4 detik dengan `VS2` (diukur Noval dengan stopwatch). Kalau `VS` dipakai, waktunya mestinya jauh berbeda. Kecepatan diatur dari panel.
+- **Mesin mengabaikan tekanan dari app.** Tes huruf F dengan 30 dan 80 gram dari app, panel tetap 85 gram, memberi potongan yang sama menurut Noval (30 Des 2026, dinilai dengan mata). Tekanan diatur dari panel.
 - Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
 ### Di Raspberry Pi (26 Des 2026)
@@ -44,7 +45,6 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Letak tanda + ketiga tetap dihitung 2 cm dari ujung lembaran (`MARKS_END_MM`), supaya cocok dengan lembar yang sudah dicetak atau digambar.
 
 ## Belum terbukti (tanyakan atau tes)
-- Apakah mesin memakai tekanan dari app (`FS`). Angka app (80 gram) dan panel (85 gram) terlalu dekat untuk dibedakan dari hasil potong. Pada VEVOR SK-720L, tekanan hanya dari panel. Tes: potong bentuk yang sama dengan 30 lalu 80 gram dari app tanpa mengubah panel.
 - Hubungan angka kecepatan di panel dengan kecepatan sebenarnya. Tes: turunkan angka di panel, lalu ukur lagi satu sisi 15 cm.
 - Setelan v1 yang akhirnya dipakai saat berhasil (HPGL atau DMPL, sinyal aktivasi CDC menyala atau tidak). Diasumsikan bawaan.
 - Nomor endpoint USB. App menampilkannya saat terhubung. Kelas antarmukanya sudah terbukti.
