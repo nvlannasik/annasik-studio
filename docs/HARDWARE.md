@@ -31,6 +31,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 
 ### Layar panel mulai rusak (30 Des 2026)
 - Menurut Noval, layarnya sudah buyar, angkanya sulit dibaca, dan mungkin nanti mati. Karena kecepatan dan tekanan hanya bisa diatur di panel, jangan membuat alur yang mengharuskan layar terbaca.
+- Foto Noval: tulisannya masih utuh, tetapi kolom yang berisi huruf ikut menyala dari atas sampai bawah. Itu mirip gejala tegangan kontras yang salah, bukan titik yang mati. Belum dibuktikan. Layarnya tampak seperti LCD grafis, mungkin 128 x 32 titik; kode modulnya belum dilihat.
 - Belum diketahui: perubahan angka per sekali tekan F+/F- dan V+/V-, angka terendahnya, dan apakah angka itu serta laser tetap tersimpan setelah mesin dimatikan. Catat selagi layarnya masih terbaca.
 - Jangan masuk menu Setup tanpa bisa membaca layar: V+/V- di menu yang salah bisa mengubah X scale atau Y scale.
 
