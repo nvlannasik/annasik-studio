@@ -454,6 +454,8 @@ test('split into colors, each side shows only what is on it', async ({ page }) =
 });
 
 test('the turning shirt is saved as a video', async ({ page }) => {
+  // Without a graphics card, as on GitHub, all 240 frames take about a minute, or longer beside another test.
+  test.setTimeout(300_000);
   await openFlag(page);
   await show(page, 'Kaos');
   await expect(button(page, 'Simpan video berputar')).toBeHidden();
@@ -470,7 +472,7 @@ test('the turning shirt is saved as a video', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Video dibatalkan');
   expect(files).toBe(0);
 
-  const waiting = page.waitForEvent('download', { timeout: 60_000 });
+  const waiting = page.waitForEvent('download', { timeout: 240_000 });
   await button(page, 'Simpan video berputar').click();
   const download = await waiting;
   expect(download.suggestedFilename()).toBe('bendera kaos.mp4');
