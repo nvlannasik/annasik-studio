@@ -4,8 +4,10 @@ import { t } from './i18n';
 import { type ColorLayers, drawDesign, useSame } from './layers';
 import { fromBase64 } from './project';
 import backdropUrl from './shirt/backdrop.webp';
+import backdropBackUrl from './shirt/backdrop-back.webp';
 import shirtUrl from './shirt/t-shirt.webp';
-import type { Design, MockupSpec, ShirtPhoto } from './useDesign';
+import shirtBackUrl from './shirt/t-shirt-back.webp';
+import type { Design, ShirtPhoto, ShirtSide } from './useDesign';
 
 /** The design on the shirt, upright and not mirrored. */
 export interface Art {
@@ -13,6 +15,11 @@ export interface Art {
   /** In mm. */
   width: number;
   height: number;
+}
+/** Of each side of the shirt. null where there is nothing in color. */
+export interface Arts {
+  front: Art | null;
+  back: Art | null;
 }
 export interface Shirt extends Omit<ShirtPhoto, 'data'> {
   cloth: Cloth;
@@ -23,10 +30,13 @@ export interface Shirt extends Omit<ShirtPhoto, 'data'> {
 /** Longest side of a photo of one's own. */
 const PHOTO_PIXELS = 1800;
 /**
- * Of the shirt that comes with the app: the front of the 3D model, made gray. A shirt that is worn bends away at the
+ * Of the shirt that comes with the app: the front and the back of the 3D model, made gray. A shirt that is worn bends away at the
  * sides, so these are where they would be if it lay flat. A print then has the same size as in 3D.
  */
-const BUILT_IN = { left: 0.1388, right: 0.8461, collar: 0.153 };
+const BUILT_IN = {
+  front: { urls: [shirtUrl, backdropUrl], lines: { left: 0.1388, right: 0.8461, collar: 0.153 } },
+  back: { urls: [shirtBackUrl, backdropBackUrl], lines: { left: 0.1479, right: 0.8551, collar: 0.0836 } },
+};
 /** A guess, until the lines are put in place. */
 const FIRST_GUESS = { left: 0.25, right: 0.75, collar: 0.2 };
 const DELAY_MS = 200;
@@ -50,16 +60,18 @@ function clothFrom(bitmap: ImageBitmap) {
   return clothOf(g.getImageData(0, 0, bitmap.width, bitmap.height));
 }
 
-let builtIn: Promise<Shirt> | undefined;
-async function loadBuiltIn(): Promise<Shirt> {
-  const [shirt, backdrop] = await Promise.all([bitmapFrom(shirtUrl), bitmapFrom(backdropUrl)]);
-  return { ...BUILT_IN, cloth: clothFrom(shirt), backdrop };
+const builtIn: { front?: Promise<Shirt>; back?: Promise<Shirt> } = {};
+async function loadBuiltIn(side: keyof Arts): Promise<Shirt> {
+  const { urls, lines } = BUILT_IN[side];
+  const [shirt, backdrop] = await Promise.all(urls.map(bitmapFrom));
+  return { ...lines, cloth: clothFrom(shirt!), backdrop: backdrop! };
 }
 const cloths = new WeakMap<Uint8Array, Promise<Cloth>>();
-function loadShirt(photo: ShirtPhoto | undefined): Promise<Shirt> {
+function loadShirt(photo: ShirtPhoto | undefined, isBack: boolean): Promise<Shirt> {
   if (!photo) {
-    builtIn ??= loadBuiltIn();
-    return builtIn;
+    const side = isBack ? 'back' : 'front';
+    builtIn[side] ??= loadBuiltIn(side);
+    return builtIn[side];
   }
   const { data, ...place } = photo;
   const known =
@@ -113,31 +125,34 @@ function artFrom(image: ImageData, scale: number): Art | null {
   return { picture: canvas, width: box.w * scale, height: box.h * scale };
 }
 
-/** The colors that are cut. The others are left out, so the shirt shows there. */
+/** The colors that are cut, on one side. The others are left out, so the shirt shows there. */
 function artOfLayers(
-  { palette, labels, width, height, scale }: NonNullable<ColorLayers['picture']>,
+  { palette, labels, width, height, scale, onBack }: NonNullable<ColorLayers['picture']>,
   skipped: string[],
+  isBack: boolean,
 ): Art | null {
+  if (isBack && !onBack) return null;
   const image = new ImageData(width, height);
   const colors = palette.map((color) => (skipped.includes(color) ? null : rgbOf(color)));
   labels.forEach((label, i) => {
-    const color = label ? colors[label - 1] : null;
+    const color = label && (onBack?.[i] === 1) === isBack ? colors[label - 1] : null;
     if (color) image.data.set([...color, 255], i * 4);
   });
   return artFrom(image, scale);
 }
 
+const NO_ARTS: Arts = { front: null, back: null };
 /** `split` is null when the design is not split into colors. The last known one is shown while it changes. */
-export function useArt(
+export function useArts(
   { shown, mirror, layers: { skipped } }: Pick<Design, 'shown' | 'mirror' | 'layers'>,
   isOn: boolean,
   split: ColorLayers['picture'] | undefined,
   onError: (e: unknown) => void,
-): Art | null {
+): Arts {
   const report = useRef(onError);
   report.current = onError;
   const isSplit = split !== undefined;
-  const [drawn, setDrawn] = useState<Art | null>(null);
+  const [drawn, setDrawn] = useState<Arts>(NO_ARTS);
   // Moving the print does not change them, and must not draw them again.
   const objects = useSame(shown);
   useEffect(() => {
@@ -145,9 +160,17 @@ export function useArt(
     let isGone = false;
     const timer = setTimeout(async () => {
       try {
-        const design = await drawDesign(objects, mirror);
-        if (isGone) return;
-        setDrawn(design && artFrom(design.pixels, design.scale));
+        // Each by itself, so both can be as sharp as possible.
+        const [front, back] = await Promise.all(
+          [false, true].map(async (isBack) => {
+            const design = await drawDesign(
+              objects.filter((o) => (o.onBack === true) === isBack),
+              mirror,
+            );
+            return design && artFrom(design.pixels, design.scale);
+          }),
+        );
+        if (!isGone) setDrawn({ front: front!, back: back! });
       } catch (e) {
         if (!isGone) report.current(e);
       }
@@ -157,13 +180,19 @@ export function useArt(
       clearTimeout(timer);
     };
   }, [isOn, isSplit, objects, mirror]);
-  const layered = useMemo(() => (isOn && split ? artOfLayers(split, skipped) : null), [isOn, split, skipped]);
+  const layered = useMemo(
+    () =>
+      isOn && split
+        ? { front: artOfLayers(split, skipped, false), back: artOfLayers(split, skipped, true) }
+        : NO_ARTS,
+    [isOn, split, skipped],
+  );
   return isSplit ? layered : drawn;
 }
 
 /** Where a print of this size goes on a photo of this size, in pixels. */
 export function placeOnShirt(
-  { chest, x, y }: Pick<MockupSpec, 'chest' | 'x' | 'y'>,
+  { chest, x, y }: Pick<ShirtSide, 'chest' | 'x' | 'y'>,
   { left, right, collar }: Omit<ShirtPhoto, 'data'>,
   photo: { width: number; height: number },
   art: { width: number; height: number },
@@ -180,13 +209,17 @@ export function placeOnShirt(
   };
 }
 
-export function useShirt(photo: ShirtPhoto | undefined, onError: (e: unknown) => void): Shirt | null {
+export function useShirt(
+  photo: ShirtPhoto | undefined,
+  isBack: boolean,
+  onError: (e: unknown) => void,
+): Shirt | null {
   const report = useRef(onError);
   report.current = onError;
   const [shirt, setShirt] = useState<Shirt | null>(null);
   useEffect(() => {
     let isGone = false;
-    loadShirt(photo).then(
+    loadShirt(photo, isBack).then(
       (loaded) => {
         if (!isGone) setShirt(loaded);
       },
@@ -197,7 +230,7 @@ export function useShirt(photo: ShirtPhoto | undefined, onError: (e: unknown) =>
     return () => {
       isGone = true;
     };
-  }, [photo]);
+  }, [photo, isBack]);
   return shirt;
 }
 

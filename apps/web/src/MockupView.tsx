@@ -1,10 +1,12 @@
 import { type PointerEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from './i18n';
 import { type Art, drawPrint, drawShirt, normalOf, placeOnShirt, scaleArt, useShirt } from './shirt';
-import type { Design, ShirtPhoto } from './useDesign';
+import type { ShirtPhoto, ShirtSide } from './useDesign';
 
 interface MockupViewProps {
-  design: Pick<Design, 'mockup' | 'changeMockup'>;
+  side: ShirtSide;
+  isBack: boolean;
+  onChange: (to: Partial<ShirtSide>, key?: string) => void;
   art: Art | null;
   /** Shows where the shirt is in the photo. */
   isMeasuring: boolean;
@@ -20,11 +22,10 @@ const LEAST = 0.05;
 let drags = 0;
 
 /** The design on a shirt, in its real size. */
-export function MockupView({ design, art, isMeasuring, canvas, onError }: MockupViewProps) {
-  const { mockup, changeMockup } = design;
-  const { photo, chest, x, y } = mockup;
-  const color = photo ? null : mockup.color;
-  const loaded = useShirt(photo, onError);
+export function MockupView({ side, isBack, onChange, art, isMeasuring, canvas, onError }: MockupViewProps) {
+  const { photo, chest, x, y } = side;
+  const color = photo ? null : side.color;
+  const loaded = useShirt(photo, isBack, onError);
   // The photo that is on the screen while the next one is loading has other lines.
   const shirt = useMemo(
     () => (loaded && photo && !loaded.backdrop ? { ...loaded, ...linesOf(photo) } : loaded),
@@ -71,7 +72,7 @@ export function MockupView({ design, art, isMeasuring, canvas, onError }: Mockup
       right: Math.max(across, photo.left + LEAST),
       collar: down,
     }[line];
-    changeMockup({ photo: { ...photo, [line]: Math.min(1, Math.max(0, to)) } }, key);
+    onChange({ photo: { ...photo, [line]: Math.min(1, Math.max(0, to)) } }, key);
   }
 
   return (
@@ -99,7 +100,7 @@ export function MockupView({ design, art, isMeasuring, canvas, onError }: Mockup
             const { current: d } = drag;
             if (!d) return setIsOver(isOnPrint(q));
             if (scale)
-              changeMockup(
+              onChange(
                 { x: round(d.from.x + (q.x - d.x) / scale), y: round(d.from.y + (q.y - d.y) / scale) },
                 d.key,
               );

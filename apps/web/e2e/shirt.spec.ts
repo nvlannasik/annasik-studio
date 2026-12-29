@@ -354,3 +354,97 @@ test('the colors of an image can be changed too, and are split like that', async
   await expect(layers).toHaveCount(1);
   await expect(layers).toHaveAccessibleName(/merah/);
 });
+
+test('an object goes on the back, with a place of its own', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const front = page.getByRole('radio', { name: 'Depan', exact: true });
+  const back = page.getByRole('radio', { name: 'Belakang', exact: true });
+  await expect(front).toBeChecked();
+  const length = await field(page, 'Lebar kaos').inputValue();
+
+  // The other side is shown at once, with its collar higher up.
+  await button(page, 'Pindahkan ke belakang kaos').click();
+  await expect(back).toBeChecked();
+  await expect
+    .poll(async () => {
+      const { red, height } = await look(page);
+      return red.right > red.left && red.top / height;
+    })
+    .toBeCloseTo(0.182, 2);
+  const { width, height, red, green } = await look(page);
+  const perMm = (0.7073 * width) / 560;
+  expect(red.right).toBeLessThan(green.left + 6);
+  expect((green.right - red.left) / perMm).toBeGreaterThan(98);
+  expect((green.right - red.left) / perMm).toBeLessThan(102);
+  expect((red.top - 0.0836 * height) / perMm).toBeGreaterThan(78);
+  expect((red.top - 0.0836 * height) / perMm).toBeLessThan(82);
+
+  // What is added now goes there too, and moving it leaves the front alone.
+  await field(page, 'Dari kerah').fill('20');
+  await front.check();
+  await expect.poll(() => isPrinted(page)).toBe(false);
+  await expect(page.getByText('Belum ada desain di depan.')).toBeVisible();
+  await expect(field(page, 'Dari kerah')).toHaveValue('8');
+  await expect(field(page, 'Lebar kaos')).toHaveValue(length);
+
+  await page.getByLabel('Putar 3D').check();
+  await button(page, 'Dari depan').click();
+  await expect(shirt(page)).toHaveAttribute('data-ready', 'true');
+  expect((await look3d(page)).red).toBeLessThan(0.0005);
+  await button(page, 'Dari belakang').click();
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  await expect(back).toBeChecked();
+  await expect(field(page, 'Dari kerah')).toHaveValue('20');
+  // Dragged there it follows the pointer: to the right is to the right.
+  const box = (await shirt(page).boundingBox())!;
+  const at = await look3d(page);
+  const from = [box.x + at.x * box.width, box.y + at.y * box.height] as const;
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(from[0] + 30, from[1], { steps: 4 });
+  await page.mouse.up();
+  expect(Number(await field(page, 'Dari tengah').inputValue())).toBeGreaterThan(1);
+  await expect.poll(async () => (await look3d(page)).x).toBeGreaterThan(at.x);
+
+  await page.waitForTimeout(600);
+  await page.reload();
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(false);
+  await back.check();
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  await button(page, 'Pindahkan ke depan kaos').click();
+  await expect(front).toBeChecked();
+  await expect.poll(() => isPrinted(page)).toBe(true);
+});
+
+test('split into colors, each side shows only what is on it', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await page.getByRole('radio', { name: 'Belakang', exact: true }).check();
+  // Added while the back is on the screen, so that is where it belongs.
+  const square =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="60mm" viewBox="0 0 60 60"><path d="M0 0h60v60h-60z" fill="#20c040"/></svg>';
+  await page
+    .getByTestId('file')
+    .setInputFiles({ name: 'punggung.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(square) });
+  await expect.poll(async () => (await look(page)).green.right).toBeGreaterThan(0);
+  expect(await isPrinted(page)).toBe(false);
+
+  await page.getByRole('tab', { name: 'Bahan' }).click();
+  await field(page, 'Jenis bahan').selectOption('Polyflex');
+  await field(page, 'Pecah desain per warna').check();
+  await page.getByRole('tab', { name: 'Kaos' }).click();
+  await expect.poll(async () => (await look(page)).green.right, { timeout: 15000 }).toBeGreaterThan(0);
+  const behind = await look(page);
+  const perMm = (0.7073 * behind.width) / 560;
+  expect(behind.red.right).toBe(0);
+  expect((behind.green.right - behind.green.left) / perMm).toBeGreaterThan(57);
+  expect((behind.green.right - behind.green.left) / perMm).toBeLessThan(63);
+  await page.getByRole('radio', { name: 'Depan', exact: true }).check();
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  const { red, green } = await look(page);
+  expect((green.right - red.left) / perMm).toBeGreaterThan(97);
+  expect((green.right - red.left) / perMm).toBeLessThan(103);
+});

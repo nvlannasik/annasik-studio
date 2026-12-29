@@ -91,13 +91,13 @@ import {
   toMachine,
   toPacing,
 } from './settings';
-import { jpgOf, useArt } from './shirt';
+import { jpgOf, useArts } from './shirt';
 import { steadySleep } from './steadySleep';
 import { loadArt, readArt } from './svgPicture';
 import { TextPanel } from './TextPanel';
 import { TopBar, type View } from './TopBar';
 import { explainProblem, format, formatDuration, type Limits, messageOf, withUnit } from './text';
-import { type DesignObject, nameOf, scaleOf, useDesign } from './useDesign';
+import { type DesignObject, nameOf, type ShirtSide, scaleOf, sideOf, useDesign } from './useDesign';
 import { useUpdate } from './useUpdate';
 
 /** Loaded when it is first opened: three.js is as large as the rest of the app. */
@@ -136,6 +136,8 @@ export function App() {
   const shirtCanvas = useRef<HTMLCanvasElement>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [is3d, setIs3d] = useState(false);
+  /** Which side of the shirt is on the screen. */
+  const [isBack, setIsBack] = useState(false);
   /** What the machine is doing. Stays until the user has seen how it ended. */
   const [run, setRun] = useState<Run | null>(null);
   const changeRun = (change: Partial<Run>) => setRun((r) => r && { ...r, ...change });
@@ -227,10 +229,12 @@ export function App() {
   }, [session]);
 
   const fail = (e: unknown) => say(messageOf(e), true);
-  const design = useDesign(fail);
+  const design = useDesign(fail, view === 'mockup' && isBack);
   const { objects, shown: active, chosen, selected, mirror, copies, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
+  const side = sideOf(mockup, isBack);
+  const changeSide = (to: Partial<ShirtSide>, key?: string) => design.changeMockup(to, isBack, key);
 
   /** One color of the design is cut at a time, each from a material of its own. */
   const isLayered = stored.kind === 'polyflex' && layers.isOn;
@@ -337,7 +341,8 @@ export function App() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
   useEffect(forgetSheet, [machine.connected, isPrinted, materialWidth, materialLength]);
   const split = useLayers(design, isLayered, gap, fail);
-  const art = useArt(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
+  const arts = useArts(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
+  const art = isBack ? arts.back : arts.front;
   /** How often each color was cut. Starts again when the layers are different ones. */
   const [cutLayers, setCutLayers] = useState<{
     of: unknown;
@@ -532,7 +537,7 @@ export function App() {
       const way = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
       if (!way) return;
       const mm = e.shiftKey ? 10 : 1;
-      design.changeMockup({ x: mockup.x + way[0]! * mm, y: mockup.y + way[1]! * mm });
+      changeSide({ x: side.x + way[0]! * mm, y: side.y + way[1]! * mm });
       e.preventDefault();
       return;
     }
@@ -879,9 +884,16 @@ export function App() {
     }
   }
 
+  const unseen = active.filter((o) => (o.onBack === true) === isBack && isUnpainted(o));
   function saveMockup() {
     if (!shirtCanvas.current) return;
-    download(jpgOf(shirtCanvas.current) as BlobPart, 'image/jpeg', 'jpg', objects[0], t('kaos'));
+    download(
+      jpgOf(shirtCanvas.current) as BlobPart,
+      'image/jpeg',
+      'jpg',
+      objects[0],
+      isBack ? t('belakang kaos') : t('kaos'),
+    );
     say(t('Gambar kaos disimpan ke folder unduhan.'));
   }
 
@@ -1010,11 +1022,13 @@ export function App() {
           {/* What is on the screen is what is being cut, so it must not change meanwhile. */}
           <div key={uiLanguage} className="picture" inert={machine.busy}>
             {view === 'mockup' ? (
-              is3d && !mockup.photo ? (
+              is3d && !side.photo ? (
                 <Suspense fallback={null}>
                   <ShirtTurner
                     design={design}
-                    art={art}
+                    arts={arts}
+                    isBack={isBack}
+                    onSide={setIsBack}
                     canvas={shirtCanvas}
                     onError={(e) => {
                       setIs3d(false);
@@ -1024,7 +1038,11 @@ export function App() {
                 </Suspense>
               ) : (
                 <MockupView
-                  design={design}
+                  // The other side is another picture, with its own lines.
+                  key={String(isBack)}
+                  side={side}
+                  isBack={isBack}
+                  onChange={changeSide}
                   art={art}
                   isMeasuring={isMeasuring}
                   canvas={shirtCanvas}
@@ -1136,13 +1154,17 @@ export function App() {
             {tab === 'shirt' && (
               <MockupPanel
                 design={design}
+                side={side}
+                onChange={changeSide}
+                isBack={isBack}
+                onSide={setIsBack}
                 art={art}
                 unit={unit}
                 is3d={is3d}
                 on3d={setIs3d}
                 isMeasuring={isMeasuring}
                 onMeasure={setIsMeasuring}
-                unpainted={active.some(isUnpainted) ? named(active.filter(isUnpainted)) : undefined}
+                unpainted={unseen.length ? named(unseen) : undefined}
                 onError={fail}
               />
             )}

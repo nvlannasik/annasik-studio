@@ -59,11 +59,13 @@ export const isUnpainted = (o: DesignObject) => !isPicture(o) && !layersOf(o, fa
 
 /**
  * The design as it will look on the shirt, upright and not mirrored. null when there is nothing in color. `mirror`
- * tells whether the objects are mirrored now. `scale` is the size of a pixel in mm.
+ * tells whether the objects are mirrored now. `scale` is the size of a pixel in mm. What is not `isDrawn` leaves its
+ * place empty.
  */
 export async function drawDesign(
   objects: DesignObject[],
   mirror: boolean,
+  isDrawn: (object: DesignObject) => boolean = () => true,
 ): Promise<{ pixels: ImageData; scale: number } | null> {
   const painted = (mirror ? mirrorItems(objects) : objects).filter((o) => !isUnpainted(o));
   if (!painted.length) return null;
@@ -81,7 +83,7 @@ export async function drawDesign(
   g.imageSmoothingQuality = 'high';
   // Across grows to the left and along grows up, seen from the front.
   const at = ([across, along]: Point): Point => [(all.x + all.w - across) * k, (all.y + all.h - along) * k];
-  for (const object of painted) {
+  for (const object of painted.filter(isDrawn)) {
     for (const { paths, color, rule } of layersOf(object, false)) {
       trace(g, paths, at);
       g.fillStyle = color;
@@ -115,6 +117,8 @@ export function useSame(objects: DesignObject[]): DesignObject[] {
 interface DesignColors extends Separation {
   /** Size of a pixel in mm. */
   scale: number;
+  /** 1 for every pixel of what is on the back of the shirt. Absent when nothing is. */
+  onBack?: Uint8Array;
 }
 export interface ColorLayers {
   /** Every color of the design in the order of cutting. The last known ones while `isBusy`. */
@@ -154,7 +158,17 @@ export function useLayers(
         if (isGone) return;
         if (drawn) {
           const { pixels, scale } = drawn;
-          picture = { ...(await inWorker('separate', pixels, { scale, ...(count && { count }) })), scale };
+          const behind =
+            objects.some((o) => o.onBack) && (await drawDesign(objects, mirror, (o) => o.onBack === true));
+          picture = {
+            ...(await inWorker('separate', pixels, { scale, ...(count && { count }) })),
+            scale,
+            ...(behind && {
+              onBack: Uint8Array.from({ length: pixels.width * pixels.height }, (_, i) =>
+                Number(behind.pixels.data[i * 4 + 3]! >= 128),
+              ),
+            }),
+          };
         }
       } catch (e) {
         if (!isGone) report.current(e);

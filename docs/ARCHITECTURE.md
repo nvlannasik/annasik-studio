@@ -122,7 +122,8 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 ## Kaos (mockup)
 - `core/mockup.ts` membaca kain dari foto (`clothOf`): terang tiap piksel, dan ke mana lipatan menggeser gambar. `dye` mengganti warna kain, `printOn` menempelkan desain mengikuti lipatan dan bayangannya. Semuanya fungsi murni.
 - Pergeseran di lipatan adalah perkiraan dari terang dan gelapnya foto, supaya terlihat wajar. Bukan bentuk 3D yang diukur.
-- Gambar kaos bawaan (`apps/web/src/shirt/`) adalah tampak depan model 3D di bawah, jadi potongannya sama (slim fit). Serat kainnya dari foto CC0 di Wikimedia Commons. Kaosnya abu-abu dengan latar transparan, dan latarnya disimpan terpisah, supaya pinggirnya bersih untuk warna apa pun.
+- Objek ada di depan atau di belakang kaos (`DesignObject.onBack`). Letak di belakang disimpan sendiri di `mockup.back`, sedangkan warna dan lebar kaos berlaku untuk kedua sisi. Ini hanya untuk tampilan: semua objek tetap satu desain untuk mesin, jadi warna yang sama di depan dan belakang dipotong dalam satu lapisan.
+- Gambar kaos bawaan (`apps/web/src/shirt/`) adalah tampak depan dan belakang model 3D di bawah, jadi potongannya sama (slim fit). Serat kainnya dari foto CC0 di Wikimedia Commons. Kaosnya abu-abu dengan latar transparan, dan latarnya disimpan terpisah, supaya pinggirnya bersih untuk warna apa pun.
 - Sisi kaos di `BUILT_IN` adalah lebar kaos saat dibentangkan, bukan pinggir yang terlihat, karena kaos yang dipakai melengkung ke belakang. Dengan begitu ukuran cetaknya sama dengan di 3D.
 - Foto milik pemakai tidak dipisahkan dari latarnya, jadi warnanya tetap dan desain bisa keluar dari pinggir kaos. Fotonya dikecilkan dan disimpan ulang sebagai JPG, sehingga data lokasi di dalamnya ikut hilang.
 - Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.

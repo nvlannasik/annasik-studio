@@ -51,6 +51,7 @@ const project: Project = {
         isColored: true,
       },
       recolored: [{ color: '#e02020', into: '#2040e0' }],
+      onBack: true,
     },
     {
       ...placed,
@@ -121,6 +122,11 @@ const project: Project = {
     x: -12.5,
     y: 90,
     photo: { data: new Uint8Array([9, 0, 255]), left: 0.2, right: 0.8, collar: 0.15 },
+    back: {
+      x: 3,
+      y: 60,
+      photo: { data: new Uint8Array([7, 0, 254]), left: 0.1, right: 0.9, collar: 0.05 },
+    },
   },
   material: {
     materialWidth: 210,
@@ -158,6 +164,11 @@ test('projects from before there were shirts still open', () => {
   const old = JSON.parse(writeProject(project));
   delete old.mockup;
   expect(readProject(JSON.stringify(old)).mockup).toEqual(NO_MOCKUP);
+});
+test('shirts from before they had a back still open', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.mockup.back;
+  expect(readProject(JSON.stringify(old)).mockup).toEqual({ ...project.mockup, back: NO_MOCKUP.back });
 });
 test('layers from before colors could be joined still open', () => {
   const old = JSON.parse(writeProject(project));

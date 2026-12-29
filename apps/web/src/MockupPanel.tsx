@@ -1,4 +1,4 @@
-import { AlignCenterHorizontal, ImagePlus, Shirt } from 'lucide-react';
+import { AlignCenterHorizontal, ArrowLeftRight, ImagePlus, Shirt } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { colorName } from './colors';
 import { CheckField, LengthField, NumberField } from './fields';
@@ -7,10 +7,15 @@ import { t } from './i18n';
 import type { LengthUnit } from './settings';
 import { type Art, readShirtPhoto } from './shirt';
 import { withUnit } from './text';
-import type { Design } from './useDesign';
+import type { Design, ShirtSide } from './useDesign';
 
 interface MockupPanelProps {
-  design: Pick<Design, 'mockup' | 'changeMockup' | 'objects'>;
+  design: Pick<Design, 'objects' | 'chosen' | 'putOnBack'>;
+  /** The side that is on the screen, and changing it. */
+  side: ShirtSide;
+  onChange: (to: Partial<ShirtSide>, key?: string) => void;
+  isBack: boolean;
+  onSide: (isBack: boolean) => void;
   art: Art | null;
   unit: LengthUnit;
   is3d: boolean;
@@ -27,6 +32,10 @@ const percent = (part: number) => Math.round(part * 1000) / 10;
 
 export function MockupPanel({
   design,
+  side,
+  onChange,
+  isBack,
+  onSide,
   art,
   unit,
   is3d,
@@ -36,8 +45,11 @@ export function MockupPanel({
   unpainted,
   onError,
 }: MockupPanelProps) {
-  const { mockup, changeMockup, objects } = design;
-  const { color, chest, x, y, photo } = mockup;
+  const { objects, chosen, putOnBack } = design;
+  const { color, chest, x, y, photo } = side;
+  /** Where the chosen objects can go. When they are on both sides, all go to the back first. */
+  const toBack = chosen.some((o) => !o.onBack);
+  const isEmpty = !objects.some((o) => !o.hidden && (o.onBack === true) === isBack);
   const file = useRef<HTMLInputElement>(null);
   const id = useId();
 
@@ -55,9 +67,23 @@ export function MockupPanel({
                 'Ukur kaosmu dari sisi ke sisi tepat di bawah lengan, lalu isi di Lebar kaos. Ukuran S, M, dan L berbeda di setiap merek.',
               )}
             </p>
+            <p>
+              {t(
+                'Setiap objek ada di depan atau di belakang. Untuk desain yang sama di dua sisi, duplikat objeknya, lalu pindahkan salinannya.',
+              )}
+            </p>
             <p>{t('Warna di layar tidak sama persis dengan warna kaos dan polyflex.')}</p>
           </Info>
         </div>
+        <fieldset className="segments two">
+          <legend className="hidden">{t('Sisi kaos')}</legend>
+          {([false, true] as const).map((back) => (
+            <label key={String(back)}>
+              <input type="radio" name="shirt-side" checked={isBack === back} onChange={() => onSide(back)} />
+              <span>{back ? t('Belakang') : t('Depan')}</span>
+            </label>
+          ))}
+        </fieldset>
         {!photo && (
           <>
             <CheckField checked={is3d} onChange={on3d}>
@@ -72,7 +98,7 @@ export function MockupPanel({
                     name="shirt-color"
                     aria-label={t(colorName(c))}
                     checked={color === c}
-                    onChange={() => changeMockup({ color: c })}
+                    onChange={() => onChange({ color: c })}
                   />
                 </label>
               ))}
@@ -84,7 +110,7 @@ export function MockupPanel({
                   id={id}
                   type="color"
                   value={color}
-                  onChange={(e) => changeMockup({ color: e.target.value })}
+                  onChange={(e) => onChange({ color: e.target.value })}
                 />
                 <span>{color}</span>
               </div>
@@ -97,7 +123,7 @@ export function MockupPanel({
           value={chest}
           min={200}
           max={1000}
-          onChange={(chest) => changeMockup({ chest })}
+          onChange={(chest) => onChange({ chest })}
         />
         <input
           ref={file}
@@ -110,7 +136,7 @@ export function MockupPanel({
             e.target.value = '';
             if (!chosen) return;
             readShirtPhoto(chosen).then((photo) => {
-              changeMockup({ photo });
+              onChange({ photo });
               onMeasure(true);
             }, onError);
           }}
@@ -121,7 +147,7 @@ export function MockupPanel({
             {photo ? t('Ganti foto') : t('Pakai foto kaos sendiri')}
           </button>
           {photo && (
-            <button type="button" onClick={() => changeMockup({ photo: undefined })}>
+            <button type="button" onClick={() => onChange({ photo: undefined })}>
               <Shirt size={17} aria-hidden="true" />
               {t('Kaos bawaan')}
             </button>
@@ -146,7 +172,7 @@ export function MockupPanel({
                     value={percent(photo.left)}
                     min={0}
                     max={percent(photo.right) - 5}
-                    onChange={(n) => changeMockup({ photo: { ...photo, left: n / 100 } }, 'shirt left')}
+                    onChange={(n) => onChange({ photo: { ...photo, left: n / 100 } }, 'shirt left')}
                   />
                   <NumberField
                     label={t('Sisi kanan')}
@@ -154,7 +180,7 @@ export function MockupPanel({
                     value={percent(photo.right)}
                     min={percent(photo.left) + 5}
                     max={100}
-                    onChange={(n) => changeMockup({ photo: { ...photo, right: n / 100 } }, 'shirt right')}
+                    onChange={(n) => onChange({ photo: { ...photo, right: n / 100 } }, 'shirt right')}
                   />
                   <NumberField
                     label={t('Bawah kerah')}
@@ -162,7 +188,7 @@ export function MockupPanel({
                     value={percent(photo.collar)}
                     min={0}
                     max={100}
-                    onChange={(n) => changeMockup({ photo: { ...photo, collar: n / 100 } }, 'shirt collar')}
+                    onChange={(n) => onChange({ photo: { ...photo, collar: n / 100 } }, 'shirt collar')}
                   />
                 </div>
               </>
@@ -181,7 +207,7 @@ export function MockupPanel({
             value={y}
             min={-1000}
             max={1000}
-            onChange={(y) => changeMockup({ y })}
+            onChange={(y) => onChange({ y })}
           />
           <LengthField
             label={t('Dari tengah')}
@@ -189,22 +215,42 @@ export function MockupPanel({
             value={x}
             min={-1000}
             max={1000}
-            onChange={(x) => changeMockup({ x })}
+            onChange={(x) => onChange({ x })}
           />
         </div>
-        <button type="button" disabled={x === 0} onClick={() => changeMockup({ x: 0 })}>
+        <button type="button" disabled={x === 0} onClick={() => onChange({ x: 0 })}>
           <AlignCenterHorizontal size={17} aria-hidden="true" />
           {t('Ke tengah kaos')}
         </button>
+        {chosen.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              putOnBack(toBack);
+              onSide(toBack);
+            }}
+          >
+            <ArrowLeftRight size={17} aria-hidden="true" />
+            {toBack ? t('Pindahkan ke belakang kaos') : t('Pindahkan ke depan kaos')}
+          </button>
+        )}
         <p className="hint">
           {!objects.length
             ? t('Belum ada desain. Tambahkan gambar, teks, atau bentuk di kiri.')
-            : art
-              ? t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
-                  width: withUnit(art.width, unit),
-                  height: withUnit(art.height, unit),
-                })
-              : t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')}
+            : isEmpty
+              ? isBack
+                ? t(
+                    'Belum ada desain di belakang. Pilih objek di kiri lalu pindahkan ke sini, atau tambahkan yang baru.',
+                  )
+                : t(
+                    'Belum ada desain di depan. Pilih objek di kiri lalu pindahkan ke sini, atau tambahkan yang baru.',
+                  )
+              : art
+                ? t('Ukuran desain {width} × {height}. Geser desainnya langsung di kaos.', {
+                    width: withUnit(art.width, unit),
+                    height: withUnit(art.height, unit),
+                  })
+                : t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')}
         </p>
         {art && unpainted && (
           <p className="hint">

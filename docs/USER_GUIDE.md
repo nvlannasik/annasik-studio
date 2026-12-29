@@ -146,9 +146,13 @@ Choose **Shirt** at the top. It shows the design on a shirt in its real size, fo
 
 Text and shapes need a color, in the **Objects** tab. With **Split the design by color** on, you see the vinyl colors, and a color that is not cut shows the shirt.
 
-**Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. The photo keeps its own color, and is saved only in your browser and in the project file.
+**Front** and **Back** choose the side you see. Each side has its own place for the design, and the size is that of the objects. To print on the back, select the object on the left and click **Move to the back of the shirt**. What you add while the back is shown goes there too. For the same design on both sides, duplicate the object and move the copy.
 
-**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut. A design can only be on the front so far, and photos of your own shirt cannot be turned.
+Both sides are cut together, because they are one design for the machine.
+
+**Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. Each side can have its own photo. The photo keeps its own color, and is saved only in your browser and in the project file.
+
+**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut. Photos of your own shirt cannot be turned.
 
 Colors on the screen are not exactly those of the shirt and the vinyl.
 

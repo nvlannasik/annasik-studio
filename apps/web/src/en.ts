@@ -14,6 +14,19 @@ export const en = {
   // The design on a shirt
   Kaos: 'Shirt',
   kaos: 'shirt',
+  belakang: 'back',
+  'belakang kaos': 'back of the shirt',
+  'Sisi kaos': 'Side of the shirt',
+  Depan: 'Front',
+  Belakang: 'Back',
+  'Pindahkan ke belakang kaos': 'Move to the back of the shirt',
+  'Pindahkan ke depan kaos': 'Move to the front of the shirt',
+  'Setiap objek ada di depan atau di belakang. Untuk desain yang sama di dua sisi, duplikat objeknya, lalu pindahkan salinannya.':
+    'Every object is on the front or on the back. For the same design on both sides, duplicate the object, then move the copy.',
+  'Belum ada desain di belakang. Pilih objek di kiri lalu pindahkan ke sini, atau tambahkan yang baru.':
+    'There is no design on the back yet. Choose an object on the left and move it here, or add a new one.',
+  'Belum ada desain di depan. Pilih objek di kiri lalu pindahkan ke sini, atau tambahkan yang baru.':
+    'There is no design on the front yet. Choose an object on the left and move it here, or add a new one.',
   'Desain di kaos': 'The design on a shirt',
   'Melihat desain di kaos dalam ukuran sebenarnya. Tidak mengubah apa pun yang dipotong.':
     'Shows the design on a shirt in its real size. It changes nothing about what is cut.',

@@ -16,7 +16,7 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Lay out**: pack objects to save material, fill a sheet with copies, add a weeding box, and go on where the last cut ended.
 - **Split by color**: turn a color design into one cut per color of heat transfer vinyl, with a small overlap at the seams, packed for as many shirts as you need.
 - **Change colors**: pick another color for each one in an SVG or an image. The cut lines stay the same.
-- **See it on a shirt**: the design in its real size on a shirt of any color, or on a photo of your own, following the folds of the cloth. There is also a 3D shirt that you can turn.
+- **See it on a shirt**: the design in its real size on a shirt of any color, or on a photo of your own, following the folds of the cloth, on the front and the back. There is also a 3D shirt that you can turn.
 - **Print and cut**: print a sheet with three + marks, show the app where they are, and it cuts along the print even if the sheet lies a bit tilted. Without a printer, a pen in the blade holder draws the sheet.
 - **See it first**: a 3D view of the machine shows where the material goes and where to put the pinch rollers.
 - **Cut safely**: anything outside the material or the reach of the head is refused before a single byte is sent.

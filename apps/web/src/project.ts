@@ -11,6 +11,7 @@ import {
   NO_LAYERS,
   NO_MOCKUP,
   type Shape,
+  type ShirtPlace,
   type SvgSpec,
   type TextSpec,
 } from './useDesign';
@@ -33,8 +34,9 @@ export function writeProject(project: Project): string {
   const objects = project.objects.map((o) =>
     o.image ? { ...o, image: { ...o.image, data: toBase64(o.image.data) } } : o,
   );
-  const { photo, ...shirt } = project.mockup;
-  const mockup = photo ? { ...shirt, photo: { ...photo, data: toBase64(photo.data) } } : shirt;
+  const place = <T extends ShirtPlace>({ photo, ...rest }: T) =>
+    photo ? { ...rest, photo: { ...photo, data: toBase64(photo.data) } } : rest;
+  const mockup = { ...place(project.mockup), back: place(project.mockup.back) };
   return JSON.stringify({ app: 'jinka-studio', version: VERSION, ...project, objects, mockup, fonts });
 }
 
@@ -100,17 +102,22 @@ const parsePair = (value: unknown): JoinedColor => {
 };
 
 function parseMockup(m: Raw): MockupSpec {
-  const shirt = {
+  return {
     color: color(m.color),
     chest: number(m.chest, 100, 2000),
-    x: number(m.x, -2000, 2000),
-    y: number(m.y, -2000, 2000),
+    ...parsePlace(m),
+    // Not in projects from before this existed.
+    back: m.back === undefined ? NO_MOCKUP.back : parsePlace(object(m.back)),
   };
-  if (m.photo === undefined) return shirt;
+}
+
+function parsePlace(m: Raw): ShirtPlace {
+  const place = { x: number(m.x, -2000, 2000), y: number(m.y, -2000, 2000) };
+  if (m.photo === undefined) return place;
   const photo = object(m.photo);
   const left = number(photo.left, 0, 1);
   const right = check(number(photo.right, 0, 1), (n) => n > left);
-  return { ...shirt, photo: { data: bytes(photo.data), left, right, collar: number(photo.collar, 0, 1) } };
+  return { ...place, photo: { data: bytes(photo.data), left, right, collar: number(photo.collar, 0, 1) } };
 }
 
 function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
@@ -127,6 +134,7 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     along: number(o.along, 0),
     ...(o.group !== undefined && { group: number(o.group) }),
     ...(o.printOnly !== undefined && { printOnly: boolean(o.printOnly) }),
+    ...(o.onBack !== undefined && { onBack: boolean(o.onBack) }),
     ...(o.hidden !== undefined && { hidden: boolean(o.hidden) }),
     ...(o.fill !== undefined && { fill: color(o.fill) }),
     ...(o.backing !== undefined && { backing: color(o.backing) }),

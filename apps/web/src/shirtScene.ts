@@ -21,7 +21,7 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Art } from './shirt';
+import type { Arts } from './shirt';
 import modelUrl from './shirt/t-shirt.glb?url';
 
 /**
@@ -30,6 +30,8 @@ import modelUrl from './shirt/t-shirt.glb?url';
  * middle and y is 0 at the lowest point of the collar.
  */
 const PATTERN = { size: 2800, lane: 700, middle: 350, collar: 200 };
+/** In the order of their lanes. */
+const SIDES = ['front', 'back'] as const;
 /** Of the model, lying flat, just below the sleeves. */
 const CHEST = 492;
 const VIEW_DEGREES = 20;
@@ -77,7 +79,14 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
   const body = new Group().add(model.scene);
   scene.add(body);
 
-  const uniforms = { print: { value: null as Texture | null }, printAt: { value: new Vector4() } };
+  const printed = () => ({ map: { value: null as Texture | null }, at: { value: new Vector4() } });
+  const prints = { front: printed(), back: printed() };
+  const uniforms = {
+    front: prints.front.map,
+    frontAt: prints.front.at,
+    back: prints.back.map,
+    backAt: prints.back.at,
+  };
   const knit = knitting();
   const cloth = new MeshPhysicalMaterial({
     roughness: 0.92,
@@ -102,17 +111,27 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec2 vPattern;\nuniform sampler2D print;\nuniform vec4 printAt;',
+        `#include <common>
+        varying vec2 vPattern;
+        uniform sampler2D front;
+        uniform sampler2D back;
+        uniform vec4 frontAt;
+        uniform vec4 backAt;
+        /** The print of one piece of cloth. at is its corner and its size. */
+        vec4 inkOf(sampler2D print, vec4 at, vec2 q) {
+          vec2 onPrint = (q - at.xy) / max(at.zw, vec2(0.001));
+          vec2 toEdge = min(onPrint, 1.0 - onPrint) / fwidth(onPrint) + 0.5;
+          // Not on the next piece of cloth.
+          return texture2D(print, vec2(onPrint.x, 1.0 - onPrint.y)) * clamp(min(toEdge.x, toEdge.y), 0.0, 1.0)
+            * step(0.001, at.z) * step(abs(q.x), ${PATTERN.middle}.0);
+        }`,
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        vec2 onPrint = (vPattern - printAt.xy) / max(printAt.zw, vec2(0.001));
-        vec4 ink = texture2D(print, vec2(onPrint.x, 1.0 - onPrint.y));
-        vec2 toEdge = min(onPrint, 1.0 - onPrint) / fwidth(onPrint) + 0.5;
-        // Not on the inside, and not on the next piece of cloth.
-        ink *= clamp(min(toEdge.x, toEdge.y), 0.0, 1.0) * step(0.001, printAt.z)
-          * step(abs(vPattern.x), ${PATTERN.middle}.0) * (gl_FrontFacing ? 1.0 : 0.0);
+        vec4 ink = inkOf(front, frontAt, vPattern) + inkOf(back, backAt, vPattern - vec2(${PATTERN.lane}.0, 0.0));
+        // Not on the inside.
+        if (!gl_FrontFacing) ink = vec4(0.0);
         // The colors are multiplied by their cover, so there is no dark line around the print.
         diffuseColor.rgb = mix(diffuseColor.rgb, sRGBTransferEOTF(vec4(ink.rgb / max(ink.a, 0.001), 1.0)).rgb, ink.a);
         if (!gl_FrontFacing) diffuseColor.rgb *= 0.55;`,
@@ -132,29 +151,41 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
   const raycaster = new Raycaster();
   return {
     setColor: (color: string) => cloth.color.set(new Color(color)),
-    setPicture(art: Art | null) {
-      uniforms.print.value?.dispose();
-      uniforms.print.value = null;
-      if (!art) return;
-      const map = new CanvasTexture(art.picture);
-      map.premultiplyAlpha = true;
-      map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      uniforms.print.value = map;
+    setPictures(arts: Arts) {
+      for (const side of SIDES) {
+        const { map } = prints[side];
+        map.value?.dispose();
+        map.value = null;
+        const art = arts[side];
+        if (!art) continue;
+        map.value = new CanvasTexture(art.picture);
+        map.value.premultiplyAlpha = true;
+        map.value.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      }
     },
     /** On the pattern. */
-    setPlace(at: PrintPlace | null) {
-      uniforms.printAt.value.set(at?.x ?? 0, at?.y ?? 0, at?.width ?? 0, at?.height ?? 0);
+    setPlaces(places: Record<keyof Arts, PrintPlace | null>) {
+      for (const side of SIDES) {
+        const at = places[side];
+        prints[side].at.value.set(at?.x ?? 0, at?.y ?? 0, at?.width ?? 0, at?.height ?? 0);
+      }
     },
-    /** What is at this part of the picture, from -1 to 1: a place on the front in mm of the pattern, or null. */
-    frontAt(x: number, y: number): { x: number; y: number } | null {
+    /** What is at this part of the picture, from -1 to 1: a place on the shirt in mm of the pattern, or null. */
+    clothAt(x: number, y: number): { side: keyof Arts; x: number; y: number } | null {
       raycaster.setFromCamera(new Vector2(x, y), camera);
       const [hit] = raycaster.intersectObject(body);
       if (!hit?.uv || !hit.face) return null;
       const outwards = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
       if (outwards.dot(raycaster.ray.direction) > 0) return null;
       const across = hit.uv.x * PATTERN.size;
-      if (across > PATTERN.lane) return null;
-      return { x: across - PATTERN.middle, y: hit.uv.y * PATTERN.size - PATTERN.collar };
+      const lane = Math.floor(across / PATTERN.lane);
+      const side = SIDES[lane];
+      if (!side) return null;
+      return {
+        side,
+        x: across - lane * PATTERN.lane - PATTERN.middle,
+        y: hit.uv.y * PATTERN.size - PATTERN.collar,
+      };
     },
     render(width: number, height: number, yaw: number, pitch: number) {
       renderer.setPixelRatio(devicePixelRatio || 1);
@@ -166,7 +197,7 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
       renderer.render(scene, camera);
     },
     dispose() {
-      uniforms.print.value?.dispose();
+      for (const side of SIDES) prints[side].map.value?.dispose();
       body.traverse((it) => (it as Mesh).geometry?.dispose());
       for (const it of [cloth, knit, scene.environment, pmrem, sun, renderer]) it?.dispose();
     },

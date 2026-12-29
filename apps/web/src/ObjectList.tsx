@@ -97,6 +97,7 @@ export function ObjectList({
           <span className="name">{nameOf(o)}</span>
           <span className="type" aria-hidden="true">
             {typeOf(o)}
+            {o.onBack && ` (${t('belakang')})`}
           </span>
         </button>
         <IconButton

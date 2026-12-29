@@ -88,6 +88,8 @@ export interface DesignObject extends LayoutItem, Outlines {
   backing?: string | undefined;
   /** Colors of an image or an SVG that are shown and printed as others. The file itself stays as it was. */
   recolored?: JoinedColor[] | undefined;
+  /** On the back of the shirt. Changes nothing about the cut. */
+  onBack?: boolean | undefined;
 }
 
 /** How the design is split into one cut per color, for material that has only one. Colors are #rrggbb. */
@@ -126,12 +128,8 @@ export interface ShirtPhoto {
   /** The lowest point of the collar. */
   collar: number;
 }
-/** The design as it will look on a shirt. Lengths are in mm. */
-export interface MockupSpec {
-  /** Of the shirt, as #rrggbb. A photo of one's own keeps its color. */
-  color: string;
-  /** From side to side, just below the sleeves. */
-  chest: number;
+/** Where the design goes on one side of the shirt, seen from that side. Lengths are in mm. */
+export interface ShirtPlace {
   /** From the middle of the shirt to that of the design. To the right is more. */
   x: number;
   /** From the collar to the design. */
@@ -139,7 +137,26 @@ export interface MockupSpec {
   /** Absent for the shirt that comes with the app. */
   photo?: ShirtPhoto | undefined;
 }
-export const NO_MOCKUP: MockupSpec = { color: '#1b1b1e', chest: 560, x: 0, y: 80 };
+/** One side of the shirt, as it will look. */
+export interface ShirtSide extends ShirtPlace {
+  /** Of the shirt, as #rrggbb. A photo of one's own keeps its color. */
+  color: string;
+  /** From side to side, just below the sleeves, in mm. */
+  chest: number;
+}
+/** The front, and what is different on the back. */
+export interface MockupSpec extends ShirtSide {
+  back: ShirtPlace;
+}
+const FIRST_PLACE = { x: 0, y: 80 };
+export const NO_MOCKUP: MockupSpec = {
+  color: '#1b1b1e',
+  chest: 560,
+  ...FIRST_PLACE,
+  back: FIRST_PLACE,
+};
+export const sideOf = ({ back, ...front }: MockupSpec, isBack: boolean): ShirtSide =>
+  isBack ? { ...front, photo: undefined, ...back } : front;
 
 /** What undo and redo go back and forth through. */
 export interface Content {
@@ -256,7 +273,11 @@ async function outline(spec: TextSpec, choice: FontChoice): Promise<Outlines> {
 }
 
 /** Everything that is cut together. */
-export function useDesign(onError: (e: unknown) => void) {
+export function useDesign(
+  onError: (e: unknown) => void,
+  /** New objects go on the back of the shirt. */
+  isBack: boolean,
+) {
   const [history, setHistory] = useState(() => start(EMPTY));
   const { objects, mirror, copies, layers, mockup } = history.present;
   const [selection, setSelection] = useState({ ids: [] as number[], isNew: false });
@@ -324,7 +345,8 @@ export function useDesign(onError: (e: unknown) => void) {
     const size = { ...sizeOf(box), rotate: 0 as const };
     step((c) => {
       const spot = findSpot(c.objects, size, gap, availableWidth);
-      return { ...c, objects: [...c.objects, { ...outlines, ...content, ...size, ...spot, id, box }] };
+      const added = { ...outlines, ...content, ...size, ...spot, id, box, ...(isBack && { onBack: true }) };
+      return { ...c, objects: [...c.objects, added] };
     });
     setSelection({ ids: [id], isNew: true });
   }
@@ -369,14 +391,35 @@ export function useDesign(onError: (e: unknown) => void) {
       step((c) => ({ ...c, layers: { ...c.layers, ...to } }), `layers ${Object.keys(to)}`),
     mockup,
     /** `key` tells one drag from the next. */
-    changeMockup: (to: Partial<MockupSpec>, key = `mockup ${Object.keys(to)}`) =>
-      step((c) => ({ ...c, mockup: { ...c.mockup, ...to } }), key),
+    /** Its color and width are those of both sides. */
+    changeMockup: (to: Partial<ShirtSide>, isBack: boolean, key = `mockup ${Object.keys(to)}`) =>
+      step(({ mockup, ...c }) => {
+        const { color = mockup.color, chest = mockup.chest, ...place } = to;
+        const front = isBack ? {} : place;
+        const back = isBack ? { ...mockup.back, ...place } : mockup.back;
+        return { ...c, mockup: { ...mockup, ...front, color, chest, back } };
+      }, `${key} ${isBack}`),
+    /** Moves the chosen objects to the other side of the shirt. */
+    putOnBack: (onBack: boolean) =>
+      step(
+        (c) => ({
+          ...c,
+          objects: c.objects.map((o) =>
+            chosenIds.includes(o.id) ? { ...o, onBack: onBack || undefined } : o,
+          ),
+        }),
+        `side ${chosenIds}`,
+      ),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
     /** The next design is likely to go on the same shirt. */
-    clear: () => step(({ mockup }) => ({ ...EMPTY, mockup: { ...mockup, x: NO_MOCKUP.x, y: NO_MOCKUP.y } })),
+    clear: () =>
+      step(({ mockup }) => ({
+        ...EMPTY,
+        mockup: { ...mockup, ...FIRST_PLACE, back: { ...mockup.back, ...FIRST_PLACE } },
+      })),
 
     addSvg: (file: string, outlines: Outlines, svg: SvgSpec, gap: number, availableWidth: number) =>
       add(outlines, { file, svg }, gap, availableWidth),
