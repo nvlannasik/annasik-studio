@@ -101,6 +101,8 @@ export const DEFAULT_SETTINGS = {
   /** In percent, on top of the cost. */
   profit: 0,
   speedUnit: 1,
+  /** The cut of the shirt that the design is shown on. */
+  isOversize: false,
   jogStep: 10,
   /** Only for display. Every stored length is in mm. */
   displayUnit: 'cm' as LengthUnit,

@@ -1106,6 +1106,7 @@ export function App() {
                     isBack={isBack}
                     onSide={setIsBack}
                     hasWindow={hasWindow}
+                    isOversize={settings.isOversize}
                     filming={filming}
                     onFilm={saveFilm}
                     canvas={shirtCanvas}
@@ -1121,6 +1122,7 @@ export function App() {
                   key={String(isBack)}
                   side={side}
                   isBack={isBack}
+                  isOversize={settings.isOversize}
                   onChange={changeSide}
                   art={art}
                   isMeasuring={isMeasuring}
@@ -1241,6 +1243,8 @@ export function App() {
                 unit={unit}
                 is3d={is3d}
                 on3d={setIs3d}
+                isOversize={settings.isOversize}
+                onOversize={(isOversize) => changeSettings({ isOversize })}
                 hasWindow={hasWindow}
                 onWindow={setHasWindow}
                 isMeasuring={isMeasuring}

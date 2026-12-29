@@ -14,6 +14,7 @@ interface ShirtTurnerProps {
   /** To save the picture. */
   canvas: RefObject<HTMLCanvasElement | null>;
   hasWindow: boolean;
+  isOversize: boolean;
   /** Makes a film of the shirt that turns, until this says to stop. */
   filming: AbortController | null;
   onFilm: (film: Blob | Error) => void;
@@ -33,15 +34,15 @@ const FILM = { width: 1080, height: 1350, seconds: 8 };
 const filmYaw = (part: number) => 360 * part - (360 / (4 * Math.PI)) * 0.55 * Math.sin(4 * Math.PI * part);
 let drags = 0;
 const showsBack = (yaw: number) => Math.cos((yaw * Math.PI) / 180) < 0;
-function placeOf(mockup: MockupSpec, arts: Arts, side: keyof Arts) {
+function placeOf(mockup: MockupSpec, arts: Arts, side: keyof Arts, isOversize: boolean) {
   const art = arts[side];
   const { x, y, chest } = sideOf(mockup, side === 'back');
-  return art && onPattern({ x, y, width: art.width, height: art.height }, chest);
+  return art && onPattern({ x, y, width: art.width, height: art.height }, chest, isOversize);
 }
 
 /** The design on a shirt that can be turned, in its real size. */
 export function ShirtTurner(p: ShirtTurnerProps) {
-  const { design, arts, isBack, onSide, canvas, hasWindow, filming, onError } = p;
+  const { design, arts, isBack, onSide, canvas, hasWindow, isOversize, filming, onError } = p;
   const { mockup, changeMockup } = design;
   const { color } = mockup;
   const [look, setLook] = useState<{ yaw: number; pitch: number }>({ yaw: isBack ? 205 : 25, pitch: 4 });
@@ -60,8 +61,11 @@ export function ShirtTurner(p: ShirtTurnerProps) {
   const onFilm = useRef(p.onFilm);
   onFilm.current = p.onFilm;
   const places = useMemo(
-    () => ({ front: placeOf(mockup, arts, 'front'), back: placeOf(mockup, arts, 'back') }),
-    [mockup, arts],
+    () => ({
+      front: placeOf(mockup, arts, 'front', isOversize),
+      back: placeOf(mockup, arts, 'back', isOversize),
+    }),
+    [mockup, arts, isOversize],
   );
   useEffect(() => {
     setLook((look) => (showsBack(look.yaw) === isBack ? look : { yaw: isBack ? 180 : 0, pitch: 0 }));
@@ -97,11 +101,12 @@ export function ShirtTurner(p: ShirtTurnerProps) {
   useEffect(() => scene?.setPictures(arts), [scene, arts]);
   useEffect(() => {
     if (!scene || filming || !size.w || !size.h) return;
+    scene.setFit(isOversize);
     scene.setColor(color);
     scene.setPlaces(places);
     scene.setBackdrop(hasWindow ? 'window' : 'none');
     scene.render(size.w, size.h, look.yaw, look.pitch);
-  }, [scene, filming, hasWindow, color, places, size, look]);
+  }, [scene, filming, hasWindow, isOversize, color, places, size, look]);
   useEffect(() => {
     if (!scene || !filming) return;
     // A video has nothing transparent.

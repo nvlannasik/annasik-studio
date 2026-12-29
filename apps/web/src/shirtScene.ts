@@ -1,9 +1,12 @@
 import {
+  type BufferGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
+  type Matrix4,
   type Mesh,
   MeshPhysicalMaterial,
   NeutralToneMapping,
@@ -16,12 +19,14 @@ import {
   SRGBColorSpace,
   type Texture,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FIT, LONGER, loosen, looseness, NECK, WIDER } from './oversize';
 import type { Arts } from './shirt';
 import modelUrl from './shirt/t-shirt.glb?url';
 
@@ -47,8 +52,12 @@ export interface PrintPlace {
   height: number;
 }
 /** From the middle of the print to its corner on the pattern, where a wider shirt makes the same print smaller. */
-export function onPattern({ x, y, width, height }: PrintPlace, chest: number): PrintPlace {
-  const k = CHEST / chest;
+export function onPattern(
+  { x, y, width, height }: PrintPlace,
+  chest: number,
+  isOversize: boolean,
+): PrintPlace {
+  const k = (isOversize ? CHEST * WIDER : CHEST) / chest;
   return { x: (x - width / 2) * k, y: y * k, width: width * k, height: height * k };
 }
 
@@ -148,16 +157,23 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
         '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.75, ink.a);',
       );
   };
-  model.scene.traverse((it) => {
-    const mesh = it as Mesh;
-    if (mesh.isMesh) Object.assign(mesh, { material: cloth, castShadow: true, receiveShadow: true });
-  });
+  const shirt = model.scene.getObjectByProperty('isMesh', true) as Mesh;
+  Object.assign(shirt, { material: cloth, castShadow: true, receiveShadow: true });
+  shirt.updateWorldMatrix(true, false);
+  /** Before the shirt is turned. */
+  const toWorld = shirt.matrixWorld.clone();
+  const slim = shirt.geometry;
+  let wide: BufferGeometry | undefined;
 
   let wall: Texture | undefined;
 
   const camera = new PerspectiveCamera(VIEW_DEGREES, 1, 0.1, 20);
   const raycaster = new Raycaster();
   return {
+    setFit(isOversize: boolean) {
+      if (isOversize) wide ??= loosened(slim, toWorld);
+      shirt.geometry = isOversize ? wide! : slim;
+    },
     setColor: (color: string) => cloth.color.set(new Color(color)),
     setPictures(arts: Arts) {
       for (const side of SIDES) {
@@ -217,12 +233,48 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     },
     dispose() {
       for (const side of SIDES) prints[side].map.value?.dispose();
-      body.traverse((it) => (it as Mesh).geometry?.dispose());
-      for (const it of [cloth, knit, wall, scene.environment, pmrem, sun, renderer]) it?.dispose();
+      for (const it of [slim, wide, cloth, knit, wall, scene.environment, pmrem, sun, renderer])
+        it?.dispose();
     },
   };
 }
 export type ShirtScene = Awaited<ReturnType<typeof createShirtScene>>;
+
+/** The model with more cloth: its pattern grows by as much as its shape, so a print keeps its size. */
+function loosened(slim: BufferGeometry, toWorld: Matrix4): BufferGeometry {
+  const made = slim.clone();
+  const { position, normal, uv } = slim.attributes as Record<string, Float32BufferAttribute>;
+  const back = toWorld.clone().invert();
+  const [places, normals, pattern]: [number[], number[], number[]] = [[], [], []];
+  const v = new Vector3();
+  for (let i = 0; i < position!.count; i++) {
+    v.fromBufferAttribute(position!, i).applyMatrix4(toWorld).multiplyScalar(1000);
+    const { x, y, z } = v;
+    const k = looseness([x, y]);
+    const wider = 1 + (WIDER - 1) * k;
+    const longer = 1 + (LONGER - 1) * k;
+    const [toX, toY] = loosen([x, y]);
+    v.set(toX, toY + FIT.up, z * wider);
+    v.multiplyScalar(FIT.scale / 1000).applyMatrix4(back);
+    places.push(v.x, v.y, v.z);
+    v.fromBufferAttribute(normal!, i);
+    v.set(v.x / wider, v.y / longer, v.z / wider).normalize();
+    normals.push(v.x, v.y, v.z);
+
+    const across = uv!.getX(i) * PATTERN.size;
+    const middle = (Math.floor(across / PATTERN.lane) + 0.5) * PATTERN.lane;
+    pattern.push(
+      (middle + (across - middle) * wider) / PATTERN.size,
+      uv!.getY(i) + ((NECK.y - y) * (longer - 1)) / PATTERN.size,
+    );
+  }
+  made.setAttribute('position', new Float32BufferAttribute(places, 3));
+  made.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  made.setAttribute('uv', new Float32BufferAttribute(pattern, 2));
+  made.computeBoundingBox();
+  made.computeBoundingSphere();
+  return made;
+}
 
 function knitting(): Texture {
   const canvas = new OffscreenCanvas(KNIT.px, KNIT.px);

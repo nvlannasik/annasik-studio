@@ -2,6 +2,7 @@ import { type Cloth, clothOf, dye, lightIn, type Pixels, type Point, printOn, vi
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from './i18n';
 import { type ColorLayers, drawDesign, useSame } from './layers';
+import { FIT, loosen, tighten, WIDER } from './oversize';
 import { fromBase64 } from './project';
 import backdropUrl from './shirt/backdrop.webp';
 import backdropBackUrl from './shirt/backdrop-back.webp';
@@ -37,6 +38,10 @@ const BUILT_IN = {
   front: { urls: [shirtUrl, backdropUrl], lines: { left: 0.1388, right: 0.8461, collar: 0.153 } },
   back: { urls: [shirtBackUrl, backdropBackUrl], lines: { left: 0.1479, right: 0.8551, collar: 0.0836 } },
 };
+/** Of the model in those pictures, in mm: how wide it is lying flat, and how high the front of the collar is. */
+const MODEL = { chest: 492, collar: 243 };
+/** Pixels between the places that are calculated. What is in between follows. */
+const GRID = 8;
 /** A guess, until the lines are put in place. */
 const FIRST_GUESS = { left: 0.25, right: 0.75, collar: 0.2 };
 const DELAY_MS = 200;
@@ -60,18 +65,95 @@ function clothFrom(bitmap: ImageBitmap) {
   return clothOf(g.getImageData(0, 0, bitmap.width, bitmap.height));
 }
 
-const builtIn: { front?: Promise<Shirt>; back?: Promise<Shirt> } = {};
-async function loadBuiltIn(side: keyof Arts): Promise<Shirt> {
+/** Where the model is in a picture of this size. The back is seen from as far away, and in the same place. */
+function modelIn(width: number, height: number) {
+  const { left, right, collar } = BUILT_IN.front.lines;
+  /** Pixels per mm. */
+  const scale = ((right - left) * width) / MODEL.chest;
+  /** Of what is at 0. */
+  const zero = collar * height + MODEL.collar * scale;
+  return { scale, zero, middle: width / 2 };
+}
+
+/** The picture of the slim shirt, or of what is behind it, as it is with an oversize one. */
+function loosenPicture(bitmap: ImageBitmap): Promise<ImageBitmap> {
+  const { width, height } = bitmap;
+  const { scale, zero, middle } = modelIn(width, height);
+  const columns = Math.ceil(width / GRID) + 1;
+  const rows = Math.ceil(height / GRID) + 1;
+  const from = new Float32Array(columns * rows * 2);
+  for (let i = 0; i < columns * rows; i++) {
+    const x = ((i % columns) * GRID - middle) / scale / FIT.scale;
+    const y = (zero - Math.floor(i / columns) * GRID) / scale / FIT.scale - FIT.up;
+    const [sx, sy] = tighten([x, y]);
+    from.set([sx * scale + middle, zero - sy * scale], i * 2);
+  }
+
+  /** Beyond its edge, the last bit of the picture goes on the other way around, so there are no stripes. */
+  const inside = (n: number, size: number) =>
+    Math.min(size - 1.001, n < 0 ? n * -0.3 : n > size ? size - (n - size) * 0.3 : n);
+  const { g } = canvasOf(width, height);
+  g.drawImage(bitmap, 0, 0);
+  const source = g.getImageData(0, 0, width, height).data;
+  const made = new ImageData(width, height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const [column, row] = [Math.floor(x / GRID), Math.floor(y / GRID)];
+      const [u, v] = [x / GRID - column, y / GRID - row];
+      const above = (row * columns + column) * 2;
+      const below = above + columns * 2;
+      const between = (axis: number) =>
+        (from[above + axis]! * (1 - u) + from[above + 2 + axis]! * u) * (1 - v) +
+        (from[below + axis]! * (1 - u) + from[below + 2 + axis]! * u) * v;
+      const sx = inside(between(0), width);
+      const sy = inside(between(1), height);
+      const [px, py] = [Math.floor(sx), Math.floor(sy)];
+      const [r, d] = [sx - px, sy - py];
+      let [red, green, blue, cover] = [0, 0, 0, 0];
+      for (let i = 0; i < 4; i++) {
+        const p = ((py + (i >> 1)) * width + px + (i & 1)) * 4;
+        // What is transparent has no color that counts.
+        const share = (i & 1 ? r : 1 - r) * (i >> 1 ? d : 1 - d) * source[p + 3]!;
+        red += source[p]! * share;
+        green += source[p + 1]! * share;
+        blue += source[p + 2]! * share;
+        cover += share;
+      }
+      const to = (y * width + x) * 4;
+      made.data[to] = red / (cover || 1);
+      made.data[to + 1] = green / (cover || 1);
+      made.data[to + 2] = blue / (cover || 1);
+      made.data[to + 3] = cover;
+    }
+  return createImageBitmap(made);
+}
+
+const builtIn: Record<string, Promise<Shirt>> = {};
+async function loadBuiltIn(side: keyof Arts, isOversize: boolean): Promise<Shirt> {
   const { urls, lines } = BUILT_IN[side];
-  const [shirt, backdrop] = await Promise.all(urls.map(bitmapFrom));
-  return { ...lines, cloth: clothFrom(shirt!), backdrop: backdrop! };
+  const slim = await Promise.all(urls.map(bitmapFrom));
+  if (!isOversize) return { ...lines, cloth: clothFrom(slim[0]!), backdrop: slim[1]! };
+  const [shirt, backdrop] = await Promise.all(slim.map(loosenPicture));
+  const { width, height } = shirt!;
+  const { scale, zero } = modelIn(width, height);
+  const middle = ((lines.left + lines.right) / 2 - 0.5) * FIT.scale + 0.5;
+  const half = ((lines.right - lines.left) / 2) * WIDER * FIT.scale;
+  const [, collar] = loosen([0, (zero - lines.collar * height) / scale]);
+  return {
+    left: middle - half,
+    right: middle + half,
+    collar: (zero - (collar + FIT.up) * FIT.scale * scale) / height,
+    cloth: clothFrom(shirt!),
+    backdrop: backdrop!,
+  };
 }
 const cloths = new WeakMap<Uint8Array, Promise<Cloth>>();
-function loadShirt(photo: ShirtPhoto | undefined, isBack: boolean): Promise<Shirt> {
+function loadShirt(photo: ShirtPhoto | undefined, isBack: boolean, isOversize: boolean): Promise<Shirt> {
   if (!photo) {
     const side = isBack ? 'back' : 'front';
-    builtIn[side] ??= loadBuiltIn(side);
-    return builtIn[side];
+    const key = `${side} ${isOversize}`;
+    builtIn[key] ??= loadBuiltIn(side, isOversize);
+    return builtIn[key];
   }
   const { data, ...place } = photo;
   const known =
@@ -212,6 +294,7 @@ export function placeOnShirt(
 export function useShirt(
   photo: ShirtPhoto | undefined,
   isBack: boolean,
+  isOversize: boolean,
   onError: (e: unknown) => void,
 ): Shirt | null {
   const report = useRef(onError);
@@ -219,7 +302,7 @@ export function useShirt(
   const [shirt, setShirt] = useState<Shirt | null>(null);
   useEffect(() => {
     let isGone = false;
-    loadShirt(photo, isBack).then(
+    loadShirt(photo, isBack, isOversize).then(
       (loaded) => {
         if (!isGone) setShirt(loaded);
       },
@@ -230,7 +313,7 @@ export function useShirt(
     return () => {
       isGone = true;
     };
-  }, [photo, isBack]);
+  }, [photo, isBack, isOversize]);
   return shirt;
 }
 

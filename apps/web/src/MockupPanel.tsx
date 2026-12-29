@@ -20,6 +20,8 @@ interface MockupPanelProps {
   unit: LengthUnit;
   is3d: boolean;
   on3d: (is3d: boolean) => void;
+  isOversize: boolean;
+  onOversize: (isOversize: boolean) => void;
   hasWindow: boolean;
   onWindow: (hasWindow: boolean) => void;
   isMeasuring: boolean;
@@ -42,6 +44,8 @@ export function MockupPanel({
   unit,
   is3d,
   on3d,
+  isOversize,
+  onOversize,
   hasWindow,
   onWindow,
   isMeasuring,
@@ -90,6 +94,20 @@ export function MockupPanel({
         </fieldset>
         {!photo && (
           <>
+            <fieldset className="segments two">
+              <legend className="hidden">{t('Potongan kaos')}</legend>
+              {([false, true] as const).map((wide) => (
+                <label key={String(wide)}>
+                  <input
+                    type="radio"
+                    name="shirt-fit"
+                    checked={isOversize === wide}
+                    onChange={() => onOversize(wide)}
+                  />
+                  <span>{wide ? t('Oversize') : t('Slim fit')}</span>
+                </label>
+              ))}
+            </fieldset>
             <CheckField checked={is3d} onChange={on3d}>
               {t('Putar 3D')}
             </CheckField>

@@ -817,4 +817,7 @@ export const en = {
   'Buat untuk {n} orang': 'Make for {n} people',
   'Dibuat untuk {n} orang. Klik Urungkan kalau ada yang mau diubah.':
     'Made for {n} people. Click Undo if something has to change.',
+  'Potongan kaos': 'Cut of the shirt',
+  Oversize: 'Oversize',
+  'Slim fit': 'Slim fit',
 } as const;

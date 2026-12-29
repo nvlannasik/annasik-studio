@@ -102,6 +102,11 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - "Lanjut di sisa bahan" hanya memindahkan awal potong di app (`advanceOrigin`) dan memendekkan panjang lembaran. Tidak ada yang dikirim ke mesin.
 - Setelan pisau dan catatan angka panel diingat per jenis bahan (`changeKind`). App tidak menyarankan angka, karena harus berasal dari tes potong.
 
+## Biaya dan daftar nama
+- `cost.ts` menghitung modal dan harga jual dari panjang bahan yang terpakai (`feedLength`, atau panjang susunan tiap warna). Bahan dihitung selebar gulungan. Harga disimpan di setelan, harga bahan per jenis bahan, dan jumlah barang jadi dalam satu desain (`pieces`) disimpan di proyek.
+- Daftar nama (`names.ts`, `makeForAll` di `useDesign.ts`) mengganti objek yang dipilih dengan satu salinan per orang. Tinggi huruf, garis dasar, dan tengah teksnya tetap (`reworded`). Hasilnya objek biasa, jadi bisa diubah satu per satu. Semuanya satu langkah Urungkan.
+- Belum ada batas lebar nama. Nama yang terlalu panjang tidak dikecilkan sendiri.
+
 ## Lapisan warna untuk polyflex
 - Desain digambar ke kanvas dalam posisi tegak dan tidak dicerminkan (`layers.ts`, 20 piksel per mm, paling besar 2400 piksel), jadi teks, bentuk, SVG, dan gambar memakai satu cara. Gambar dipotong mengikuti bentuk yang terbaca, tanpa garis tepinya.
 - `separate` di `core` mencari warna dari piksel yang rata, lalu tepi yang halus ikut warna tetangga yang paling mirip. Warna kecil yang mirip warna besar dianggap sisa kompresi JPG, kecuali pemakai menentukan sendiri jumlah warnanya.
@@ -125,6 +130,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Objek ada di depan atau di belakang kaos (`DesignObject.onBack`). Letak di belakang disimpan sendiri di `mockup.back`, sedangkan warna dan lebar kaos berlaku untuk kedua sisi. Ini hanya untuk tampilan: semua objek tetap satu desain untuk mesin, jadi warna yang sama di depan dan belakang dipotong dalam satu lapisan.
 - Gambar kaos bawaan (`apps/web/src/shirt/`) adalah tampak depan dan belakang model 3D di bawah, jadi potongannya sama (slim fit). Serat kainnya dari foto CC0 di Wikimedia Commons. Kaosnya abu-abu dengan latar transparan, dan latarnya disimpan terpisah, supaya pinggirnya bersih untuk warna apa pun.
 - Sisi kaos di `BUILT_IN` adalah lebar kaos saat dibentangkan, bukan pinggir yang terlihat, karena kaos yang dipakai melengkung ke belakang. Dengan begitu ukuran cetaknya sama dengan di 3D.
+- Potongan oversize (`oversize.ts`) dibuat dari model slim fit yang sama: badan 1,25 kali lebih lebar, 1,1 kali lebih panjang, lengannya lebih panjang, dan kerahnya tetap. Fungsinya hanya bergantung pada letak tampak depan, jadi dipakai untuk titik model 3D dan untuk gambar 2D. Pola jahitnya ikut dilebarkan, sehingga ukuran cetaknya tetap benar. Angkanya perkiraan dari ukuran kaos oversize pada umumnya, bukan diukur dari kaos tertentu. Pilihannya disimpan di setelan, bukan di proyek.
 - Foto milik pemakai tidak dipisahkan dari latarnya, jadi warnanya tetap dan desain bisa keluar dari pinggir kaos. Fotonya dikecilkan dan disimpan ulang sebagai JPG, sehingga data lokasi di dalamnya ikut hilang.
 - Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.
 - Desainnya digambar oleh `drawDesign`, fungsi yang sama dengan yang dipakai lapisan warna. Kalau desain dipecah per warna, yang tampil adalah hasil pemisahannya.

@@ -136,6 +136,38 @@ test('the shirt takes another color and width, and remembers them', async ({ pag
   await expect(page.getByRole('radio', { name: 'putih' })).toBeChecked();
 });
 
+test('an oversize shirt has another shape, and the design keeps its real size', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  await page.getByRole('radio', { name: 'Oversize' }).check();
+  // Still 56 cm, but a wider part of the picture: 1.25 times the cloth, shown at 84%.
+  const size = async () => {
+    const { width, red, green } = await look(page);
+    const perMm = (0.7073 * 1.25 * 0.84 * width) / 560;
+    return [(green.right - red.left) / perMm, (red.bottom - red.top) / perMm] as const;
+  };
+  await expect.poll(async () => Math.abs((await size())[0] - 100)).toBeLessThan(2);
+  expect(Math.abs((await size())[1] - 80)).toBeLessThan(2);
+
+  // The same on the one that turns.
+  await page.getByLabel('Putar 3D').check();
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  await page.getByLabel('Cahaya jendela').uncheck();
+  await button(page, 'Dari depan').click();
+  const wide = await look3d(page);
+  expect(wide.red / wide.green).toBeCloseTo(1, 0);
+  await page.getByRole('radio', { name: 'Slim fit' }).check();
+  await expect.poll(async () => wide.red / (await look3d(page)).red).toBeCloseTo((1.25 * 0.84) ** 2, 1);
+
+  // It is remembered, also for the next design.
+  await page.getByRole('radio', { name: 'Oversize' }).check();
+  await page.waitForTimeout(600);
+  await page.reload();
+  await show(page, 'Kaos');
+  await expect(page.getByRole('radio', { name: 'Oversize' })).toBeChecked();
+});
+
 test('a color that is not cut is the shirt itself', async ({ page }) => {
   await openFlag(page);
   await page.getByRole('tab', { name: 'Bahan' }).click();

@@ -159,7 +159,7 @@ Choose **Shirt** at the top. It shows the design on a shirt in its real size, fo
 ![The design on a black shirt, with the color and width of the shirt on the right](images/shirt.png)
 
 1. Lay your shirt flat, measure it from side to side just below the sleeves, and enter that at **Shirt width**. Sizes S, M, and L differ between brands, so the app cannot know it.
-2. Choose the color of the shirt.
+2. Choose **Slim fit** or **Oversize**, and the color of the shirt. An oversize shirt is wider, with dropped shoulders and longer sleeves. It changes only the picture: the size of the print follows from **Shirt width**.
 3. Drag the design to its place, or press the arrow keys to move it by 1 mm. With Shift, 1 cm.
 4. Click **Save picture of the shirt** for a JPG.
 
@@ -171,7 +171,7 @@ Both sides are cut together, because they are one design for the machine.
 
 **Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. Each side can have its own photo. The photo keeps its own color, and is saved only in your browser and in the project file.
 
-**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut. Photos of your own shirt cannot be turned.
+**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut, slim or oversize. Photos of your own shirt cannot be turned.
 
 With **Light from a window**, the shirt is in front of a wall with sunlight on it. **Save turning video** makes an MP4 of one full turn: 8 seconds, 1080 × 1350 pixels, about 6 MB and without sound. The end fits the beginning, so it can be played in a loop. It takes a few seconds, or minutes on a computer without a graphics card.
 

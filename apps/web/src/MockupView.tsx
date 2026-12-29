@@ -6,6 +6,7 @@ import type { ShirtPhoto, ShirtSide } from './useDesign';
 interface MockupViewProps {
   side: ShirtSide;
   isBack: boolean;
+  isOversize: boolean;
   onChange: (to: Partial<ShirtSide>, key?: string) => void;
   art: Art | null;
   /** Shows where the shirt is in the photo. */
@@ -22,10 +23,19 @@ const LEAST = 0.05;
 let drags = 0;
 
 /** The design on a shirt, in its real size. */
-export function MockupView({ side, isBack, onChange, art, isMeasuring, canvas, onError }: MockupViewProps) {
+export function MockupView({
+  side,
+  isBack,
+  isOversize,
+  onChange,
+  art,
+  isMeasuring,
+  canvas,
+  onError,
+}: MockupViewProps) {
   const { photo, chest, x, y } = side;
   const color = photo ? null : side.color;
-  const loaded = useShirt(photo, isBack, onError);
+  const loaded = useShirt(photo, isBack, isOversize, onError);
   // The photo that is on the screen while the next one is loading has other lines.
   const shirt = useMemo(
     () => (loaded && photo && !loaded.backdrop ? { ...loaded, ...linesOf(photo) } : loaded),

@@ -378,9 +378,7 @@ test('a name and a number are filled together, and keep their place to each othe
   await button(page, 'Buat untuk 3 orang').click();
   await expect(button(page, 'Grup 2 objek')).toHaveCount(2);
   const place = async (words: string) => {
-    await objects(page)
-      .getByRole('button', { name: words, exact: true })
-      .click();
+    await objects(page).getByRole('button', { name: words, exact: true }).click();
     const [across, along, width] = await Promise.all(
       ['Dari tepi kanan', 'Dari tepi depan', 'Lebar'].map(async (name) =>
         Number(await page.getByLabel(name, { exact: true }).inputValue()),
