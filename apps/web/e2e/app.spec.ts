@@ -66,6 +66,44 @@ test('8 copies with speed and force match the golden file on the machine', async
   expect(await received(page)).toBe(golden('contoh-8x-vs100-fs60.plt'));
 });
 
+test('every line can be cut twice, also in the test, and that is kept for the kind of material', async ({
+  page,
+}) => {
+  await openSample(page);
+  const once = await plt(page);
+  await tab(page, 'Mesin');
+  await page.getByLabel('Potong 2 kali').check();
+  await expect.poll(async () => cuts(await plt(page))).toBe(2 * cuts(once));
+  await connect(page);
+  await button(page, 'Tes huruf F').click();
+  await expect(page.getByRole('status')).toContainText('Semua data terkirim', { timeout: 20_000 });
+  expect(cuts(await received(page))).toBe(2);
+
+  await tab(page, 'Bahan');
+  await page.getByLabel('Jenis bahan').selectOption('Polyflex');
+  await tab(page, 'Mesin');
+  await expect(page.getByLabel('Potong 2 kali')).not.toBeChecked();
+  expect(await plt(page)).toBe(once);
+});
+
+test('the speed test speaks DMPL, and sends nothing in HPGL', async ({ page }) => {
+  await tab(page, 'Mesin');
+  await page.getByText('Tes kecepatan lewat DMPL').first().click();
+  await connect(page);
+  await expect(button(page, 'Garis pelan (V5)')).toBeDisabled();
+  await button(page, 'Putuskan').click();
+  await page.getByText('Pengaturan mesin', { exact: true }).click();
+  await page.getByLabel('Bahasa perintah').selectOption('DMPL (cadangan)');
+  await connect(page);
+  await button(page, 'Garis pelan (V5)').click();
+  await expect(page.getByRole('status')).toContainText('Garis tes terkirim');
+  // At once, because waiting for data would change the time.
+  const slow = await received(page);
+  expect(slow).toBe(';:H A L0 EC1 U V5;U0,0 U200,200 D200,6200 D400,6200 D400,200 U U0,0 ');
+  await button(page, 'Garis cepat (V20)').click();
+  await expect.poll(async () => (await received(page)).slice(slow.length)).toMatch(/^V20;U0,0 U200,200 /);
+});
+
 test('an order is priced by its material, the blank items and the work', async ({ page }) => {
   await openSample(page);
   await page.getByRole('radio', { name: '180°' }).check();

@@ -25,6 +25,8 @@ export interface EncodeOptions {
   origin: Point;
   control?: Control | undefined;
   penUp?: boolean | undefined;
+  /** Only for DMPL, and only to find out what a machine does with it. The unit is not known. */
+  velocity?: number | undefined;
 }
 export interface Command {
   text: string;
@@ -52,6 +54,7 @@ export const MAX_FEED_MM = 5000;
 // Free text from the settings reaches the machine, so only commands that cannot move the head are allowed.
 const SAFE_INIT = /^(?:(?:IN|DF|PA|SP\d*|VS\d+|FS\d+);)*$/;
 const DMPL_INIT = ';:H A L0 EC1 U ';
+const MAX_VELOCITY = 40;
 
 function initCommands(m: Machine): Command[] {
   if (m.language === 'dmpl') return [{ text: DMPL_INIT, mm: 0, init: true }];
@@ -106,6 +109,12 @@ export function encode(toolpaths: Point[][], o: EncodeOptions): Command[] {
       { text: `VS${Math.max(1, Math.round(speed))};`, mm: 0 },
       { text: `FS${Math.round(clamp(o.control.force, 10, 500))};`, mm: 0 },
     );
+  }
+
+  if (dmpl && o.velocity !== undefined) {
+    if (!Number.isInteger(o.velocity) || o.velocity < 1 || o.velocity > MAX_VELOCITY)
+      throw new EncodeError('invalid-number');
+    commands.push({ text: `V${o.velocity};`, mm: 0 });
   }
 
   const start = toUnits(o.origin[0], o.origin[1], m);

@@ -12,6 +12,7 @@ import {
   type LayoutItem,
   type Path,
   type Point,
+  speedLine,
   testBox,
   testShape,
   toolpath,
@@ -360,5 +361,43 @@ describe('calibration', () => {
     const measured = (150 * 40) / 39.45;
     expect(calibrate(40, 150, measured)).toBeCloseTo(39.45, 3);
     expect(calibrate(40, 150, 150)).toBe(40);
+  });
+});
+
+describe('cutting every line twice', () => {
+  const once = build(samplePaths, defaults);
+  const twice = build(samplePaths, { ...defaults, passes: 2 });
+  /** From where the blade goes down to where it is lifted. */
+  const shapes = (commands: Command[]) => text(commands).split('PU;').slice(0, -1);
+
+  test('each shape is cut again at once, exactly over the first cut', () => {
+    const [plain, double] = [shapes(once.commands), shapes(twice.commands)];
+    expect(double).toHaveLength(2 * plain.length);
+    const withoutStart = (shape: string) => shape.replace(/^IN;PU0,0;/, '');
+    plain.forEach((shape, i) => {
+      expect(withoutStart(double[2 * i]!)).toBe(withoutStart(shape));
+      expect(double[2 * i + 1]).toBe(withoutStart(shape));
+    });
+  });
+  test('the time counts both, and the design stays the same', () => {
+    expect(twice.cutLength).toBeCloseTo(2 * once.cutLength, 6);
+    expect(twice.paths).toEqual(once.paths);
+    expect(twice.shapeCount).toBe(once.shapeCount);
+    expect(twice.feedLength).toBe(once.feedLength);
+  });
+});
+
+describe('the speed command of DMPL', () => {
+  const dmpl = { ...defaults.machine, language: 'dmpl' as const };
+  const line = [speedLine()];
+
+  test('comes before the first move, and only in DMPL', () => {
+    expect(text(encode(line, { machine: dmpl, origin: [0, 0], velocity: 5 }))).toBe(
+      ';:H A L0 EC1 U V5;U0,0 U200,200 D200,6200 D400,6200 D400,200 U U0,0 ',
+    );
+    expect(text(encode(line, { machine: defaults.machine, origin: [0, 0], velocity: 5 }))).not.toContain('V');
+  });
+  test.each([0, -1, 1.5, 100, Number.NaN])('%s is refused', (velocity) => {
+    expect(() => encode(line, { machine: dmpl, origin: [0, 0], velocity })).toThrow(EncodeError);
   });
 });

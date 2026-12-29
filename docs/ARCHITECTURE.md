@@ -102,6 +102,10 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - "Lanjut di sisa bahan" hanya memindahkan awal potong di app (`advanceOrigin`) dan memendekkan panjang lembaran. Tidak ada yang dikirim ke mesin.
 - Setelan pisau dan catatan angka panel diingat per jenis bahan (`changeKind`). App tidak menyarankan angka, karena harus berasal dari tes potong.
 
+## Potong 2 kali dan tes DMPL
+- `passes` di `JobOptions` mengulang jalur pisau tiap bentuk langsung setelah potongan pertamanya (`bladePaths`), sebelum bahan sempat bergeser. Bawaannya 1, jadi golden file tidak berubah. Diingat per jenis bahan dan mati lagi untuk jenis yang belum pernah dipakai. Gambar pulpen tidak terpengaruh.
+- `velocity` di `EncodeOptions` hanya untuk tes `V` dalam DMPL (`SpeedTest.tsx`): bilangan bulat 1 sampai 40, satuannya belum diketahui. Tidak dipakai saat memotong desain. Datanya dikirim sekaligus, karena pengiriman bertahap akan mengubah waktu yang diukur.
+
 ## Biaya dan daftar nama
 - `cost.ts` menghitung modal dan harga jual dari panjang bahan yang terpakai (`feedLength`, atau panjang susunan tiap warna). Bahan dihitung selebar gulungan. Harga disimpan di setelan, harga bahan per jenis bahan, dan jumlah barang jadi dalam satu desain (`pieces`) disimpan di proyek.
 - Daftar nama (`names.ts`, `makeForAll` di `useDesign.ts`) mengganti objek yang dipilih dengan satu salinan per orang. Tinggi huruf, garis dasar, dan tengah teksnya tetap (`reworded`). Hasilnya objek biasa, jadi bisa diubah satu per satu. Semuanya satu langkah Urungkan.

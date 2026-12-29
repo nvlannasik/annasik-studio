@@ -820,4 +820,28 @@ export const en = {
   'Potongan kaos': 'Cut of the shirt',
   Oversize: 'Oversize',
   'Slim fit': 'Slim fit',
+  'Potong 2 kali': 'Cut twice',
+  'Potong 2 kali melewati setiap garis dua kali, untuk bahan yang tidak tembus sekali potong. Waktunya juga dua kali. Coba dulu dengan Tes huruf F, supaya alasnya tidak ikut terpotong.':
+    'Cut twice goes over every line two times, for material that one cut does not go through. It also takes twice as long. Try it with Test letter F first, so the backing is not cut too.',
+  'Tes kecepatan lewat DMPL': 'Speed test in DMPL',
+  'Untuk tahu apakah mesinmu menerima kecepatan dari app. Pakai pulpen.':
+    'To find out whether your machine takes its speed from the app. Use a pen.',
+  'Mesin ini mengabaikan kecepatan dalam HPGL. DMPL adalah bahasa lain yang mungkin dikenalnya. Belum pernah dites di mesin ini.':
+    'The Jinka Pro 721 ignores the speed in HPGL. DMPL is another language that it may know. This was not tested on the machine yet.',
+  'Tiap tombol menggambar garis 15 cm bolak-balik. Kalau waktunya jauh berbeda, kecepatan bisa diatur dari app. Kalau sama, hanya bisa dari panel.':
+    'Each button draws a line of 15 cm and back. If the times are far apart, the app can set the speed. If they are the same, only the panel can.',
+  'Pasang pulpen, dan kertas selebar minimal 16 cm.': 'Load a pen, and paper at least 16 cm wide.',
+  'Putuskan mesin dan tekan Reset. Pilih DMPL sebagai Bahasa perintah di Pengaturan mesin, lalu hubungkan lagi.':
+    'Disconnect the machine and press Reset. Choose DMPL as the Command language in Machine settings, then connect again.',
+  'Klik satu tombol, lalu ukur waktunya dari pulpen turun sampai naik. Setelah mesin berhenti, ulangi dengan tombol lainnya.':
+    'Click one button, and time it from pen down to pen up. When the machine has stopped, do the same with the other button.',
+  'Setelah selesai, putuskan mesin, tekan Reset, dan pilih HPGL lagi.':
+    'When you are done, disconnect the machine, press Reset, and choose HPGL again.',
+  'Garis pelan (V5)': 'Slow line (V5)',
+  'Garis cepat (V20)': 'Fast line (V20)',
+  'Garis ini tidak bisa dibatalkan dari app. Kalau gerakannya aneh, tekan Offline/Pause atau matikan mesin.':
+    'These lines cannot be cancelled from the app. If the machine moves strangely, press Offline/Pause or switch it off.',
+  'Sedang menggambar garis tes': 'Drawing the test line',
+  'Garis tes terkirim. Ukur waktunya dari pulpen turun sampai naik.':
+    'The test line was sent. Time it from pen down to pen up.',
 } as const;

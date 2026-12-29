@@ -3,11 +3,13 @@ import { type Command, EncodeError, type EncodeOptions, encode } from './hpgl';
 import { copyPlaces, type LayoutItem, type LayoutOptions, layout } from './layout';
 import { toolpath } from './toolpath';
 
-export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp'> {
+export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp' | 'velocity'> {
   /** Drag knife offset in mm; 0 for a pen. */
   offset: number;
   /** How far closed shapes are cut past their start, in mm. */
   overcut: number;
+  /** How often each line is cut, for material that one cut does not go through. Once by default. */
+  passes?: number;
   /** Adds a rectangle around everything, so the waste can be peeled off in one piece. */
   weedBox?: boolean;
   /**
@@ -47,14 +49,23 @@ export function checkOnSheet({ x, y, w, h }: Box, { sheet }: JobOptions) {
   if (y + h > sheet.length) throw new EncodeError('beyond-length', y + h);
 }
 
+/** The way of the blade. A shape is cut again at once, before the material can move. */
+export function bladePaths(
+  paths: Path[],
+  { offset, overcut, passes = 1 }: Pick<JobOptions, 'offset' | 'overcut' | 'passes'>,
+): Point[][] {
+  return paths.flatMap((path) => {
+    const way = toolpath(path, offset, overcut);
+    return way.length > 1 ? Array.from({ length: passes }, () => way) : [];
+  });
+}
+
 export function buildJob(design: LayoutItem[], o: JobOptions): Job {
   const width = o.sheet?.width ?? o.machine.areaWidth - o.origin[0];
   const length = o.sheet?.length ?? (o.machine.areaLength ?? Number.POSITIVE_INFINITY) - o.origin[1];
   const paths = layout(design, o, width);
   if (o.weedBox) paths.push(weedBox(paths, o, width, length));
-  const toolpaths = inMachine(paths, o)
-    .map((p) => toolpath(p, o.offset, o.overcut))
-    .filter((t) => t.length > 1);
+  const toolpaths = bladePaths(inMachine(paths, o), o);
 
   let [cutLength, travelLength, feedLength] = [0, 0, 0];
   let last: Point = [0, 0];
@@ -74,7 +85,7 @@ export function buildJob(design: LayoutItem[], o: JobOptions): Job {
     cutLength,
     travelLength,
     feedLength: o.sheet ? box.y + box.h : feedLength,
-    shapeCount: toolpaths.length,
+    shapeCount: toolpaths.length / (o.passes ?? 1),
     places: copyPlaces(design, o, width),
     frame: inMachine([{ closed: true, pts: frameToolpath(paths) }], o)[0]!.pts,
   };
@@ -134,6 +145,16 @@ export function testShape(): Path {
     [0, 30],
   ];
   return { closed: true, pts: f.map(([x, y]) => [x + 5, y + 5]) };
+}
+
+/** 15 cm across the machine and back beside it, to time with a stopwatch. The material does not have to move much. */
+export function speedLine(): Point[] {
+  return [
+    [5, 5],
+    [155, 5],
+    [155, 10],
+    [5, 10],
+  ];
 }
 
 export const TEST_BOX_MM = 150;

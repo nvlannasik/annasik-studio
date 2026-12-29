@@ -53,6 +53,7 @@ interface Preset {
   panelForce: number;
   offset: number;
   overcut: number;
+  twice: boolean;
   controlOn: boolean;
   speed: number;
   force: number;
@@ -82,6 +83,8 @@ export const DEFAULT_SETTINGS = {
   margin: 5,
   offset: 0.25,
   overcut: 1,
+  /** Cuts every line two times, for thick material. */
+  twice: false,
   /** Counted from where cutting starts. */
   materialWidth: RULER_END_MM - RULER_ZERO_MM,
   /** A sheet has an end, a roll does not. */
@@ -137,8 +140,9 @@ function known<T extends object>(defaults: T, saved: Record<string, unknown>): T
 }
 
 const presetOf = (s: Preset): Preset => {
-  const { panelSpeed, panelForce, offset, overcut, controlOn, speed, force, rollPrice, sheetPrice } = s;
-  return { panelSpeed, panelForce, offset, overcut, controlOn, speed, force, rollPrice, sheetPrice };
+  const { panelSpeed, panelForce, offset, overcut, twice, controlOn, speed, force, rollPrice, sheetPrice } =
+    s;
+  return { panelSpeed, panelForce, offset, overcut, twice, controlOn, speed, force, rollPrice, sheetPrice };
 };
 
 /** Remembers what was used for the current kind, and brings back what was used for the other one. */
@@ -146,7 +150,7 @@ export const changeKind = (s: Settings, kind: Kind): Partial<Settings> => ({
   kind,
   presets: { ...s.presets, [s.kind]: presetOf(s) },
   // The force and the price of another material would be a guess, so they are asked again.
-  ...(s.presets[kind] ?? { panelForce: 0, rollPrice: 0, sheetPrice: 0 }),
+  ...(s.presets[kind] ?? { panelForce: 0, twice: false, rollPrice: 0, sheetPrice: 0 }),
 });
 
 export function loadSettings(): Settings {
@@ -220,6 +224,7 @@ export const toJobOptions = (
   margin: s.margin,
   offset: s.offset,
   overcut: s.overcut,
+  passes: s.twice ? 2 : 1,
   weedBox: s.weedBox,
   origin,
   ...(isPrintCut(s)

@@ -50,6 +50,8 @@ interface InspectorProps {
   children?: ReactNode;
   /** Shown below the calibration. */
   laser: ReactNode;
+  /** Shown last. */
+  speedTest: ReactNode;
 }
 
 const QUARTERS = [0, 90, 180, 270];
@@ -73,6 +75,7 @@ export function Inspector({
   onArrange,
   children,
   laser,
+  speedTest,
 }: InspectorProps) {
   const { chosen, selected: p } = design;
   const id = p?.id ?? 0;
@@ -494,6 +497,11 @@ export function Inspector({
                 <p>{t('Untuk pulpen, isi keduanya 0.')}</p>
                 <p>
                   {t(
+                    'Potong 2 kali melewati setiap garis dua kali, untuk bahan yang tidak tembus sekali potong. Waktunya juga dua kali. Coba dulu dengan Tes huruf F, supaya alasnya tidak ikut terpotong.',
+                  )}
+                </p>
+                <p>
+                  {t(
                     'Kecepatan dan tekanan panel hanya catatan, tidak dikirim ke mesin. Kecepatannya juga dipakai untuk memperkirakan waktu. Semua angka di bagian ini diingat untuk tiap jenis bahan.',
                   )}
                 </p>
@@ -542,6 +550,9 @@ export function Inspector({
                 onChange={(overcut) => set({ overcut })}
               />
             </div>
+            <CheckField checked={s.twice} onChange={(twice) => set({ twice })}>
+              {t('Potong 2 kali')}
+            </CheckField>
           </section>
 
           <section>
@@ -697,6 +708,7 @@ export function Inspector({
               </CheckField>
             </details>
           </section>
+          {speedTest}
         </>
       )}
     </>

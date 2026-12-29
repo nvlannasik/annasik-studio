@@ -236,10 +236,13 @@ These are in the **Machine** tab.
 |---|---|---|
 | **Blade offset** | Distance from the tip of the blade to its axis. Adjust it when corners come out round or with a tail | 0.25 mm |
 | **Overcut** | How far the cut goes on past its start, so that shapes close | 1 mm |
+| **Cut twice** | Goes over every line two times, for material that one cut does not go through. Try it with **Test letter F** first, so the backing is not cut too | Off |
 | **Speed on the panel**, **Force on the panel** | Your note of what the panel of the machine says. Not sent. The speed is also used to estimate the time | |
 | **Set speed and force from here**, in **Machine settings** | Send speed and force from the app. The Jinka Pro 721 ignores them, so set them on its panel | |
 
 For a pen, set offset and overcut to 0. Drawing a sheet with **Draw with pen** does this by itself.
+
+**Speed test in DMPL** is an experiment. It draws a line at two speeds in another command language, to find out whether your machine takes its speed from the app that way. The steps are in the panel. Use a pen.
 
 To check the size, click **Test box 15 cm**, measure the box with a ruler, and fill in the result at **Size calibration** in the same tab.
 
