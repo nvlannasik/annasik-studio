@@ -2,8 +2,11 @@ import {
   bounds,
   finishTrace,
   imageField,
+  type JoinedColor,
   type Path,
   type Point,
+  paletteOf,
+  recolor,
   smoothField,
   type TraceMode,
   traceField,
@@ -41,28 +44,69 @@ const loaded = new WeakMap<Uint8Array, Picture>();
 /** Has colors of its own, instead of the ones that were picked for it. */
 export const isPicture = ({ image, svg }: DesignObject) => image !== undefined || svg?.isColored === true;
 
+type Canvas = HTMLCanvasElement | OffscreenCanvas;
+const pixelsOf = (canvas: Canvas) =>
+  (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height);
+
+const palettes = new WeakMap<Canvas, string[]>();
+function paletteIn(canvas: Canvas): string[] {
+  const palette = palettes.get(canvas) ?? paletteOf(pixelsOf(canvas));
+  palettes.set(canvas, palette);
+  return palette;
+}
+/** The colors that a picture has in its file, once it is loaded. */
+export function colorsIn({ image, svg }: DesignObject): string[] {
+  const canvas = svg?.isColored ? loadedArt(svg.art)?.canvas : image && loaded.get(image.data)?.canvas;
+  return canvas ? paletteIn(canvas) : [];
+}
+
+/** The last ones, because the screen draws them many times. Not all: each step of undo can have its own. */
+const recent: { from: Canvas; changes: JoinedColor[]; canvas: Canvas }[] = [];
+const MAX_RECENT = 24;
+function recolored(from: Canvas, changes: JoinedColor[] | undefined): Canvas {
+  if (!changes) return from;
+  const known = recent.findIndex((r) => r.from === from && r.changes === changes);
+  if (known >= 0) recent.unshift(...recent.splice(known, 1));
+  else {
+    const { data, width, height } = recolor(pixelsOf(from), paletteIn(from), changes);
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d')!.putImageData(new ImageData(data, width, height), 0, 0);
+    recent.unshift({ from, changes, canvas });
+    recent.length = Math.min(recent.length, MAX_RECENT);
+  }
+  return recent[0]!.canvas;
+}
+/** Not `convertToBlob`: Chrome does that when it is idle, so on a busy computer the dialog might never open. */
+function urlOf(picture: Canvas): string {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [picture.width, picture.height];
+  canvas.getContext('2d')!.drawImage(picture, 0, 0);
+  return canvas.toDataURL();
+}
+
 /** What to draw below the cut lines, once it is loaded. Its place is in the same units as the lines. */
-export function pictureIn({ image, svg, box }: DesignObject) {
+export function pictureIn({ image, svg, box, recolored: changes }: DesignObject) {
   const art = svg?.isColored ? loadedArt(svg.art) : undefined;
-  if (svg && art) return { canvas: art.canvas, place: svg.art.region, clip: null, toUrl: () => art.url };
+  if (svg && art) {
+    const canvas = recolored(art.canvas, changes);
+    // ponytail: with other colors it is printed from pixels, 2000 for its longest side. Change the colors in the SVG
+    // itself if that is not sharp enough.
+    const toUrl = () => (changes ? urlOf(canvas) : art.url);
+    return { canvas, place: svg.art.region, clip: null, toUrl };
+  }
   const picture = image && loaded.get(image.data);
   if (!picture) return;
   const scale = image.scale / picture.density;
   const { width, height } = picture.canvas;
+  const canvas = recolored(picture.canvas, changes);
   return {
-    canvas: picture.canvas,
+    canvas,
     // The lines count from the middle of the first pixel.
     place: { x: -scale / 2, y: -scale / 2, w: width * scale, h: height * scale },
     // The background of an image would cover other objects.
     clip: box,
-    /** Not `convertToBlob`: Chrome does that when it is idle, so on a busy computer the dialog might never open. */
-    toUrl() {
-      // The same pixels that were traced, so the print cannot differ from the cut line.
-      const canvas = document.createElement('canvas');
-      [canvas.width, canvas.height] = [width, height];
-      canvas.getContext('2d')!.drawImage(picture.canvas, 0, 0);
-      return canvas.toDataURL();
-    },
+    /** The same pixels that were traced, so the print cannot differ from the cut line. */
+    toUrl: () => urlOf(canvas),
   };
 }
 

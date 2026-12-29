@@ -301,3 +301,56 @@ test('text without a color says why it cannot be seen', async ({ page }) => {
   await show(page, 'Kaos');
   await expect(page.getByText('Beri warna pada objek di tab Objek')).toBeVisible();
 });
+
+test('the colors of an SVG can be changed one by one', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect.poll(() => isPrinted(page)).toBe(true);
+  await page.getByRole('tab', { name: 'Objek' }).click();
+  const colors = page.getByRole('group', { name: 'Warna di gambar' });
+  await expect(colors.getByLabel('Merah', { exact: true })).toHaveValue('#e02020');
+  await expect(colors.getByLabel('Hijau', { exact: true })).toHaveValue('#20c040');
+  const length = await field(page, 'Lebar').inputValue();
+
+  await colors.getByLabel('Merah', { exact: true }).fill('#2040e0');
+  await expect.poll(() => isPrinted(page)).toBe(false);
+  const { green } = await look(page);
+  expect(green.right).toBeGreaterThan(green.left);
+  await expect(field(page, 'Lebar')).toHaveValue(length);
+
+  // Still there after the page is loaded again.
+  await page.waitForTimeout(600);
+  await page.reload();
+  await button(page, 'bendera.svg').click();
+  await expect(colors.getByLabel('Merah', { exact: true })).toHaveValue('#2040e0');
+  await button(page, 'Kembalikan warna merah').click();
+  await expect(colors.getByLabel('Merah', { exact: true })).toHaveValue('#e02020');
+  await expect(button(page, 'Kembalikan warna merah')).toHaveCount(0);
+  await button(page, 'Urungkan').click();
+  await expect(colors.getByLabel('Merah', { exact: true })).toHaveValue('#2040e0');
+});
+
+test('the colors of an image can be changed too, and are split like that', async ({ page }) => {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 400;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#e02020';
+    g.fillRect(50, 50, 300, 300);
+    g.fillStyle = '#20c040';
+    g.fillRect(150, 150, 100, 100);
+    return canvas.toDataURL().split(',')[1]!;
+  });
+  await page
+    .getByTestId('file')
+    .setInputFiles({ name: 'kotak.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  const colors = page.getByRole('group', { name: 'Warna di gambar' });
+  await colors.getByLabel('Hijau', { exact: true }).fill('#e02020');
+  await page.getByRole('tab', { name: 'Bahan' }).click();
+  await field(page, 'Jenis bahan').selectOption('Polyflex');
+  await field(page, 'Pecah desain per warna').check();
+  // Both are the same material now, so there is one layer.
+  const layers = page.getByRole('radiogroup', { name: 'Lapisan warna' }).getByRole('radio');
+  await expect(layers).toHaveCount(1);
+  await expect(layers).toHaveAccessibleName(/merah/);
+});

@@ -1,34 +1,37 @@
-import { BringToFront, SendToBack, X } from 'lucide-react';
+import { BringToFront, RotateCcw, SendToBack, X } from 'lucide-react';
 import { useId } from 'react';
-import { hasBacking } from './colors';
+import { colorName, hasBacking } from './colors';
 import { CheckField } from './fields';
 import { IconButton } from './IconButton';
 import { Info } from './Info';
 import { t } from './i18n';
-import { isPicture } from './pictures';
+import { colorsIn, isPicture } from './pictures';
 import type { Design } from './useDesign';
 
 interface ColorFieldProps {
   label: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  /** What it is again without a choice. Then only a choice can be taken back. */
+  original?: string;
 }
 
 /** What the picker opens with. Nobody picks exactly this gray, and picking the same color again changes nothing. */
 const NO_COLOR = '#7f8081';
 
-function ColorField({ label, value, onChange }: ColorFieldProps) {
+function ColorField({ label, value, onChange, original }: ColorFieldProps) {
   const id = useId();
+  const name = label.toLowerCase();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="color" data-empty={!value}>
         <input id={id} type="color" value={value ?? NO_COLOR} onChange={(e) => onChange(e.target.value)} />
         <span>{value ?? t('Tanpa warna')}</span>
-        {value && (
+        {value && value !== original && (
           <IconButton
-            icon={X}
-            label={t('Hapus {name}', { name: label.toLowerCase() })}
+            icon={original ? RotateCcw : X}
+            label={original ? t('Kembalikan warna {name}', { name }) : t('Hapus {name}', { name })}
             onClick={() => onChange(undefined)}
           />
         )}
@@ -45,6 +48,20 @@ export function ColorPanel({ design }: { design: Design }) {
   const svgs = chosen.filter((o) => o.svg);
   /** Only when all agree. */
   const common = <T,>(values: T[]) => (values.every((v) => v === values[0]) ? values[0] : undefined);
+  const pictures = chosen.filter(isPicture);
+  /** By their names, with a number when a name is there already. */
+  const colors = new Map<string, string>();
+  for (const color of new Set(pictures.flatMap(colorsIn))) {
+    const name = t(colorName(color)).replace(/^./, (first) => first.toUpperCase());
+    const same = [...colors.keys()].filter((key) => key.replace(/ \d+$/, '') === name).length;
+    colors.set(same ? `${name} ${same + 1}` : name, color);
+  }
+  const shownAs = (color: string) =>
+    common(
+      pictures
+        .filter((o) => colorsIn(o).includes(color))
+        .map((o) => o.recolored?.find((pair) => pair.color === color)?.into ?? color),
+    );
   return (
     <section>
       <div className="heading">
@@ -57,6 +74,11 @@ export function ColorPanel({ design }: { design: Design }) {
             )}
           </p>
           <p>{t('Warna asli SVG mencetak SVG seperti di berkasnya, termasuk gradasi.')}</p>
+          <p>
+            {t(
+              'Warna di gambar bisa diganti satu per satu. Garis potongnya tetap, dan berkas aslinya tidak berubah.',
+            )}
+          </p>
           <p>{t('Objek yang ada di depan menutupi yang di belakangnya.')}</p>
         </Info>
       </div>
@@ -82,6 +104,22 @@ export function ColorPanel({ design }: { design: Design }) {
             />
           )}
         </div>
+      )}
+      {colors.size > 0 && (
+        <fieldset>
+          <legend>{t('Warna di gambar')}</legend>
+          <div className="grid">
+            {[...colors].map(([name, color]) => (
+              <ColorField
+                key={color}
+                label={name}
+                value={shownAs(color)}
+                original={color}
+                onChange={(into) => design.recolor(color, into)}
+              />
+            ))}
+          </div>
+        </fieldset>
       )}
       <CheckField
         checked={chosen.every((o) => o.printOnly)}

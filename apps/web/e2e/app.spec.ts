@@ -2264,7 +2264,11 @@ test('an SVG is printed in its own colors, and cut only around the outside', asy
   await button(page, 'warna.svg').click();
   await expect(page.getByLabel('Garis yang dipotong')).toHaveValue('outline');
   expect(await print([[60 + 10, 50 + 30]])).toEqual([GREEN]);
+  const colors = page.getByRole('group', { name: 'Warna di gambar' });
+  await colors.getByLabel('Hijau', { exact: true }).fill('#ff00ff');
+  expect(await print([[60 + 10, 50 + 30]])).toEqual(['255,0,255']);
   await page.getByLabel('Warna asli SVG').uncheck();
+  await expect(colors).toBeHidden();
   await page.getByLabel('Warna', { exact: true }).fill('#ff0000');
   expect(await print([[60 + 10, 50 + 30]])).toEqual([RED]);
 });

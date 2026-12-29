@@ -50,6 +50,7 @@ const project: Project = {
         distance: 0.4,
         isColored: true,
       },
+      recolored: [{ color: '#e02020', into: '#2040e0' }],
     },
     {
       ...placed,

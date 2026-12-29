@@ -82,6 +82,10 @@ PNG, JPG, and WebP files are traced:
 | **Outline** | How far around the picture the blade cuts |
 | **Leave out specks below** | Specks smaller than this are not cut |
 
+**Colors in the picture**, in the **Objects** tab, lists up to eight main colors of an SVG or an image. Click one to pick another color for it. The arrow beside a changed color restores it. This works for the preview, the print, the color layers, and the shirt. The cut lines and the file itself do not change. For an SVG, **Original SVG colors** must be on.
+
+In a gradient, change the colors at both ends. An SVG with changed colors is printed from pixels instead of lines, 2000 along its longest side. That is about 170 dpi at 30 cm.
+
 ### Text
 
 Choose a bundled font, upload a TTF or OTF file, or use one from the computer. **Lines to cut** sets what is cut: the letters, the letters and an outline, or only the outline.
@@ -144,7 +148,7 @@ Text and shapes need a color, in the **Objects** tab. With **Split the design by
 
 **Use a photo of your own shirt** takes a photo of an empty shirt, seen straight from the front. Drag the three lines to the sides of the shirt just below the sleeves and to the lowest point of the collar. The photo keeps its own color, and is saved only in your browser and in the project file.
 
-**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. A design can only be on the front so far, and photos of your own shirt cannot be turned.
+**Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut. A design can only be on the front so far, and photos of your own shirt cannot be turned.
 
 Colors on the screen are not exactly those of the shirt and the vinyl.
 

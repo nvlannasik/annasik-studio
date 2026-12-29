@@ -175,6 +175,10 @@ export const en = {
     'Original SVG colors prints the SVG as it is in the file, with gradients too.',
   'Objek yang ada di depan menutupi yang di belakangnya.': 'An object in front covers what is behind it.',
   'Warna asli SVG': 'Original SVG colors',
+  'Warna di gambar': 'Colors in the picture',
+  'Warna di gambar bisa diganti satu per satu. Garis potongnya tetap, dan berkas aslinya tidak berubah.':
+    'Colors in the picture can be changed one by one. The cut lines stay the same, and so does the file itself.',
+  'Kembalikan warna {name}': 'Restore {name}',
   'Tanpa warna': 'No color',
   'Warna huruf': 'Letter color',
   Warna: 'Color',

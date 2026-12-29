@@ -8,6 +8,7 @@ export * from './layout';
 export * from './mockup';
 export * from './pack';
 export * from './progress';
+export * from './recolor';
 export * from './register';
 export * from './separate';
 export * from './shape';

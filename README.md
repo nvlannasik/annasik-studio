@@ -15,6 +15,7 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Trace**: turn a picture into cut lines, with an outline at any distance, and save them as SVG.
 - **Lay out**: pack objects to save material, fill a sheet with copies, add a weeding box, and go on where the last cut ended.
 - **Split by color**: turn a color design into one cut per color of heat transfer vinyl, with a small overlap at the seams, packed for as many shirts as you need.
+- **Change colors**: pick another color for each one in an SVG or an image. The cut lines stay the same.
 - **See it on a shirt**: the design in its real size on a shirt of any color, or on a photo of your own, following the folds of the cloth. There is also a 3D shirt that you can turn.
 - **Print and cut**: print a sheet with three + marks, show the app where they are, and it cuts along the print even if the sheet lies a bit tilted. Without a printer, a pen in the blade holder draws the sheet.
 - **See it first**: a 3D view of the machine shows where the material goes and where to put the pinch rollers.
@@ -107,6 +108,4 @@ More detail, in Indonesian: [architecture](docs/ARCHITECTURE.md) and [roadmap](d
 
 The bundled fonts are not covered by it. They are under the SIL Open Font License; each license is next to its font in `apps/web/src/fonts`.
 
-The photo of the shirt is made from [Green-tshirt.jpg](https://commons.wikimedia.org/wiki/File:Green-tshirt.jpg) by Paulinaela, released under CC0.
-
-The 3D shirt is made from [Tshirt](https://sketchfab.com/3d-models/tshirt-5a21282b2e454d1696547148f617d3d0) by [Tabbuso](https://sketchfab.com/Tabbuso), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified, and its inside was removed.
+The shirt, both the picture and the one in 3D, is made from [Tshirt](https://sketchfab.com/3d-models/tshirt-5a21282b2e454d1696547148f617d3d0) by [Tabbuso](https://sketchfab.com/Tabbuso), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified, and its inside was removed. The threads in the picture come from [Green-tshirt.jpg](https://commons.wikimedia.org/wiki/File:Green-tshirt.jpg) by Paulinaela, released under CC0.

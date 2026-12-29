@@ -32,7 +32,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BUILT_IN_FONTS, type FontChoice } from './fonts';
 import { amend, commit, redo, start, undo } from './history';
 import { type Text, t } from './i18n';
-import { outlineImage, readImage } from './pictures';
+import { isPicture, outlineImage, readImage } from './pictures';
 import { type Art, loadArt } from './svgPicture';
 
 export interface TextSpec extends TextOptions {
@@ -86,6 +86,8 @@ export interface DesignObject extends LayoutItem, Outlines {
   fill?: string | undefined;
   /** Printed between the letters or the colors of an SVG and the line around them. */
   backing?: string | undefined;
+  /** Colors of an image or an SVG that are shown and printed as others. The file itself stays as it was. */
+  recolored?: JoinedColor[] | undefined;
 }
 
 /** How the design is split into one cut per color, for material that has only one. Colors are #rrggbb. */
@@ -470,6 +472,19 @@ export function useDesign(onError: (e: unknown) => void) {
         (c) => ({ ...c, objects: c.objects.map((o) => (chosenIds.includes(o.id) ? { ...o, ...to } : o)) }),
         `paint ${Object.keys(to)} ${chosenIds}`,
       ),
+    /** Changes one color in the pictures that have it. Without `into` it is again as in the file. */
+    recolor: (color: string, into?: string) =>
+      step((c) => {
+        const change = (o: DesignObject): DesignObject => {
+          const others = (o.recolored ?? []).filter((pair) => pair.color !== color);
+          const recolored = into && into !== color ? [...others, { color, into }] : others;
+          return { ...o, recolored: recolored.length ? recolored : undefined };
+        };
+        return {
+          ...c,
+          objects: c.objects.map((o) => (chosenIds.includes(o.id) && isPicture(o) ? change(o) : o)),
+        };
+      }, `recolor ${color} ${chosenIds}`),
     /** What is later in the list is printed over what is earlier. */
     stack: (to: 'front' | 'back') =>
       step((c) => {

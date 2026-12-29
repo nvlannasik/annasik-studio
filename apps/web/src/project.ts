@@ -1,4 +1,4 @@
-import { MAX_LAYERS, type Path, type Point } from '@jinka/core';
+import { type JoinedColor, MAX_LAYERS, type Path, type Point } from '@jinka/core';
 import { BUILT_IN_FONTS } from './fonts';
 import { t } from './i18n';
 import type { Settings } from './settings';
@@ -92,10 +92,12 @@ const parseLayers = (l: Raw): LayerSpec => ({
   order: list(l.order).map(color),
   skipped: list(l.skipped).map(color),
   // Not in projects from before this existed.
-  joined: list(l.joined ?? [])
-    .map(object)
-    .map((pair) => ({ color: color(pair.color), into: color(pair.into) })),
+  joined: list(l.joined ?? []).map(parsePair),
 });
+const parsePair = (value: unknown): JoinedColor => {
+  const pair = object(value);
+  return { color: color(pair.color), into: color(pair.into) };
+};
 
 function parseMockup(m: Raw): MockupSpec {
   const shirt = {
@@ -128,6 +130,7 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     ...(o.hidden !== undefined && { hidden: boolean(o.hidden) }),
     ...(o.fill !== undefined && { fill: color(o.fill) }),
     ...(o.backing !== undefined && { backing: color(o.backing) }),
+    ...(o.recolored !== undefined && { recolored: list(o.recolored).map(parsePair) }),
     ...(o.letters !== undefined && { letters: list(o.letters).map(parsePath) }),
     ...(o.text !== undefined && { text: parseText(object(o.text), fontIds) }),
     ...(o.svg !== undefined && { svg: parseSvg(object(o.svg)) }),

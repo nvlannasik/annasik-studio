@@ -106,7 +106,7 @@ const neighbors = (width: number, height: number) => (i: number) => {
 };
 
 /** 1 for pixels that look like their neighbors, so not on an edge. */
-function flatPixels({ data, width, height }: Pixels): Uint8Array {
+export function flatPixels({ data, width, height }: Pixels): Uint8Array {
   const flat = new Uint8Array(width * height);
   const isLike = (a: number, b: number) =>
     data[b + 3]! >= 250 &&
@@ -129,7 +129,7 @@ function flatPixels({ data, width, height }: Pixels): Uint8Array {
 }
 
 /** The colors that cover most, each with everything similar to it. Joins the least important ones down to `count`. */
-function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: number, count?: number): Color[] {
+export function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: number, count?: number): Color[] {
   /** Per 8 steps of every channel: the sums, and how many. */
   const bins = new Map<number, [number, number, number, number]>();
   for (let i = 0; i < flat.length; i++) {
@@ -201,21 +201,23 @@ function joinSpecks(labels: Uint8Array, around: (i: number) => number[], least: 
   }
 }
 
+export const lightOf = ({ rgb: [r, g, b] }: Color) => 0.3 * r! + 0.59 * g! + 0.11 * b!;
+export const hexOf = (rgb: number[]) =>
+  `#${rgb.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
+
 /** Without the colors that are no longer anywhere, and light before dark. */
 function sorted(colors: Color[], { labels, width, height }: Omit<Separation, 'palette'>): Separation {
   const isUsed = new Set(labels);
-  const light = ({ rgb: [r, g, b] }: Color) => 0.3 * r! + 0.59 * g! + 0.11 * b!;
   const kept = colors
     .map((color, i) => ({ color, label: i + 1 }))
     .filter(({ label }) => isUsed.has(label))
-    .sort((a, b) => light(b.color) - light(a.color));
+    .sort((a, b) => lightOf(b.color) - lightOf(a.color));
   const renamed = new Uint8Array(colors.length + 1);
   kept.forEach(({ label }, i) => {
     renamed[label] = i + 1;
   });
-  const hex = (n: number) => Math.round(n).toString(16).padStart(2, '0');
   return {
-    palette: kept.map(({ color }) => `#${color.rgb.map(hex).join('')}`),
+    palette: kept.map(({ color }) => hexOf(color.rgb)),
     labels: labels.map((label) => renamed[label]!),
     width,
     height,
