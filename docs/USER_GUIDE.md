@@ -154,6 +154,10 @@ Both sides are cut together, because they are one design for the machine.
 
 **Turn in 3D** shows a shirt that you can turn. Drag the shirt to turn it, or click **From the front**, **From the side**, or **From behind**. Drag the design to move it. The print has its real size on the cloth, but the cut of the shirt is an example, so yours can look different. The picture without 3D has the same cut. Photos of your own shirt cannot be turned.
 
+With **Light from a window**, the shirt is in front of a wall with sunlight on it. **Save turning video** makes an MP4 of one full turn: 8 seconds, 1080 × 1350 pixels, about 6 MB and without sound. The end fits the beginning, so it can be played in a loop.
+
+The 3D shirt was made by Tabbuso and is licensed under CC BY 4.0. When you share a picture or a video of the built-in shirt, add a line such as "3D shirt by Tabbuso, CC BY 4.0".
+
 Colors on the screen are not exactly those of the shirt and the vinyl.
 
 ## Print and cut

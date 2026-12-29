@@ -1,4 +1,5 @@
 import { type PointerEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { film } from './film';
 import { t } from './i18n';
 import type { Arts } from './shirt';
 import { createShirtScene, onPattern, type ShirtScene } from './shirtScene';
@@ -12,6 +13,10 @@ interface ShirtTurnerProps {
   onSide: (isBack: boolean) => void;
   /** To save the picture. */
   canvas: RefObject<HTMLCanvasElement | null>;
+  hasWindow: boolean;
+  /** Makes a film of the shirt that turns, until this says to stop. */
+  filming: AbortController | null;
+  onFilm: (film: Blob | Error) => void;
   /** This browser cannot show it. */
   onError: (e: unknown) => void;
 }
@@ -22,6 +27,10 @@ const VIEWS = [
 ] as const;
 const DEGREES_PER_PIXEL = 0.5;
 const MOST_PITCH = 35;
+/** Fits the screen of a phone, and Instagram. */
+const FILM = { width: 1080, height: 1350, seconds: 8 };
+/** Once around, slower where the front and the back are seen. The end is the beginning, so it can be repeated. */
+const filmYaw = (part: number) => 360 * part - (360 / (4 * Math.PI)) * 0.55 * Math.sin(4 * Math.PI * part);
 let drags = 0;
 const showsBack = (yaw: number) => Math.cos((yaw * Math.PI) / 180) < 0;
 function placeOf(mockup: MockupSpec, arts: Arts, side: keyof Arts) {
@@ -31,7 +40,8 @@ function placeOf(mockup: MockupSpec, arts: Arts, side: keyof Arts) {
 }
 
 /** The design on a shirt that can be turned, in its real size. */
-export function ShirtTurner({ design, arts, isBack, onSide, canvas, onError }: ShirtTurnerProps) {
+export function ShirtTurner(p: ShirtTurnerProps) {
+  const { design, arts, isBack, onSide, canvas, hasWindow, filming, onError } = p;
   const { mockup, changeMockup } = design;
   const { color } = mockup;
   const [look, setLook] = useState<{ yaw: number; pitch: number }>({ yaw: isBack ? 205 : 25, pitch: 4 });
@@ -47,6 +57,8 @@ export function ShirtTurner({ design, arts, isBack, onSide, canvas, onError }: S
   } | null>(null);
   const report = useRef(onError);
   report.current = onError;
+  const onFilm = useRef(p.onFilm);
+  onFilm.current = p.onFilm;
   const places = useMemo(
     () => ({ front: placeOf(mockup, arts, 'front'), back: placeOf(mockup, arts, 'back') }),
     [mockup, arts],
@@ -84,11 +96,24 @@ export function ShirtTurner({ design, arts, isBack, onSide, canvas, onError }: S
   }, [canvas]);
   useEffect(() => scene?.setPictures(arts), [scene, arts]);
   useEffect(() => {
-    if (!scene || !size.w || !size.h) return;
+    if (!scene || filming || !size.w || !size.h) return;
     scene.setColor(color);
     scene.setPlaces(places);
+    scene.setBackdrop(hasWindow ? 'window' : 'none');
     scene.render(size.w, size.h, look.yaw, look.pitch);
-  }, [scene, color, places, size, look]);
+  }, [scene, filming, hasWindow, color, places, size, look]);
+  useEffect(() => {
+    if (!scene || !filming) return;
+    // A video has nothing transparent.
+    scene.setBackdrop(hasWindow ? 'window' : 'plain');
+    const draw = (part: number) => scene.render(FILM.width, FILM.height, filmYaw(part), 0, 1);
+    film(canvas.current!, draw, FILM.seconds, filming.signal).then(
+      (made) => onFilm.current(made),
+      (e) => onFilm.current(e),
+    );
+    // Leaving this view stops it too.
+    return () => filming.abort();
+  }, [scene, filming, hasWindow, canvas]);
 
   /** In mm of the pattern, or null beside the shirt and on its sleeves. */
   const clothAt = (e: PointerEvent) => {
@@ -108,7 +133,7 @@ export function ShirtTurner({ design, arts, isBack, onSide, canvas, onError }: S
 
   return (
     <>
-      <div className="shirt-3d">
+      <div className="shirt-3d" inert={!!filming}>
         <canvas
           ref={canvas}
           role="img"
@@ -151,7 +176,7 @@ export function ShirtTurner({ design, arts, isBack, onSide, canvas, onError }: S
           }}
         />
       </div>
-      <div className="camera">
+      <div className="camera" inert={!!filming}>
         {VIEWS.map(([name, view]) => (
           <button
             key={name}

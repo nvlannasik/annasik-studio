@@ -129,6 +129,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.
 - Desainnya digambar oleh `drawDesign`, fungsi yang sama dengan yang dipakai lapisan warna. Kalau desain dipecah per warna, yang tampil adalah hasil pemisahannya.
 - Kaos 3D (`ShirtTurner.tsx`, `shirtScene.ts`) memakai model "Tshirt" karya Tabbuso (CC BY 4.0), diringankan dari 373 ribu menjadi 45 ribu segitiga. Koordinat teksturnya adalah pola jahitnya dalam mm, jadi letak dan ukuran desain dihitung di kain yang rata, bukan di gambar. Bayangan di lipatan sudah dihitung di muka dan disimpan sebagai warna titik.
+- Video (`film.ts`) dibuat gambar demi gambar dengan WebCodecs, lalu ditulis ke MP4 oleh Mediabunny. `MediaRecorder` pernah dicoba, tetapi ia merekam menurut jam: saat komputer sibuk, sebagian gambar hilang dan videonya menjadi lebih pendek.
 - Desain ditempel di shader, jadi memindahkannya tidak menggambar ulang teksturnya.
 - Memotong tidak bisa dilakukan dari tampilan ini, karena gambarnya tidak menunjukkan apa yang akan dipotong.
 

@@ -236,6 +236,10 @@ test('the shirt can be turned, and the print is only on its front', async ({ pag
   await show(page, 'Kaos');
   await page.getByLabel('Putar 3D').check();
   await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  // With light from a window there is something behind the shirt.
+  await expect(page.getByLabel('Cahaya jendela')).toBeChecked();
+  expect((await look3d(page)).solid).toBe(1);
+  await page.getByLabel('Cahaya jendela').uncheck();
   await button(page, 'Dari depan').click();
   const front = await look3d(page);
   expect(front.solid).toBeGreaterThan(0.15);
@@ -447,4 +451,67 @@ test('split into colors, each side shows only what is on it', async ({ page }) =
   const { red, green } = await look(page);
   expect((green.right - red.left) / perMm).toBeGreaterThan(97);
   expect((green.right - red.left) / perMm).toBeLessThan(103);
+});
+
+test('the turning shirt is saved as a video', async ({ page }) => {
+  await openFlag(page);
+  await show(page, 'Kaos');
+  await expect(button(page, 'Simpan video berputar')).toBeHidden();
+  await page.getByLabel('Putar 3D').check();
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+
+  // It can be stopped, and then there is no file.
+  let files = 0;
+  page.on('download', () => files++);
+  await button(page, 'Simpan video berputar').click();
+  await expect(button(page, 'Simpan gambar kaos')).toBeHidden();
+  await button(page, 'Batalkan video').click();
+  await expect(button(page, 'Simpan video berputar')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Video dibatalkan');
+  expect(files).toBe(0);
+
+  const waiting = page.waitForEvent('download', { timeout: 60_000 });
+  await button(page, 'Simpan video berputar').click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toBe('bendera kaos.mp4');
+  await expect(page.getByRole('status')).toContainText('Video kaos disimpan');
+  // The app itself may not play any video.
+  const player = await page.context().newPage();
+  const video = await player.evaluate(
+    async (base64) => {
+      const element = document.createElement('video');
+      element.muted = true;
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      element.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+      const canvas = document.createElement('canvas');
+      const g = canvas.getContext('2d', { willReadFrequently: true })!;
+      /** How much is red, a while after the start. */
+      const redAt = async (seconds: number) => {
+        element.currentTime = seconds;
+        await new Promise((resolve) => element.addEventListener('seeked', resolve, { once: true }));
+        g.drawImage(element, 0, 0);
+        const { data } = g.getImageData(0, 0, canvas.width, canvas.height);
+        let red = 0;
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i]! > 90 && data[i + 1]! < data[i]! / 2 && data[i + 2]! < data[i]! / 2) red++;
+        return red / (canvas.width * canvas.height);
+      };
+      await new Promise((resolve, reject) => {
+        element.onloadeddata = resolve;
+        element.onerror = () => reject(new Error(element.error?.message));
+      });
+      const { videoWidth: width, videoHeight: height, duration } = element;
+      Object.assign(canvas, { width, height });
+      return { width, height, duration, front: await redAt(0.3), back: await redAt(4) };
+    },
+    readFileSync(await download.path()).toString('base64'),
+  );
+  await player.close();
+  expect(video).toMatchObject({ width: 1080, height: 1350 });
+  // No frame is lost, also on a slow computer.
+  expect(video.duration).toBeCloseTo(8, 1);
+  expect(video.front).toBeGreaterThan(0.003);
+  expect(video.back).toBeLessThan(0.0005);
+  // The shirt can be turned again.
+  await expect(shirt(page)).not.toHaveAttribute('width', '1080');
 });

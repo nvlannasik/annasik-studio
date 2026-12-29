@@ -50,6 +50,8 @@ import {
   Shirt,
   SlidersHorizontal,
   TriangleAlert,
+  Video,
+  X,
 } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -136,6 +138,9 @@ export function App() {
   const shirtCanvas = useRef<HTMLCanvasElement>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [is3d, setIs3d] = useState(false);
+  const [hasWindow, setHasWindow] = useState(true);
+  /** While a film of the turning shirt is made. */
+  const [filming, setFilming] = useState<AbortController | null>(null);
   /** Which side of the shirt is on the screen. */
   const [isBack, setIsBack] = useState(false);
   /** What the machine is doing. Stays until the user has seen how it ended. */
@@ -885,6 +890,14 @@ export function App() {
   }
 
   const unseen = active.filter((o) => (o.onBack === true) === isBack && isUnpainted(o));
+  function saveFilm(made: Blob | Error) {
+    const isCancelled = filming?.signal.aborted;
+    setFilming(null);
+    if (isCancelled) return say(t('Video dibatalkan.'));
+    if (made instanceof Error) return fail(made);
+    download(made, made.type, 'mp4', objects[0], t('kaos'));
+    say(t('Video kaos disimpan ke folder unduhan.'));
+  }
   function saveMockup() {
     if (!shirtCanvas.current) return;
     download(
@@ -1029,6 +1042,9 @@ export function App() {
                     arts={arts}
                     isBack={isBack}
                     onSide={setIsBack}
+                    hasWindow={hasWindow}
+                    filming={filming}
+                    onFilm={saveFilm}
                     canvas={shirtCanvas}
                     onError={(e) => {
                       setIs3d(false);
@@ -1138,7 +1154,7 @@ export function App() {
       <aside>
         <Tabs.Root
           className="tabs"
-          inert={machine.busy}
+          inert={machine.busy || !!filming}
           value={tab}
           onValueChange={(value) => setTab(value as Tab)}
         >
@@ -1162,6 +1178,8 @@ export function App() {
                 unit={unit}
                 is3d={is3d}
                 on3d={setIs3d}
+                hasWindow={hasWindow}
+                onWindow={setHasWindow}
                 isMeasuring={isMeasuring}
                 onMeasure={setIsMeasuring}
                 unpainted={unseen.length ? named(unseen) : undefined}
@@ -1284,10 +1302,32 @@ export function App() {
         {/* Nothing is cut from here, because this picture does not show what would be cut. */}
         {view === 'mockup' && (
           <footer>
-            <button type="button" className="strong" onClick={saveMockup}>
-              <ImageDown size={18} aria-hidden="true" />
-              {t('Simpan gambar kaos')}
-            </button>
+            {filming ? (
+              <button type="button" className="wide" onClick={() => filming.abort()}>
+                <X size={18} aria-hidden="true" />
+                {t('Batalkan video')}
+              </button>
+            ) : (
+              <>
+                {is3d && !side.photo && (
+                  <button
+                    type="button"
+                    className="wide"
+                    onClick={() => {
+                      setFilming(new AbortController());
+                      say(t('Membuat video kaos berputar…'));
+                    }}
+                  >
+                    <Video size={18} aria-hidden="true" />
+                    {t('Simpan video berputar')}
+                  </button>
+                )}
+                <button type="button" className="strong" onClick={saveMockup}>
+                  <ImageDown size={18} aria-hidden="true" />
+                  {t('Simpan gambar kaos')}
+                </button>
+              </>
+            )}
           </footer>
         )}
         <footer hidden={view === 'mockup'}>

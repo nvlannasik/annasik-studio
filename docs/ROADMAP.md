@@ -20,7 +20,7 @@ Polyflex wajib mengingatkan mirror. Angka tekanan/kecepatan preset harus dari ha
 
 Lapisan warna (28 Des 2026): desain berwarna dipecah menjadi satu potongan per warna polyflex, bersebelahan dengan tumpukan 1 mm. Rancangannya di `docs/superpowers/specs/2026-12-28-lapisan-warna-polyflex-design.md`. Belum dites di mesin.
 
-Mockup kaos (28 Des 2026): desain dilihat di kaos dalam ukuran sebenarnya, dengan kaos bawaan atau foto sendiri. Ada juga kaos 3D yang bisa diputar, dan gambar kaosnya memakai potongan yang sama (29 Des 2026). Warna di SVG dan gambar bisa diganti satu per satu (29 Des 2026). Desain bisa ditaruh di depan dan di belakang kaos (29 Des 2026). Berikutnya, kalau Noval setuju: latar dan simpan video yang berputar.
+Mockup kaos (28 Des 2026): desain dilihat di kaos dalam ukuran sebenarnya, dengan kaos bawaan atau foto sendiri. Ada juga kaos 3D yang bisa diputar, dan gambar kaosnya memakai potongan yang sama (29 Des 2026). Warna di SVG dan gambar bisa diganti satu per satu (29 Des 2026). Desain bisa ditaruh di depan dan di belakang kaos (29 Des 2026). Kaos 3D punya latar cahaya jendela dan bisa disimpan sebagai video yang berputar (29 Des 2026).
 
 ## Fase 4: print and cut tanpa sensor
 Cetak lembar A4/A3 skala 100% dengan 3 tanda. Geser pisau ke tiap tanda, catat posisinya, hitung transform affine, lalu potong.

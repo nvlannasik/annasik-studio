@@ -20,6 +20,8 @@ interface MockupPanelProps {
   unit: LengthUnit;
   is3d: boolean;
   on3d: (is3d: boolean) => void;
+  hasWindow: boolean;
+  onWindow: (hasWindow: boolean) => void;
   isMeasuring: boolean;
   onMeasure: (isMeasuring: boolean) => void;
   /** What has no color, so it cannot be seen on the shirt. */
@@ -40,6 +42,8 @@ export function MockupPanel({
   unit,
   is3d,
   on3d,
+  hasWindow,
+  onWindow,
   isMeasuring,
   onMeasure,
   unpainted,
@@ -89,6 +93,11 @@ export function MockupPanel({
             <CheckField checked={is3d} onChange={on3d}>
               {t('Putar 3D')}
             </CheckField>
+            {is3d && (
+              <CheckField checked={hasWindow} onChange={onWindow}>
+                {t('Cahaya jendela')}
+              </CheckField>
+            )}
             <fieldset className="shirt-colors">
               <legend className="hidden">{t('Warna kaos')}</legend>
               {COLORS.map((c) => (

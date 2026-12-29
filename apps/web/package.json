@@ -15,6 +15,7 @@
     "@jinka/text": "workspace:*",
     "@jinka/transport": "workspace:*",
     "lucide-react": "^1.96.0",
+    "mediabunny": "^1.66.8",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

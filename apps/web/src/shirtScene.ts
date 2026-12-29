@@ -13,6 +13,7 @@ import {
   Raycaster,
   RepeatWrapping,
   Scene,
+  SRGBColorSpace,
   type Texture,
   Vector2,
   Vector4,
@@ -50,6 +51,11 @@ export function onPattern({ x, y, width, height }: PrintPlace, chest: number): P
   const k = CHEST / chest;
   return { x: (x - width / 2) * k, y: y * k, width: width * k, height: height * k };
 }
+
+/** What is behind the shirt: light from a window on a wall, one even color, or nothing. */
+export type Backdrop = 'window' | 'plain' | 'none';
+/** What the screen shows behind a shirt without a backdrop. */
+const PLAIN = 0xe8e9ee;
 
 /** Throws when there is no WebGL. */
 export async function createShirtScene(canvas: HTMLCanvasElement) {
@@ -147,6 +153,8 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     if (mesh.isMesh) Object.assign(mesh, { material: cloth, castShadow: true, receiveShadow: true });
   });
 
+  let wall: Texture | undefined;
+
   const camera = new PerspectiveCamera(VIEW_DEGREES, 1, 0.1, 20);
   const raycaster = new Raycaster();
   return {
@@ -162,6 +170,10 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
         map.value.premultiplyAlpha = true;
         map.value.anisotropy = renderer.capabilities.getMaxAnisotropy();
       }
+    },
+    setBackdrop(backdrop: Backdrop) {
+      if (backdrop === 'window') wall ??= wallWithWindow();
+      scene.background = backdrop === 'window' ? wall! : backdrop === 'plain' ? new Color(PLAIN) : null;
     },
     /** On the pattern. */
     setPlaces(places: Record<keyof Arts, PrintPlace | null>) {
@@ -187,8 +199,15 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
         y: hit.uv.y * PATTERN.size - PATTERN.collar,
       };
     },
-    render(width: number, height: number, yaw: number, pitch: number) {
-      renderer.setPixelRatio(devicePixelRatio || 1);
+    /** `density` is how many pixels go in one of `width`. */
+    render(width: number, height: number, yaw: number, pitch: number, density = devicePixelRatio || 1) {
+      renderer.setPixelRatio(density);
+      if (wall) {
+        // Covers everything without being stretched.
+        const [across, down] = [Math.min(1, width / height), Math.min(1, height / width)];
+        wall.repeat.set(across, down);
+        wall.offset.set((1 - across) / 2, (1 - down) / 2);
+      }
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.position.z = 0.375 / Math.min(1, camera.aspect) / Math.tan((VIEW_DEGREES * Math.PI) / 360);
@@ -199,7 +218,7 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     dispose() {
       for (const side of SIDES) prints[side].map.value?.dispose();
       body.traverse((it) => (it as Mesh).geometry?.dispose());
-      for (const it of [cloth, knit, scene.environment, pmrem, sun, renderer]) it?.dispose();
+      for (const it of [cloth, knit, wall, scene.environment, pmrem, sun, renderer]) it?.dispose();
     },
   };
 }
@@ -222,5 +241,51 @@ function knitting(): Texture {
   map.wrapT = RepeatWrapping;
   map.repeat.setScalar(PATTERN.size / KNIT.mm);
   map.anisotropy = 8;
+  return map;
+}
+
+/** A light wall with the light of a window on it, and the shadow of a plant. Drawn, so there is no photo to load. */
+function wallWithWindow(): Texture {
+  const size = 1600;
+  const canvas = new OffscreenCanvas(size, size);
+  const g = canvas.getContext('2d')!;
+  const shade = g.createLinearGradient(0, 0, size, size);
+  shade.addColorStop(0, '#c9c5bf');
+  shade.addColorStop(1, '#a9a49d');
+  g.fillStyle = shade;
+  g.fillRect(0, 0, size, size);
+
+  const light = new OffscreenCanvas(size, size);
+  const l = light.getContext('2d')!;
+  // The sun is at the upper left, so what falls on the wall leans to the right.
+  l.setTransform(1, 0.2, -0.38, 1, 420, -60);
+  const [pane, tall, bar] = [330, 400, 34];
+  l.fillStyle = '#fff6e6';
+  for (let column = 0; column < 3; column++)
+    for (let row = 0; row < 4; row++) l.fillRect(column * (pane + bar), row * (tall + bar), pane, tall);
+  l.globalCompositeOperation = 'destination-out';
+  for (const [x, y, turn, length] of [
+    [1010, 40, 2.2, 620],
+    [1080, 300, 2.6, 560],
+    [60, 1180, -0.9, 560],
+  ] as const) {
+    l.save();
+    l.translate(x, y);
+    l.rotate(turn);
+    l.fillRect(0, -3, length, 6);
+    for (let at = 60; at < length; at += 62)
+      for (const side of [-1, 1]) {
+        l.beginPath();
+        const leaf = 95 * (1 - (0.6 * at) / length);
+        l.ellipse(at + leaf * 0.6, side * leaf * 0.62, leaf, leaf * 0.27, side * 0.8, 0, 2 * Math.PI);
+        l.fill();
+      }
+    l.restore();
+  }
+  g.globalAlpha = 0.62;
+  g.filter = 'blur(13px)';
+  g.drawImage(light, 0, 0);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
   return map;
 }
