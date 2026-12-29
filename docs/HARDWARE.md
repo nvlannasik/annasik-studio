@@ -45,6 +45,20 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - Ada laser titik merah di dudukan pisau, di sebelah kanan pisau dilihat dari depan. Titiknya jatuh sedikit di depan dan di kanan pisau.
 - Di menu Laser, V+ menyalakan dan V- mematikannya. Laser tetap menyala setelah keluar dari menu, dan saat kepala bergerak waktu tombol Test ditekan (dites Noval).
 
+### Buku seri 360 sampai 1351, termasuk 721 (dari Noval, 30 Des 2026)
+Dari wiki London Hackspace (lihat Rujukan). Ini 721 generasi lama: CPU 8-bit, USB lewat CH341 sebagai port COM, layar 8 x 2 huruf, tanpa menu Laser dan X/Y scale. Mesin ini berbeda (STM32, kelas printer), jadi isinya petunjuk, bukan bukti:
+- Resolusi mekanis 0,0254 mm per langkah, yaitu 39,37 langkah per mm. Hasil kalibrasi di mesin ini 39,474, selisihnya 0,26% atau 0,4 mm di 15 cm.
+- Rentangnya 50 sampai 800 mm/s dan 50 sampai 500 gram. Tidak ada keterangan bahwa komputer bisa mengatur keduanya; caranya V+/V- dan F+/F-, satu tingkat per tekan.
+- Reset membatalkan pekerjaan, mengosongkan buffer, dan mengembalikan setelan bawaan (di buku itu 350 mm/s dan 100 gram). Titik Origin yang sudah diatur tetap dipakai setelah Reset. Keduanya belum dites di mesin ini.
+- Offline/Pause menghentikan mesin dan mengangkat pisau, lalu layar menampilkan letak pisau (X dan Y).
+- Tombol Test juga bertuliskan "E.M. Stop" (berhenti darurat).
+- Offline, Setup, lalu Origin memotong ulang data terakhir. Jangan menekan urutan itu tanpa sengaja.
+- Buffer 1 sampai 4 MB. Kalau mesin ini juga begitu, seluruh pekerjaan muat di dalamnya, sehingga pembatasan pengiriman di app memang diperlukan supaya Batalkan bekerja.
+- Bahasa perintahnya DMPL dan HPGL.
+- Roda penjepit 10 sampai 50 mm dari tepi bahan, di luar gambar, dan tidak di sambungan roller.
+- Mata pisau keluar sekitar 0,5 mm atau kurang, dua pertiga tebal bahan. Huruf terkecil sekitar 5 mm; untuk huruf kecil pakai kecepatan dan tekanan terendah.
+- Matikan mesin sebelum memasang atau melepas kabel data.
+
 ### Buku Jinka XL Pro 2 (dari Noval, 30 Des 2026)
 Bukan buku mesin ini, tetapi tombol panel dan urutan menunya sama. Isinya petunjuk, bukan bukti:
 - Menu Laser: V+ menyalakan "sensor contour cut", V- mematikannya.
@@ -101,7 +115,8 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Apakah `IN;` mengubah titik nol. v1 menghindarinya dengan mengirim `IN;` hanya sekali per koneksi.
 - Apakah ukuran potong sama tepat di kedua arah. X scale dan Y scale di panel berbeda 0,7%, yaitu sekitar 1 mm di 15 cm. Itu bisa saja koreksi pabrik yang benar. Tes: ukur kedua sisi kotak 15 cm sampai setengah milimeter. Tes pulpen tidak menunjukkannya, karena gambar dan potongannya dari mesin yang sama.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
-- Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
+- Apakah Reset mengembalikan kecepatan dan tekanan ke bawaan, dan apakah Origin tetap tersimpan. Buku 721 lama bilang ya untuk keduanya. Tes: catat angka panel, tekan Reset tanpa bahan, lalu baca lagi.
+- Kapasitas buffer (1 sampai 4 MB menurut buku 721 lama). v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.
 - Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: halaman produk XL-721E dari Kaxing menulis "semi-automatic contour cutting with laser eye", jadi tandanya dibidik dengan tangan. Selain itu, modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
 - Apakah mesin ini mengenal perintah contour cut otomatis (lihat "Berkas setelan AnyCut"). Belum pernah dikirim ke mesin.
@@ -127,4 +142,5 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - https://github.com/mcmartnor/vevor-cutter-macos (VID/PID sama tetapi chip CH554, perilaku bisa berbeda)
 - https://blog.abysm.org/2021/03/vinyl-cutter-driver/ (0483:5750 = printer, 0483:5740 = COM virtual)
 - https://wiki.london.hackspace.org.uk/view/Equipment/OldVinylCutter (Jinka JK721)
+- https://wiki.london.hackspace.org.uk/w/images/4/42/VinylCutter_User_Manual_-_Jinka_721.pdf (buku panduan seri 360 sampai 1351)
 - https://cdn.shopify.com/s/files/1/1163/1976/files/Vevor-KZJHRJBJSDDZJWUESV1-VinylCutter34.pdf (buku panduan VEVOR, menu Setup di halaman 11)
