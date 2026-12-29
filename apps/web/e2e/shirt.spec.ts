@@ -52,13 +52,13 @@ test('the design is on the shirt in its real size, below the collar, and not mir
   await show(page, 'Kaos');
   await expect.poll(() => isPrinted(page)).toBe(true);
   const { width, height, red, green } = await look(page);
-  // The shirt is 56 cm wide, from 25.7% to 74% of the photo.
-  const perMm = (0.483 * width) / 560;
+  // The shirt is 56 cm wide, from 13.88% to 84.61% of the picture.
+  const perMm = (0.7073 * width) / 560;
   expect(red.right).toBeLessThan(green.left + 6);
   expect((green.right - red.left) / perMm).toBeGreaterThan(98);
   expect((green.right - red.left) / perMm).toBeLessThan(102);
-  expect((red.top - 0.212 * height) / perMm).toBeGreaterThan(78);
-  expect((red.top - 0.212 * height) / perMm).toBeLessThan(82);
+  expect((red.top - 0.153 * height) / perMm).toBeGreaterThan(78);
+  expect((red.top - 0.153 * height) / perMm).toBeLessThan(82);
   // Also when it is mirrored for the machine.
   await show(page, 'Bahan');
   await page.getByRole('tab', { name: 'Bahan' }).click();
@@ -96,7 +96,7 @@ test('dragging moves the print, the arrows move it by 1 mm, and it can go back t
   await page.mouse.down();
   await page.mouse.move(x + 40, y + 30, { steps: 5 });
   await page.mouse.up();
-  const perMm = (0.483 * box.width) / 560;
+  const perMm = (0.7073 * box.width) / 560;
   expect(Number(await field(page, 'Dari tengah').inputValue()) * 10).toBeCloseTo(40 / perMm, -1);
   expect(Number(await field(page, 'Dari kerah').inputValue()) * 10).toBeCloseTo(80 + 30 / perMm, -1);
   expect((await look(page)).red.left).toBeGreaterThan(red.left + 30 / k);

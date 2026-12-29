@@ -22,8 +22,11 @@ export interface Shirt extends Omit<ShirtPhoto, 'data'> {
 
 /** Longest side of a photo of one's own. */
 const PHOTO_PIXELS = 1800;
-/** Of the shirt that comes with the app: a CC0 photo, made gray. */
-const BUILT_IN = { left: 0.257, right: 0.74, collar: 0.212 };
+/**
+ * Of the shirt that comes with the app: the front of the 3D model, made gray. A shirt that is worn bends away at the
+ * sides, so these are where they would be if it lay flat. A print then has the same size as in 3D.
+ */
+const BUILT_IN = { left: 0.1388, right: 0.8461, collar: 0.153 };
 /** A guess, until the lines are put in place. */
 const FIRST_GUESS = { left: 0.25, right: 0.75, collar: 0.2 };
 const DELAY_MS = 200;
