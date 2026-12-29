@@ -72,6 +72,10 @@ export const DEFAULT_SETTINGS = {
   bleed: 1,
   /** Also prints the marks on a sheet that is not going to be cut now. */
   printMarks: false,
+  /** From the blade to the dot of the laser, in mm across and along. Null while it was not measured. */
+  laser: null as Point | null,
+  /** The marks are aimed at with the laser instead of the blade. */
+  laserOn: false,
   gap: 3,
   margin: 5,
   offset: 0.25,

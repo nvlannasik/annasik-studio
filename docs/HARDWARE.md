@@ -37,6 +37,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 
 ### Laser (foto Noval, 30 Des 2026)
 - Ada laser titik merah di dudukan pisau, di sebelah kanan pisau dilihat dari depan. Titiknya jatuh sedikit di depan dan di kanan pisau.
+- Di menu Laser, V+ menyalakan dan V- mematikannya. Laser tetap menyala setelah keluar dari menu, dan saat kepala bergerak waktu tombol Test ditekan (dites Noval).
 
 ### Buku Jinka XL Pro 2 (dari Noval, 30 Des 2026)
 Bukan buku mesin ini, tetapi tombol panel dan urutan menunya sama. Isinya petunjuk, bukan bukti:
@@ -81,7 +82,7 @@ Mesin lain (723 dan 1353), untuk perbandingan:
 - Apakah ukuran potong sama tepat di kedua arah. X scale dan Y scale di panel berbeda 0,7%, yaitu sekitar 1 mm di 15 cm. Itu bisa saja koreksi pabrik yang benar. Tes: ukur kedua sisi kotak 15 cm sampai setengah milimeter. Tes pulpen tidak menunjukkannya, karena gambar dan potongannya dari mesin yang sama.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
 - Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
-- Kapan laser menyala. Pada 27 Des 2026 titiknya tidak terlihat saat mesin menyala, jadi mungkin hanya menyala di menu Laser. Belum diketahui apakah kepala bisa digeser dari app selama lasernya menyala, dan berapa jarak titik laser ke ujung pisau.
+- Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.
 - Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
 - Perintah contour cut otomatis dan bentuk tandanya. Tidak ditemukan dokumentasi publiknya (dicari 30 Des 2026). Cara paling pasti: merekam data USB saat Anycut menjalankan contour cut di Windows.
 

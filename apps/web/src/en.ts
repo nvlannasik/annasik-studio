@@ -450,8 +450,36 @@ export const en = {
   'Kecepatan dan tekanan mengikuti panel mesin.': 'Speed and force follow the panel of the machine.',
   'Hanya berlaku untuk HPGL. Sekarang mesin mengikuti panel.':
     'Only works with HPGL. The machine follows its panel now.',
-  'Belum terbukti didukung mesin ini. Mulai dari tekanan rendah, lalu cek dengan tes huruf F.':
-    'Not proven yet on this machine. Start with a low force, then check with Test letter F.',
+  'Jinka Pro 721 mengabaikan angka ini: kecepatan dan tekanannya hanya diatur di panel. Mesin lain mungkin memakainya, jadi mulai dari tekanan rendah.':
+    'The Jinka Pro 721 ignores these numbers: its speed and force are only set on the panel. Other machines may use them, so start with a low force.',
+  'Titik laser': 'Laser dot',
+  'Bidik tanda dengan titik merah': 'Aim at the marks with the red dot',
+  'Titik merah ada {across} di kanan dan {along} di depan pisau.':
+    'The red dot is {across} to the right of the blade and {along} in front of it.',
+  'Titik merah ada {across} di kanan dan {along} di belakang pisau.':
+    'The red dot is {across} to the right of the blade and {along} behind it.',
+  'Titik merah ada {across} di kiri dan {along} di depan pisau.':
+    'The red dot is {across} to the left of the blade and {along} in front of it.',
+  'Titik merah ada {across} di kiri dan {along} di belakang pisau.':
+    'The red dot is {across} to the left of the blade and {along} behind it.',
+  'Kalau mesinmu punya laser, tanda + di lembar cetak bisa dibidik dengan titik merahnya. Ukur dulu jaraknya dari pisau: pasang bahan bekas, lalu potong satu tanda +. Ukur lagi setelah pisau dilepas.':
+    'If your machine has a laser, you can aim at the + marks of a printed sheet with its red dot. First measure how far it is from the blade: load scrap material, then cut one +. Measure again after the blade was taken out.',
+  'Nyalakan laser di panel mesin: tekan Setup sampai menu Laser, lalu V+. Geser sampai titik merah tepat di tengah tanda + yang baru dipotong, lalu simpan. Jangan menatap langsung ke lasernya.':
+    'Turn on the laser on the panel of the machine: press Setup until the Laser menu, then V+. Move until the red dot is exactly in the middle of the + that was just cut, then save. Do not look straight into the laser.',
+  'Potong tanda + kecil': 'Cut a small +',
+  'Simpan letak laser': 'Save laser position',
+  'Sedang memotong tanda +': 'Cutting the +',
+  'Nyalakan laser, geser titiknya ke tengah tanda + tadi, lalu klik Simpan letak laser.':
+    'Turn on the laser, move its dot to the middle of that +, then click Save laser position.',
+  'Terlalu jauh dari tanda + tadi. Tepatkan titik merahnya di tanda itu dulu.':
+    'Too far from that +. Put the red dot exactly on it first.',
+  'Letak laser disimpan. Sekarang tanda + bisa dibidik dengan titik merah.':
+    'The laser position was saved. Now you can aim at the + marks with the red dot.',
+  'Lihat ujung pisau, bukan titik merah.': 'Watch the tip of the blade, not the red dot.',
+  'Titik merah tidak sampai ke tanda ini. Matikan “Bidik tanda dengan titik merah” di tab Mesin, lalu bidik tanda ini dengan ujung pisau.':
+    'The red dot does not reach this mark. Turn off “Aim at the marks with the red dot” in the Machine tab, then aim at this mark with the tip of the blade.',
+  'Tanda {n} dari 3: geser sampai titik merah tepat di tengah tanda silang **{place}**, lalu catat.':
+    'Mark {n} of 3: move until the red dot is exactly in the middle of the **{place}** cross mark, then record it.',
   'Kalibrasi ukuran': 'Size calibration',
   'Potong “Tes kotak 15 cm”, lalu ukur kotaknya. Kaki panjang huruf F di dalamnya searah gulungan.':
     'Cut “Test box 15 cm”, then measure the box. The long leg of the letter F in it points along the feed.',

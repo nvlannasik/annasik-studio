@@ -12,6 +12,8 @@ import {
   encodeDrawing,
   extent,
   footprint,
+  LASER_CROSS,
+  laserOffset,
   liftBlade,
   MAX_FEED_MM,
   MAX_TOOL_MM,
@@ -19,6 +21,7 @@ import {
   overlaps,
   type Path,
   type Point,
+  penDrawing,
   placeOn,
   placePaths,
   RegisterError,
@@ -61,6 +64,7 @@ import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
 import { setLanguage, t, tKnown } from './i18n';
 import { importSvg } from './importSvg';
+import { LaserPanel } from './LaserPanel';
 import { LayerPanel } from './LayerPanel';
 import { arrangeLayer, isUnpainted, useLayers, withoutFrame } from './layers';
 import { MachinePanel } from './MachinePanel';
@@ -334,6 +338,10 @@ export function App() {
   const [matrix, setMatrix] = useState<Matrix>();
   /** How it lay before another tool was put in. Still true if nobody moved it. */
   const [lastMatrix, setLastMatrix] = useState<Matrix>();
+  /** The cross that was just cut to measure the laser, and where the blade went after it. */
+  const [cross, setCross] = useState<{ at: Point; from: Point }>();
+  /** From the blade to what the marks are aimed at with: the dot of the laser, or the blade itself. */
+  const aim: Point = (settings.laserOn && settings.laser) || [0, 0];
   const forgetMarks = () => {
     setFound([]);
     setMatrix(undefined);
@@ -341,6 +349,7 @@ export function App() {
   const forgetSheet = () => {
     forgetMarks();
     setLastMatrix(undefined);
+    setCross(undefined);
   };
   // Any of these means another sheet, or that the position of the head is counted anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
@@ -620,8 +629,9 @@ export function App() {
     // Only where the head waits, and where the sheet is drawn. The cut follows the marks.
     session.setOrigin([Math.max(0, found[4]), Math.max(0, found[5])]);
   }
+  const lookAtBlade = aim[0] || aim[1] ? [t('Lihat ujung pisau, bukan titik merah.')] : [];
   function recordMark() {
-    const next = [...found, machine.head];
+    const next: Point[] = [...found, [machine.head[0] + aim[0], machine.head[1] + aim[1]]];
     if (next.length < 3) {
       setFound(next);
       return say(
@@ -649,6 +659,7 @@ export function App() {
                 { length: withUnit(moved, unit) },
               )
             : t('Cek dulu dengan Keliling desain.'),
+          ...lookAtBlade,
         ].join(' '),
       );
     } catch (e) {
@@ -664,10 +675,13 @@ export function App() {
       const { matrix, moved } = sameSheet(lastMatrix, marks[0]!, found[0]);
       placeSheet(matrix);
       say(
-        t(
-          'Letak lembar diketahui. Ujung alat ini berbeda {length} dari yang tadi, dan itu sudah diperhitungkan. Cek dulu dengan Keliling desain.',
-          { length: withUnit(moved, unit) },
-        ),
+        [
+          t(
+            'Letak lembar diketahui. Ujung alat ini berbeda {length} dari yang tadi, dan itu sudah diperhitungkan. Cek dulu dengan Keliling desain.',
+            { length: withUnit(moved, unit) },
+          ),
+          ...lookAtBlade,
+        ].join(' '),
       );
     } catch (e) {
       if (!(e instanceof RegisterError)) throw e;
@@ -690,7 +704,16 @@ export function App() {
     // From the first mark on, that one tells where the sheet is.
     const from = placeOn(before, first);
     const [atX, atY] = found[0] ?? from;
-    session.jog([x + atX - from[0], y + atY - from[1]], toMachine(settings));
+    const to: Point = [x + atX - from[0] - aim[0], y + atY - from[1] - aim[1]];
+    const at = toMachine(settings);
+    if (to[0] < 0 || to[0] > at.areaWidth || to[1] < 0)
+      return say(
+        t(
+          'Titik merah tidak sampai ke tanda ini. Matikan “Bidik tanda dengan titik merah” di tab Mesin, lalu bidik tanda ini dengan ujung pisau.',
+        ),
+        true,
+      );
+    session.jog(to, at);
   }
 
   async function connect() {
@@ -824,11 +847,30 @@ export function App() {
   function sendShapes(title: string, shapes: Point[][], done: string, penUp = false) {
     const options: EncodeOptions = { ...toJobOptions(settings, design, machine.origin), penUp };
     try {
-      send(title, encode(shapes, options), done);
+      return send(title, encode(shapes, options), done);
     } catch (e) {
       if (!(e instanceof EncodeError)) throw e;
       say(explainProblem(e, unit, limits), true);
     }
+  }
+  async function cutCross() {
+    const { origin } = machine;
+    setCross(undefined);
+    const result = await sendShapes(
+      t('Sedang memotong tanda +'),
+      penDrawing([LASER_CROSS], [], []),
+      t('Nyalakan laser, geser titiknya ke tengah tanda + tadi, lalu klik Simpan letak laser.'),
+    );
+    if (result === 'sent')
+      setCross({ at: [origin[0] + LASER_CROSS[0], origin[1] + LASER_CROSS[1]], from: origin });
+  }
+  function saveLaser() {
+    const laser = cross && laserOffset(cross.at, machine.head);
+    if (!laser)
+      return say(t('Terlalu jauh dari tanda + tadi. Tepatkan titik merahnya di tanda itu dulu.'), true);
+    changeSettings({ laser, laserOn: true });
+    setCross(undefined);
+    say(t('Letak laser disimpan. Sekarang tanda + bisa dibidik dengan titik merah.'));
   }
   const sent = t('Semua data terkirim. Tunggu mesin selesai memotong.');
   const sendTest = (shapes: Path[]) =>
@@ -1247,6 +1289,17 @@ export function App() {
                 clamps={clamps}
                 isLayered={isLayered}
                 onArrange={arrange}
+                laser={
+                  <LaserPanel
+                    settings={settings}
+                    onSettings={changeSettings}
+                    canCut={machine.connected && !machine.busy && !machine.moving}
+                    onCut={cutCross}
+                    isCut={!!cross}
+                    canSave={!!cross && !machine.moving && dist(cross.from, machine.head) > 0}
+                    onSave={saveLaser}
+                  />
+                }
               >
                 {settings.kind === 'polyflex' && (
                   <LayerPanel
@@ -1469,7 +1522,9 @@ export function App() {
                 <p>
                   <Rich
                     text={t(
-                      'Tanda {n} dari 3: geser pisau tepat di atas tanda silang **{place}**, lalu catat.',
+                      aim[0] || aim[1]
+                        ? 'Tanda {n} dari 3: geser sampai titik merah tepat di tengah tanda silang **{place}**, lalu catat.'
+                        : 'Tanda {n} dari 3: geser pisau tepat di atas tanda silang **{place}**, lalu catat.',
                       { n: found.length + 1, place: t(MARK_PLACES[found.length] ?? MARK_PLACES[0]) },
                     )}
                   />

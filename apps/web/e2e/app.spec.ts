@@ -1731,6 +1731,85 @@ async function recordMarks(page: Page) {
   await expect(page.getByRole('status')).toContainText('ukuran 100%, miring 0°');
 }
 
+test('the marks can be aimed at with the laser of the machine', async ({ page }) => {
+  await openPrintable(page);
+  const straight = await plt(page);
+  await disablePacing(page);
+  const cross = button(page, 'Potong tanda + kecil');
+  const save = button(page, 'Simpan letak laser');
+  const aim = page.getByLabel('Bidik tanda dengan titik merah');
+  const status = page.getByRole('status');
+  await expect(cross).toBeDisabled();
+  await connect(page);
+  await expect(aim).toHaveCount(0);
+  await cross.click();
+  await expect(status).toContainText('Nyalakan laser');
+  // A cross of 6 mm, with its middle 10 mm from the start.
+  expect(await received(page)).toBe('IN;PU0,0;PU400,280;PD400,520;PU;PU280,400;PD520,400;PU;PU0,0;');
+  // The blade is still where the machine left it, so nobody has aimed yet.
+  await expect(save).toBeDisabled();
+  await page.getByLabel('Langkah geser').selectOption('1 cm');
+  for (const name of ['kiri', 'kiri', 'atas', 'atas']) await button(page, `Geser ke ${name}`).click();
+  await save.click();
+  await expect(page.getByText('1 cm di kanan dan 1 cm di depan pisau')).toBeVisible();
+  await expect(aim).toBeChecked();
+  await expect(save).toHaveCount(0);
+
+  // The sheet lies like in the test with the blade. The blade is 1 cm further left and back than the dot.
+  await button(page, 'Ke nol').click();
+  for (const name of ['kiri', 'kiri', 'kiri', 'atas', 'atas']) await button(page, `Geser ke ${name}`).click();
+  await expect(page.getByText('sampai titik merah tepat di tengah tanda silang')).toBeVisible();
+  await button(page, 'Catat tanda 1').click();
+  await button(page, 'Geser ke tanda 2').click();
+  await expect(page.getByText('22,4 × 2 cm')).toBeVisible();
+  await button(page, 'Catat tanda 2').click();
+  await button(page, 'Geser ke tanda 3').click();
+  await expect(page.getByText('3 × 28,1 cm')).toBeVisible();
+  await button(page, 'Catat tanda 3').click();
+  await expect(status).toContainText('ukuran 100%, miring 0°');
+  await expect(status).toContainText('Lihat ujung pisau');
+  const before = (await received(page)).length;
+  await button(page, 'Potong sekarang').click();
+  await expect(status).toContainText('Semua data terkirim');
+  const moved = straight.replace('IN;', '').replace(/(P[UD])(\d+),(\d+);/g, (_, pen, along, across) => {
+    return `${pen}${Number(along) + 80},${Number(across) + 480};`;
+  });
+  expect((await received(page)).slice(before)).toBe(moved);
+
+  // Remembered, but it can be turned off.
+  await page.reload();
+  await tab(page, 'Mesin');
+  await expect(aim).toBeChecked();
+  await aim.uncheck();
+  await page.reload();
+  await tab(page, 'Mesin');
+  await expect(aim).not.toBeChecked();
+});
+
+test('a mark that the laser cannot reach is not passed off as reached', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage['jinka-studio'] = JSON.stringify({
+      ...JSON.parse(localStorage['jinka-studio']!),
+      laser: [-20, -10],
+      laserOn: true,
+      isSheet: true,
+      materialWidth: 594,
+      materialLength: 420,
+      printCut: true,
+      margin: 12,
+    });
+  });
+  await page.reload();
+  await addShape(page, 'Kotak');
+  await connect(page);
+  await page.getByLabel('Langkah geser').selectOption('1 cm');
+  for (const name of ['kiri', 'kiri', 'kiri', 'atas', 'atas']) await button(page, `Geser ke ${name}`).click();
+  await button(page, 'Catat tanda 1').click();
+  await button(page, 'Geser ke tanda 2').click();
+  await expect(page.getByRole('status')).toContainText('Titik merah tidak sampai');
+  await expect(page.getByText('3 × 2 cm')).toBeVisible();
+});
+
 test('a sheet that stayed in the machine needs only one mark', async ({ page }) => {
   await openPrintable(page);
   await tab(page, 'Objek');

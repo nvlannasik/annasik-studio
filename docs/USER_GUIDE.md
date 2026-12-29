@@ -177,6 +177,16 @@ This was not tested with a real printer yet. Start with one sheet.
 5. Check the reported size and tilt. The size should be close to 100%.
 6. Click **Trace border** to check, then **Cut now**.
 
+### Aim with a laser
+
+Some machines have a laser beside the blade. Its red dot is easier to put on a mark than the tip of the blade. The app only has to know how far the two are apart. Measure that once, at **Laser dot** in the **Machine** tab:
+
+1. Load scrap material with the blade in the holder, and click **Cut a small +**.
+2. Turn on the laser. On a Jinka Pro 721, press Setup until the Laser menu, then V+. It stays on when you leave the menu. V- turns it off. Do not look straight into it.
+3. Move until the red dot is exactly in the middle of the +, with the smallest step at the end. Click **Save laser position**.
+
+From then on **Aim at the marks with the red dot** is on: put the dot on each mark instead of the blade, and the app adds the distance by itself. **Trace border** still follows the blade, so watch its tip there. Measure again after the blade was taken out of the holder. The machine does not look for the marks by itself.
+
 ### With a pen instead of a printer
 
 1. Put a pen in the blade holder, and the right front corner of the sheet exactly at the start of the cut.
@@ -208,7 +218,7 @@ These are in the **Machine** tab.
 | **Blade offset** | Distance from the tip of the blade to its axis. Adjust it when corners come out round or with a tail | 0.25 mm |
 | **Overcut** | How far the cut goes on past its start, so that shapes close | 1 mm |
 | **Speed on the panel**, **Force on the panel** | Your note of what the panel of the machine says. Not sent. The speed is also used to estimate the time | |
-| **Set speed and force from here** | Send speed and force from the app. Not proven yet that the machine obeys | |
+| **Set speed and force from here** | Send speed and force from the app. The Jinka Pro 721 ignores them, so set them on its panel | |
 
 For a pen, set offset and overcut to 0. Drawing a sheet with **Draw with pen** does this by itself.
 

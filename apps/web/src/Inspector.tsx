@@ -48,6 +48,8 @@ interface InspectorProps {
   onArrange: (isFull: boolean) => void;
   /** Shown below the material. */
   children?: ReactNode;
+  /** Shown below the calibration. */
+  laser: ReactNode;
 }
 
 const QUARTERS = [0, 90, 180, 270];
@@ -70,6 +72,7 @@ export function Inspector({
   isLayered,
   onArrange,
   children,
+  laser,
 }: InspectorProps) {
   const { chosen, selected: p } = design;
   const id = p?.id ?? 0;
@@ -579,7 +582,7 @@ export function Inspector({
                 : s.language === 'dmpl'
                   ? t('Hanya berlaku untuk HPGL. Sekarang mesin mengikuti panel.')
                   : t(
-                      'Belum terbukti didukung mesin ini. Mulai dari tekanan rendah, lalu cek dengan tes huruf F.',
+                      'Jinka Pro 721 mengabaikan angka ini: kecepatan dan tekanannya hanya diatur di panel. Mesin lain mungkin memakainya, jadi mulai dari tekanan rendah.',
                     )}
             </p>
           </section>
@@ -587,6 +590,7 @@ export function Inspector({
           <section>
             <Calibration settings={s} onSettings={set} />
           </section>
+          {laser}
 
           <section>
             <details>

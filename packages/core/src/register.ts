@@ -91,3 +91,15 @@ export function sameSheet(before: Matrix, mark: Point, measured: Point): { matri
   const [a, b, c, d, e, f] = before;
   return { matrix: [a, b, c, d, e + measured[0] - x, f + measured[1] - y], moved };
 }
+
+/** A laser is in the same holder as the blade, so it is not further away than this. */
+const MAX_LASER_MM = 50;
+
+/**
+ * How far the dot of the laser is from the blade, from a cross that the blade cut and from where the blade is while the
+ * dot is on that cross. Null when that cannot be.
+ */
+export function laserOffset(cross: Point, blade: Point): Point | null {
+  const [across, along] = [cross[0] - blade[0], cross[1] - blade[1]];
+  return Math.hypot(across, along) <= MAX_LASER_MM ? [across, along] : null;
+}

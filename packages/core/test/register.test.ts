@@ -6,6 +6,7 @@ import {
   copyPlaces,
   type JobOptions,
   type LayoutItem,
+  laserOffset,
   layout,
   MARK_MARGIN_MM,
   type Matrix,
@@ -200,4 +201,12 @@ describe('a sheet that was not moved since its place was known', () => {
     expect(() => sameSheet(before, marks[0]!, [x - 8, y - 8])).toThrow(RegisterError);
     expect(() => sameSheet(before, marks[0]!, [Number.NaN, y])).toThrow(RegisterError);
   });
+});
+
+test('a laser beside the blade is measured with a cross that the blade cut', () => {
+  // The blade had to go left and back, so the dot is right of it and in front of it.
+  expect(laserOffset([10, 10], [25, 18])).toEqual([-15, -8]);
+  // Nobody has a laser that far away, so the dot was not on the cross.
+  expect(laserOffset([10, 10], [120, 10])).toBeNull();
+  expect(laserOffset([10, 10], [10, Number.NaN])).toBeNull();
 });
