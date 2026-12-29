@@ -40,6 +40,6 @@ Yang tidak ikut: tanda desimal di kolom isian, karena browser yang menentukannya
 ## Utang (ditunda, bukan dibatalkan)
 - **Tes dengan printer asli (Fase 4).** Mencatat tanda dan memotong mengikutinya sudah terbukti di mesin pada 25 Des 2026, dengan lembar yang digambar pulpen (lihat HARDWARE.md). Yang belum: lembar dari printer, karena printer Noval bermasalah. Sampai dites, jangan sebut Fase 4 selesai. Yang dibutuhkan: selisih garis potong terhadap cetakan di sisi kiri, kanan, atas, dan bawah dalam mm.
 - **Fakta mesin yang belum dicatat.** Lihat "Belum terbukti" di HARDWARE.md. Mesin mengabaikan kecepatan dan tekanan dari app (terbukti 30 Des 2026), dan app sekarang mengatakannya.
-- **Bidik tanda dengan laser.** Lolos tes otomatis (30 Des 2026), belum dites di mesin.
+- **Bidik tanda dengan laser.** Lolos tes otomatis (30 Des 2026), belum dites di mesin. Tes pertama: ukur jarak laser ke pisau. Arahnya mestinya kanan dan depan. Lalu gambar lembar dengan pulpen, bidik ketiga tandanya, potong, dan ukur selisihnya (target di bawah 1 mm).
 - **Lapisan warna polyflex.** Lolos tes otomatis, belum pernah dipotong. Urutan tesnya: dua warna pulpen di satu kertas dengan bingkai pelurus untuk mengukur tumpukannya, lalu polyflex 2 warna yang kecil di kain bekas.
 - **Tes potong yang belum dicatat hasilnya.** Teks font script yang digabung (syarat selesai Fase 1), PNG dengan garis tepi 2 mm (Fase 2), dan polyflex dengan cermin (Fase 3). Semua sudah lolos tes otomatis; yang belum ada hanya catatan hasil di mesin.

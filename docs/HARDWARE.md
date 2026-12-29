@@ -59,6 +59,7 @@ Dibaca dari berkas setelan biasa di dalam installer AnyCut Basic + Arms (2020), 
 - Tipe dengan pencari tanda: antara lain NXL 721AC, GC-720ABJ, dan JK-720ABJ. Setelannya HPGL dan diawali `JKARMS;IN;`.
 - Perintah mencari tandanya `TB25,x,y;CT1;`. Sebagian tipe mengirim `TB24;` lebih dulu. x dan y tampaknya jarak antar tanda. Kalau gagal, AnyCut mengirim `IN;PU400,400;`.
 - Tanda di setelan lama: empat siku L di pojok, panjang kaki 20 mm dan tebal 1 mm.
+- Kecepatan dan tekanan: untuk JK-721 dan NXL 721, perintah tekanannya kosong, dan pembuka datanya tidak memuat kecepatan maupun tekanan. Ini cocok dengan tes di mesin (keduanya diabaikan). Perintah `FS` hanya terisi di tipe lain: JKF-6090 dan tipe berkamera (GC-721CAM, GC-1351CAM). Perintah kecepatan DMPL `V` ada di setelan JK-721, tetapi tidak dipakai di pembukanya, dan belum dites di mesin.
 - Belum diketahui: jawaban mesin setelah mencari tanda, dan arti tepat x dan y.
 
 ### Dua video demo (dari Noval, 30 Des 2026)
