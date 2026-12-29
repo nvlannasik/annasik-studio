@@ -53,6 +53,14 @@ Mesin lain (723 dan 1353), untuk perbandingan:
 - Tandanya empat siku L di pojok desain. Pisau ditaruh di dalam siku kanan bawah, lalu mesin mencari keempat tanda sendiri.
 - Software: StarCut untuk CorelDraw (dengan dongle) atau Anycut Basic+Arms. Di Anycut ada pilihan "Manual" dan "Automatic ARMS".
 
+### Berkas setelan AnyCut (30 Des 2026)
+Dibaca dari berkas setelan biasa di dalam installer AnyCut Basic + Arms (2020), tanpa membongkar programnya. Ini petunjuk tentang tipe mesin, bukan bukti tentang mesin ini:
+- Tipe tanpa pencari tanda: JK-721 dan NXL 721. Setelannya DMPL, tanpa perintah pencari tanda.
+- Tipe dengan pencari tanda: antara lain NXL 721AC, GC-720ABJ, dan JK-720ABJ. Setelannya HPGL dan diawali `JKARMS;IN;`.
+- Perintah mencari tandanya `TB25,x,y;CT1;`. Sebagian tipe mengirim `TB24;` lebih dulu. x dan y tampaknya jarak antar tanda. Kalau gagal, AnyCut mengirim `IN;PU400,400;`.
+- Tanda di setelan lama: empat siku L di pojok, panjang kaki 20 mm dan tebal 1 mm.
+- Belum diketahui: jawaban mesin setelah mencari tanda, dan arti tepat x dan y.
+
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
 - Antarmuka USB-nya kelas printer (7), nomor 0, alternate 0, protokol 2 (dua arah).
@@ -84,7 +92,7 @@ Mesin lain (723 dan 1353), untuk perbandingan:
 - Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.
 - Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
-- Perintah contour cut otomatis dan bentuk tandanya. Tidak ditemukan dokumentasi publiknya (dicari 30 Des 2026). Cara paling pasti: merekam data USB saat Anycut menjalankan contour cut di Windows.
+- Apakah mesin ini mengenal perintah contour cut otomatis (lihat "Berkas setelan AnyCut"). Belum pernah dikirim ke mesin.
 
 ## Protokol
 - HPGL absolut: `IN;` `PUx,y;` `PDx,y;` `PU;`. Satu titik per perintah.
