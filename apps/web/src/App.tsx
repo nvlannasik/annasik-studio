@@ -72,6 +72,7 @@ import { MachinePanel } from './MachinePanel';
 import { MockupPanel } from './MockupPanel';
 import { MockupView } from './MockupView';
 import { coversMark, MARK_PLACES, marksOn, REGISTER_PROBLEMS } from './marks';
+import { NameList } from './NameList';
 import { ObjectList } from './ObjectList';
 import { Preview } from './Preview';
 import { PrintCut } from './PrintCut';
@@ -156,6 +157,8 @@ export function App() {
   const [cut, setCut] = useState<{ length: number; ids: number[]; places: Point[] } | null>(null);
   const [details, setDetails] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  /** Kept when the names were made, for when that is undone. The key closes the list again. */
+  const [names, setNames] = useState({ list: '', key: 0 });
   const fileInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const device = useRef<USBDevice | SerialPort | null>(null);
@@ -1293,6 +1296,27 @@ export function App() {
                 unit={unit}
                 design={design}
                 onError={fail}
+              />
+            )}
+            {tab === 'object' && !isLocked && chosen.some((o) => o.text) && (
+              <NameList
+                key={`names ${names.key}`}
+                texts={chosen.filter((o) => o.text)}
+                list={names.list}
+                onList={(list) => setNames({ ...names, list })}
+                onMake={async (rows) => {
+                  try {
+                    await design.makeForAll(chosen, rows, settings.gap, room);
+                    setNames({ ...names, key: names.key + 1 });
+                    say(
+                      t('Dibuat untuk {n} orang. Klik Urungkan kalau ada yang mau diubah.', {
+                        n: rows.length,
+                      }),
+                    );
+                  } catch (e) {
+                    fail(e);
+                  }
+                }}
               />
             )}
             {tab !== 'shirt' && !(tab === 'object' && isLocked) && (

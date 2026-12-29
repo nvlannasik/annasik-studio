@@ -227,6 +227,21 @@ export function alignItems<T extends Placed>(
   return items.map((item) => ({ ...item, [name]: tidy(item[name] + moves.get(item)!) }));
 }
 
+/** Places things of different sizes in rows, in the order they come, such as names in the order of a list. */
+export function flowPlaces(sizes: { w: number; h: number }[], gap: number, availableWidth: number): Point[] {
+  let [across, along, tallest] = [0, 0, 0];
+  return sizes.map(({ w, h }) => {
+    if (across > 0 && across + w > availableWidth) {
+      along += tallest + gap;
+      [across, tallest] = [0, 0];
+    }
+    const place: Point = [across, along];
+    across += w + gap;
+    tallest = Math.max(tallest, h);
+    return place;
+  });
+}
+
 /** Where a new object does not cover the others: beside them, or behind them when the material is too narrow. */
 export function findSpot(
   items: Placed[],

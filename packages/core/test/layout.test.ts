@@ -3,6 +3,7 @@ import {
   bounds,
   copyPlaces,
   findSpot,
+  flowPlaces,
   type LayoutItem,
   layout,
   mirrorItems,
@@ -142,4 +143,23 @@ test('the edge of a box runs over what it only partly surrounds', () => {
   expect(at(200, 20)).toBe(false);
   expect(at(110, 20)).toBe(false);
   expect(at(10, 10)).toBe(false);
+});
+
+test('things of different sizes follow each other, and go on behind the tallest when the row is full', () => {
+  const sizes = [
+    { w: 40, h: 10 },
+    { w: 30, h: 20 },
+    { w: 50, h: 10 },
+    { w: 200, h: 10 },
+    { w: 10, h: 10 },
+  ];
+  expect(flowPlaces(sizes, 5, 100)).toEqual([
+    [0, 0],
+    [45, 0],
+    [0, 25],
+    // Too wide for any row, so it has one of its own.
+    [0, 40],
+    [0, 55],
+  ]);
+  expect(flowPlaces([], 5, 100)).toEqual([]);
 });

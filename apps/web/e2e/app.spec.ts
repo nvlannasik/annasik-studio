@@ -321,6 +321,83 @@ async function cutLengthOf(page: Page) {
 }
 const objects = (page: Page) => page.getByRole('list', { name: 'Objek' }).getByRole('listitem');
 
+/** A text in capitals of this height. Waits for its letters, because the height follows from them. */
+async function addCapitals(page: Page, words: string, height: string, along = '0.5') {
+  const text = page.getByLabel('Teks', { exact: true });
+  await button(page, 'Tambah teks').click();
+  await expect(text).toHaveValue('Nama');
+  await text.fill(words);
+  await page.getByLabel('Font', { exact: true }).selectOption('Bebas Neue');
+  await expect(page.getByLabel('Tinggi', { exact: true })).toHaveValue(/^3\.[5-7]\d*$/);
+  await page.getByLabel('Tinggi', { exact: true }).fill(height);
+  await page.getByLabel('Dari tepi depan').fill(along);
+}
+
+test('a list of names makes one sticker for each person', async ({ page }) => {
+  await addCapitals(page, 'H', '5');
+  await page.getByText('Daftar nama').click();
+  const list = page.getByLabel('Nama', { exact: true });
+  await expect(button(page, 'Buat untuk 0 orang')).toBeDisabled();
+  await list.fill('HI\n\nHIH\nHHHH');
+  await button(page, 'Buat untuk 3 orang').click();
+  await expect(page.getByRole('status')).toContainText('Dibuat untuk 3 orang');
+  await expect(objects(page)).toHaveText([/HI/, /HIH/, /HHHH/]);
+  // 2, 3 and 4 letters that do not touch, all of them 5 cm high.
+  await expect.poll(async () => cuts(await plt(page))).toBe(9);
+  for (const i of [0, 1, 2]) {
+    await objects(page).nth(i).click();
+    await expect(page.getByLabel('Tinggi', { exact: true })).toHaveValue('5');
+  }
+  // The cost is that of three.
+  await tab(page, 'Bahan');
+  await page.getByText('Biaya dan harga jual').click();
+  await expect(page.getByLabel('Isi satu desain')).toHaveValue('3');
+
+  // One step back, and the list is still there.
+  await button(page, 'Urungkan').click();
+  await expect(objects(page)).toHaveText([/H/]);
+  await tab(page, 'Objek');
+  await page.getByText('Daftar nama').click();
+  await expect(list).toHaveValue('HI\n\nHIH\nHHHH');
+});
+
+test('a name and a number are filled together, and keep their place to each other', async ({ page }) => {
+  await tab(page, 'Bahan');
+  await page.getByLabel('Cermin seluruh desain').check();
+  await addCapitals(page, 'HIH', '3', '12');
+  await addCapitals(page, '11', '10');
+  await objects(page).first().click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await button(page, 'Rata tengah').click();
+  await page.getByText('Daftar nama').click();
+  await expect(page.getByText('dipisah koma: HIH, 11.')).toBeVisible();
+  const list = page.getByLabel('Nama', { exact: true });
+  await list.fill('HIH, 11, XL');
+  await expect(page.getByText('Baris 1 punya lebih banyak kolom')).toBeVisible();
+  await list.fill('HIH, 11\nHHHHHHHH, 1\nHI');
+  await button(page, 'Buat untuk 3 orang').click();
+  await expect(button(page, 'Grup 2 objek')).toHaveCount(2);
+  const place = async (words: string) => {
+    await objects(page)
+      .getByRole('button', { name: words, exact: true })
+      .click();
+    const [across, along, width] = await Promise.all(
+      ['Dari tepi kanan', 'Dari tepi depan', 'Lebar'].map(async (name) =>
+        Number(await page.getByLabel(name, { exact: true }).inputValue()),
+      ),
+    );
+    return { middle: across! + width! / 2, along: along! };
+  };
+  for (const [name, number] of [
+    ['HIH', '11'],
+    ['HHHHHHHH', '1'],
+  ] as const) {
+    const [above, below] = [await place(name), await place(number)];
+    expect(above.middle).toBeCloseTo(below.middle, 1);
+    expect(above.along - below.along).toBeCloseTo(11.5, 1);
+  }
+});
+
 test('text and SVG are cut together in one job', async ({ page }) => {
   await openSample(page);
   await button(page, 'Tambah teks').click();

@@ -6,6 +6,7 @@ import {
   cornerOf,
   extent,
   findSpot,
+  flowPlaces,
   footprint,
   frameAround,
   type JoinedColor,
@@ -17,6 +18,7 @@ import {
   type Path,
   type Point,
   pack,
+  placePaths,
   rotateItems,
   type ShapeSpec,
   shapePaths,
@@ -281,6 +283,26 @@ async function outline(spec: TextSpec, choice: FontChoice): Promise<Outlines> {
   };
 }
 
+/** The same text object with other words, in letters of the same size, on the same line and around the same middle. */
+async function reworded(
+  o: DesignObject,
+  words: string,
+  font: FontChoice,
+  mirror: boolean,
+): Promise<DesignObject> {
+  const text = { ...o.text!, spec: { ...o.text!.spec, text: words } };
+  const outlines = await outline(text.spec, font);
+  // Without letters nothing is cut, and the notes tell why.
+  if (!outlines.paths.length || !o.paths.length) return { ...o, text, ...outlines };
+  const box = bounds(outlines.paths);
+  const next = { ...o, text, ...outlines, box, ...sizeOf(box, text.scale) };
+  /** The letters stand on 0. */
+  const middle = (of: DesignObject) =>
+    placePaths(of, [{ closed: false, pts: [[of.box.x + of.box.w / 2, 0]] }], mirror)[0]!.pts[0]!;
+  const [before, after] = [middle(o), middle(next)];
+  return { ...next, across: o.across + before[0] - after[0], along: o.along + before[1] - after[1] };
+}
+
 /** Everything that is cut together. */
 export function useDesign(
   onError: (e: unknown) => void,
@@ -458,6 +480,46 @@ export function useDesign(
         gap,
         availableWidth,
       );
+    },
+    /** Replaces the objects by a copy for every row, with its words in their texts. Empty words leave a text out. */
+    async makeForAll(from: DesignObject[], rows: string[][], gap: number, availableWidth: number) {
+      const texts = from.filter((o) => o.text);
+      const made = await Promise.all(
+        rows.map(async (row) => {
+          const group = from.length > 1 ? newId() : undefined;
+          const members = await Promise.all(
+            from.map((o) => {
+              if (!o.text) return o;
+              const words = row[texts.indexOf(o)];
+              const font = fonts.find((f) => f.id === o.text!.spec.fontId)!;
+              return words ? reworded(o, words, font, mirror) : null;
+            }),
+          );
+          return members.flatMap((o) => {
+            if (!o) return [];
+            if (o.text) outlined.current.add(o.text.spec);
+            const { group: _, ...rest } = o;
+            return { ...rest, id: newId(), ...(group !== undefined && { group }) };
+          });
+        }),
+      );
+      const ids = from.map((o) => o.id);
+      step((c) => {
+        const others = c.objects.filter((o) => !ids.includes(o.id));
+        const boxes = made.map(extent);
+        const used = others.length ? extent(others) : null;
+        const start = used ? used.y + used.h + gap : 0;
+        const places = flowPlaces(boxes, gap, availableWidth);
+        const placed = made.flatMap((members, i) =>
+          members.map((o) => ({
+            ...o,
+            across: tidy(o.across - boxes[i]!.x + places[i]![0]),
+            along: tidy(o.along - boxes[i]!.y + places[i]![1] + start),
+          })),
+        );
+        return { ...c, objects: [...others, ...placed], pieces: rows.length };
+      });
+      setSelection({ ids: [], isNew: false });
     },
     /** Placed beside the design, because objects on top of each other would be cut twice. */
     duplicate(from: DesignObject[], gap: number, availableWidth: number) {

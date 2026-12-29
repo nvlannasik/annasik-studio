@@ -801,4 +801,20 @@ export const en = {
   'Ongkos lain misalnya kerja, tinta, dan listrik.': 'Other costs are for example work, ink and electricity.',
   'Isi satu desain adalah jumlah kaos atau stiker jadi di dalamnya. Dikalikan dengan Jumlah di Susunan.':
     'Items in one design is how many finished shirts or stickers it holds. It is multiplied by Copies under Layout.',
+  'Daftar nama': 'List of names',
+  'Satu orang per baris, dipisah koma: {columns}.': 'One person per line, separated by commas: {columns}.',
+  'Satu nama per baris. Semuanya memakai huruf dan tinggi yang sama.':
+    'One name per line. All get the same font and letter height.',
+  'Objek yang dipilih dibuat ulang untuk setiap orang, dengan teksnya diganti. Untuk nama dan nomor, pilih keduanya dulu.':
+    'The chosen objects are made again for every person, with other words in their texts. For a name and a number, choose both first.',
+  'Daftar bisa disalin langsung dari Excel atau Google Sheets.':
+    'A list can be copied straight from Excel or Google Sheets.',
+  'Atur font, ukuran, dan warnanya sebelum membuat. Kalau ada yang mau diubah untuk semua, klik Urungkan, ubah, lalu buat lagi. Daftarnya masih ada.':
+    'Set the font, size and color before you make them. To change something for everyone, click Undo, change it, and make them again. The list is still there.',
+  'Baris {lines} punya lebih banyak kolom daripada teks yang dipilih ({n}).':
+    'Line {lines} has more columns than there are chosen texts ({n}).',
+  'Paling banyak {n} orang sekaligus.': 'At most {n} people at once.',
+  'Buat untuk {n} orang': 'Make for {n} people',
+  'Dibuat untuk {n} orang. Klik Urungkan kalau ada yang mau diubah.':
+    'Made for {n} people. Click Undo if something has to change.',
 } as const;

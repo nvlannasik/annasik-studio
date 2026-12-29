@@ -90,6 +90,17 @@ In a gradient, change the colors at both ends. An SVG with changed colors is pri
 
 Choose a bundled font, upload a TTF or OTF file, or use one from the computer. **Lines to cut** sets what is cut: the letters, the letters and an outline, or only the outline.
 
+### A list of names
+
+For jerseys, or name stickers for a whole class.
+
+1. Make the design for one person, with the font, the letter height and the color you want. A name with a number is two texts: set the longest name first, to see that it is not too wide.
+2. Choose the text. For a name and a number, choose both, and anything else that everyone gets.
+3. Open **List of names** in the **Object** tab and type one person per line, such as `Budi, 10`. A list copied from Excel or Google Sheets works too. The columns follow the order in the list of objects, and the hint above the box shows it.
+4. Click **Make for … people**. Everyone gets the same letter height. A name stays around the middle of the design, and what belongs to one person is a group.
+
+To change something for everyone, click **Undo**, change it, and make them again. The list is still there until you close the app. For a single color of vinyl, keep **Split the design by color** off, because a long list makes the drawing it works from less sharp.
+
 ## Material and layout
 
 All of this is in the **Material** tab.
