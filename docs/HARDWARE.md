@@ -46,6 +46,12 @@ Bukan buku mesin ini, tetapi tombol panel dan urutan menunya sama. Isinya petunj
 - Kecepatan dan tekanan diatur dengan tombol panel. Untuk pisau 60 derajat: offset 0,23 mm dan overcut 0,5 mm. Pisau keluar sekitar 0,5 mm.
 - Roda penjepit 3 sampai 5 cm dari tepi bahan, dan tidak di sambungan dua roller.
 
+### Buku Jinka XL Pro V, tipe yang otomatis (dari Noval, 30 Des 2026)
+Mesin lain (723 dan 1353), untuk perbandingan:
+- Menu Laser tidak dinyalakan dengan tangan: "sensor auto contour akan otomatis mendeteksi mark".
+- Tandanya empat siku L di pojok desain. Pisau ditaruh di dalam siku kanan bawah, lalu mesin mencari keempat tanda sendiri.
+- Software: StarCut untuk CorelDraw (dengan dongle) atau Anycut Basic+Arms. Di Anycut ada pilihan "Manual" dan "Automatic ARMS".
+
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
 - Antarmuka USB-nya kelas printer (7), nomor 0, alternate 0, protokol 2 (dua arah).
@@ -76,7 +82,7 @@ Bukan buku mesin ini, tetapi tombol panel dan urutan menunya sama. Isinya petunj
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
 - Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Kapan laser menyala. Pada 27 Des 2026 titiknya tidak terlihat saat mesin menyala, jadi mungkin hanya menyala di menu Laser. Belum diketahui apakah kepala bisa digeser dari app selama lasernya menyala, dan berapa jarak titik laser ke ujung pisau.
-- Apakah ada sensor yang bisa membaca tanda sendiri. Bertentangan: di foto, modul lasernya hanya terlihat punya dua kabel (merah dan hitam), cukup untuk lampu saja. Tetapi buku XL Pro 2 menyebut "Contour Cut Sensor: Ada", dan software Anycut memakai pilihan mesin "Jinka-ARMS V3". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
+- Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
 - Perintah contour cut otomatis dan bentuk tandanya. Tidak ditemukan dokumentasi publiknya (dicari 30 Des 2026). Cara paling pasti: merekam data USB saat Anycut menjalankan contour cut di Windows.
 
 ## Protokol
