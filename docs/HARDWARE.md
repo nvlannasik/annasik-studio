@@ -1,6 +1,6 @@
 # Mesin: Jinka Pro Series 721
 
-Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offline/Pause, Setup, Test, Origin, MOVE, F+/F-, V+/V-.
+Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **Jinka XL721E** (dibaca Noval, 30 Des 2026). Panel: Reset, Offline/Pause, Setup, Test, Origin, MOVE, F+/F-, V+/V-.
 
 ## Terbukti di mesin ini (24 Des 2026)
 - macOS (Apple Silicon) melihatnya sebagai `STM32 USB DEVICE`, VID `0x0483` (1155), PID `0x5750` (22352). Tidak ada `/dev/cu.*`: ini BUKAN port serial. Driver CH340 tidak relevan.
@@ -103,7 +103,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
 - Kapasitas buffer. v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.
-- Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
+- Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: halaman produk XL-721E dari Kaxing menulis "semi-automatic contour cutting with laser eye", jadi tandanya dibidik dengan tangan. Selain itu, modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
 - Apakah mesin ini mengenal perintah contour cut otomatis (lihat "Berkas setelan AnyCut"). Belum pernah dikirim ke mesin.
 
 ## Protokol
@@ -122,6 +122,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Bentuk kecil dipotong sebelum bentuk yang mengelilinginya.
 
 ## Rujukan mesin sejenis
+- https://hfkaxing.en.made-in-china.com/product/tjDnGexlvfVv/China-Kaxing-Drawing-Graphic-Text-Pattern-Cutting-Plotter-with-USB-Driver.html (XL-721E, halaman produk)
 - https://github.com/CodeBrauer/cutting-plotter-macos (SK-720L, kelas printer, HPGL)
 - https://github.com/mcmartnor/vevor-cutter-macos (VID/PID sama tetapi chip CH554, perilaku bisa berbeda)
 - https://blog.abysm.org/2021/03/vinyl-cutter-driver/ (0483:5750 = printer, 0483:5740 = COM virtual)
