@@ -23,9 +23,10 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Pisau terangkat setelah batal dari app, menurut Noval.
 - Setelah Batalkan ditekan, mesin berhenti dalam sekitar 3 sampai 5 detik menurut Noval. App membatasi data yang dikirim lebih dulu ke sekitar 3 detik gerakan. Satu garis yang sangat panjang bisa membuatnya lebih lama; itu belum dites.
 
-### Angka di panel (dibaca Noval, 29 Des 2026)
-- Kecepatan 57 mm/s, tekanan 85 gram.
-- Kecepatan sebenarnya bukan 57 mm/s. Dengan 20 mm/s dan 80 gram dari app (`VS20;FS80;`), satu sisi lurus 15 cm selesai dalam 1,5 detik (diukur Noval, 30 Des 2026), jadi rata-rata sekitar 100 mm/s. Itu juga bukan 20 mm/s. Sebabnya belum diketahui, lihat "Belum terbukti". Sampai jelas, biarkan "Kecepatan di panel" di app 100.
+### Kecepatan dan tekanan (29 dan 30 Des 2026)
+- Angka di panel menurut Noval: kecepatan 57 mm/s, tekanan 85 gram.
+- **Mesin mengabaikan kecepatan dari app.** Satu sisi lurus 15 cm selesai dalam 1,5 detik dengan `VS20` dan 1,4 detik dengan `VS2` (diukur Noval dengan stopwatch). Kalau `VS` dipakai, waktunya mestinya jauh berbeda. Kecepatan diatur dari panel.
+- Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
 ### Di Raspberry Pi (26 Des 2026)
 - Raspberry Pi 4B dengan Ubuntu 24 mengenali mesin tanpa driver tambahan. Kernel memasang `usblp` sebagai `usblp0` (USB full speed, pembuat `XILI`).
@@ -43,11 +44,11 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - Letak tanda + ketiga tetap dihitung 2 cm dari ujung lembaran (`MARKS_END_MM`), supaya cocok dengan lembar yang sudah dicetak atau digambar.
 
 ## Belum terbukti (tanyakan atau tes)
-- Apakah angka kecepatan 100 mm/s dan tekanan 80 gram dari app benar dipakai mesin, atau mesin tetap mengikuti panelnya. Hasil potong yang baik saja tidak membuktikannya. Tes pertama (30 Des 2026) belum memutuskan: `VS20` memberi sekitar 100 mm/s. Mungkin `VS` dibaca sebagai cm/s (200 mm/s, lebih lambat di jarak pendek karena percepatan), mungkin diabaikan. Tes berikutnya: "Satuan kecepatan mesin" cm/s dengan kecepatan tetap 20, sehingga app mengirim `VS2`. Satu sisi lurus kotak 15 cm sekitar 7,5 detik berarti `VS` dipakai dan satuannya cm/s; tetap 1,5 detik berarti `VS` diabaikan. Ukur satu sisi, bukan waktu totalnya, karena app mengirim bertahap menurut angkanya sendiri.
+- Apakah mesin memakai tekanan dari app (`FS`). Angka app (80 gram) dan panel (85 gram) terlalu dekat untuk dibedakan dari hasil potong. Pada VEVOR SK-720L, tekanan hanya dari panel. Tes: potong bentuk yang sama dengan 30 lalu 80 gram dari app tanpa mengubah panel.
+- Hubungan angka kecepatan di panel dengan kecepatan sebenarnya. Tes: turunkan angka di panel, lalu ukur lagi satu sisi 15 cm.
 - Setelan v1 yang akhirnya dipakai saat berhasil (HPGL atau DMPL, sinyal aktivasi CDC menyala atau tidak). Diasumsikan bawaan.
 - Nomor endpoint USB. App menampilkannya saat terhubung. Kelas antarmukanya sudah terbukti.
 - Mengirim ke mesin dari Raspberry Pi lewat `/dev/usb/lp0`, dan apakah sambungan USB-nya stabil selama satu potongan penuh.
-- `VS` (kecepatan) dan `FS` (tekanan). Pada VEVOR SK-720L, `VS` bekerja dan tekanan hanya dari panel. Satuan `VS` berbeda antarmesin.
 - Cetak lalu potong dengan printer asli: skala dan ketelitian printernya, dan selisih akhir garis potong terhadap cetakan. Targetnya di bawah 1 mm. Mencatat tanda dan memotongnya sudah terbukti dengan pulpen.
 - Lapisan warna polyflex: apakah tumpukannya benar sekitar 1 mm di hasil potong, dan apakah 1 mm cukup untuk ketelitian heat press.
 - Apakah tombol Origin menggeser batas gerak mesin sendiri. Anggap tidak: batas ujung 69 cm harus dijaga app.
