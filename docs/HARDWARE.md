@@ -29,6 +29,11 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Panel: Reset, Offlin
 - **Mesin mengabaikan tekanan dari app.** Tes huruf F dengan 30 dan 80 gram dari app, panel tetap 85 gram, memberi potongan yang sama menurut Noval (30 Des 2026, dinilai dengan mata). Tekanan diatur dari panel.
 - Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
+### Layar panel mulai rusak (30 Des 2026)
+- Menurut Noval, layarnya sudah buyar, angkanya sulit dibaca, dan mungkin nanti mati. Karena kecepatan dan tekanan hanya bisa diatur di panel, jangan membuat alur yang mengharuskan layar terbaca.
+- Belum diketahui: perubahan angka per sekali tekan F+/F- dan V+/V-, angka terendahnya, dan apakah angka itu serta laser tetap tersimpan setelah mesin dimatikan. Catat selagi layarnya masih terbaca.
+- Jangan masuk menu Setup tanpa bisa membaca layar: V+/V- di menu yang salah bisa mengubah X scale atau Y scale.
+
 ### Menu Setup (dibaca Noval, 30 Des 2026)
 - Isinya: bahasa, X scale 10096 dan Y scale 10025, Virtual COM N, Printer Y, SD file (No SD), Laser. Tidak ada pilihan untuk menerima kecepatan atau tekanan dari komputer.
 - **Jangan ubah X scale dan Y scale.** Kalibrasi 39,474 unit/mm diukur dengan angka itu. Kalau berubah, ukuran potong ikut berubah dan perlu dikalibrasi ulang.
