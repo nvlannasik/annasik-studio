@@ -50,8 +50,6 @@ interface InspectorProps {
   children?: ReactNode;
   /** Shown below the calibration. */
   laser: ReactNode;
-  /** Shown last. */
-  speedTest: ReactNode;
 }
 
 const QUARTERS = [0, 90, 180, 270];
@@ -75,7 +73,6 @@ export function Inspector({
   onArrange,
   children,
   laser,
-  speedTest,
 }: InspectorProps) {
   const { chosen, selected: p } = design;
   const id = p?.id ?? 0;
@@ -708,7 +705,6 @@ export function Inspector({
               </CheckField>
             </details>
           </section>
-          {speedTest}
         </>
       )}
     </>

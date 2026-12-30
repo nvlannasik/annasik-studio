@@ -28,6 +28,8 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - Angka di panel menurut Noval: kecepatan 57 mm/s, tekanan 85 gram.
 - **Mesin mengabaikan kecepatan dari app.** Satu sisi lurus 15 cm selesai dalam 1,5 detik dengan `VS20` dan 1,4 detik dengan `VS2` (diukur Noval dengan stopwatch). Kalau `VS` dipakai, waktunya mestinya jauh berbeda. Kecepatan diatur dari panel.
 - **Mesin mengabaikan tekanan dari app.** Tes huruf F dengan 30 dan 80 gram dari app, panel tetap 85 gram, memberi potongan yang sama menurut Noval (30 Des 2026, dinilai dengan mata). Tekanan diatur dari panel.
+- **Perintah kecepatan DMPL `V` juga diabaikan.** Garis bolak-balik (sekitar 30 cm) selesai dalam 3,6 detik dengan `V5` dan 3,4 detik dengan `V20`, panel seharusnya di 57 (diukur Noval dengan pulpen, 31 Des 2026). Selisihnya sekecil ketelitian stopwatch. Jadi kecepatan hanya bisa diatur dari panel, dalam HPGL maupun DMPL. Tesnya sudah dihapus dari app (ada di commit `6a672e3`).
+- **Mesin mengenal DMPL.** Tes di atas dikirim dalam DMPL dan selesai digambar (31 Des 2026). Ukuran dan potongan dalam DMPL belum diperiksa; app tetap memakai HPGL.
 - **Angka kecepatan di panel memang mengatur kecepatan, tetapi tidak sebanding.** Dengan panel 20 mm/s, satu sisi 15 cm selesai dalam 6 detik, yaitu sekitar 25 mm/s (diukur Noval dengan pulpen, 31 Des 2026). Dengan panel 57, sekitar 100 mm/s. Jadi isi "Kecepatan di panel" di app dengan kecepatan sebenarnya: 25 untuk panel 20, 100 untuk panel 57. Kalau angkanya terlalu tinggi, app mengirim terlalu jauh di depan dan Batalkan jadi lebih lambat. Angka lain belum diukur.
 - Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
@@ -88,7 +90,7 @@ Dibaca dari berkas setelan biasa di dalam installer AnyCut Basic + Arms (2020), 
 - Tipe dengan pencari tanda: antara lain NXL 721AC, GC-720ABJ, dan JK-720ABJ. Setelannya HPGL dan diawali `JKARMS;IN;`.
 - Perintah mencari tandanya `TB25,x,y;CT1;`. Sebagian tipe mengirim `TB24;` lebih dulu. x dan y tampaknya jarak antar tanda. Kalau gagal, AnyCut mengirim `IN;PU400,400;`.
 - Tanda di setelan lama: empat siku L di pojok, panjang kaki 20 mm dan tebal 1 mm.
-- Kecepatan dan tekanan: untuk JK-721 dan NXL 721, perintah tekanannya kosong, dan pembuka datanya tidak memuat kecepatan maupun tekanan. Ini cocok dengan tes di mesin (keduanya diabaikan). Perintah `FS` hanya terisi di tipe lain: JKF-6090 dan tipe berkamera (GC-721CAM, GC-1351CAM). Perintah kecepatan DMPL `V` ada di setelan JK-721, tetapi tidak dipakai di pembukanya, dan belum dites di mesin.
+- Kecepatan dan tekanan: untuk JK-721 dan NXL 721, perintah tekanannya kosong, dan pembuka datanya tidak memuat kecepatan maupun tekanan. Ini cocok dengan tes di mesin (keduanya diabaikan). Perintah `FS` hanya terisi di tipe lain: JKF-6090 dan tipe berkamera (GC-721CAM, GC-1351CAM). Perintah kecepatan DMPL `V` ada di setelan JK-721, tetapi tidak dipakai di pembukanya. Di mesin ini `V` diabaikan (dites 31 Des 2026).
 - Belum diketahui: jawaban mesin setelah mencari tanda, dan arti tepat x dan y.
 
 ### Dua video demo (dari Noval, 30 Des 2026)

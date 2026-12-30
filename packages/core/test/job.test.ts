@@ -12,7 +12,6 @@ import {
   type LayoutItem,
   type Path,
   type Point,
-  speedLine,
   testBox,
   testShape,
   toolpath,
@@ -384,20 +383,5 @@ describe('cutting every line twice', () => {
     expect(twice.paths).toEqual(once.paths);
     expect(twice.shapeCount).toBe(once.shapeCount);
     expect(twice.feedLength).toBe(once.feedLength);
-  });
-});
-
-describe('the speed command of DMPL', () => {
-  const dmpl = { ...defaults.machine, language: 'dmpl' as const };
-  const line = [speedLine()];
-
-  test('comes before the first move, and only in DMPL', () => {
-    expect(text(encode(line, { machine: dmpl, origin: [0, 0], velocity: 5 }))).toBe(
-      ';:H A L0 EC1 U V5;U0,0 U200,200 D200,6200 D400,6200 D400,200 U U0,0 ',
-    );
-    expect(text(encode(line, { machine: defaults.machine, origin: [0, 0], velocity: 5 }))).not.toContain('V');
-  });
-  test.each([0, -1, 1.5, 100, Number.NaN])('%s is refused', (velocity) => {
-    expect(() => encode(line, { machine: dmpl, origin: [0, 0], velocity })).toThrow(EncodeError);
   });
 });

@@ -242,8 +242,6 @@ These are in the **Machine** tab.
 
 For a pen, set offset and overcut to 0. Drawing a sheet with **Draw with pen** does this by itself.
 
-**Speed test in DMPL** is an experiment. It draws a line at two speeds in another command language, to find out whether your machine takes its speed from the app that way. The steps are in the panel. Use a pen.
-
 To check the size, click **Test box 15 cm**, measure the box with a ruler, and fill in the result at **Size calibration** in the same tab.
 
 ## Files and shortcuts

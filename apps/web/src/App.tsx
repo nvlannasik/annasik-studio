@@ -29,7 +29,6 @@ import {
   register,
   runsOver,
   sameSheet,
-  speedLine,
   testBox,
   testShape,
   toPlt,
@@ -82,7 +81,6 @@ import { ProcessPanel, type Run } from './ProcessPanel';
 import { artOf } from './pictures';
 import { type Project, readProject, writeProject } from './project';
 import { Rich } from './Rich';
-import { SpeedTest } from './SpeedTest';
 import { SvgPanel } from './SvgPanel';
 import {
   changeKind,
@@ -792,23 +790,16 @@ export function App() {
     say(t('Koneksi diputus.'));
   }
 
-  async function send(
-    title: string,
-    commands: Command[],
-    done: string,
-    design: typeof cut = null,
-    /** Not while the time is measured: waiting for data would slow the machine down. */
-    paced = pacing,
-  ) {
+  async function send(title: string, commands: Command[], done: string, design: typeof cut = null) {
     const since = performance.now();
     const running = { ratio: 0, left: null, isSent: false, isStalled: false, took: 0 };
     setRun({ title, job: design && job, phase: 'running', ...running });
     setCut(null);
     say(t('Mengirim ke mesin.'));
-    const result = await session.send(commands, paced, liftBlade(toMachine(settings)));
+    const result = await session.send(commands, pacing, liftBlade(toMachine(settings)));
     // Without its cable the machine was not stopped by the user.
     const isUnplugged = settings.link !== 'simulator' && device.current === null;
-    if (result === 'sent' && paced.enabled)
+    if (result === 'sent' && pacing.enabled)
       changeRun({ phase: 'done', took: (performance.now() - since) / 1000 });
     else if (result === 'sent' || result === 'refused') setRun(null);
     else changeRun({ phase: result === 'failed' || isUnplugged ? 'failed' : 'cancelled' });
@@ -874,16 +865,10 @@ export function App() {
     );
   }
   /** For shapes that are not part of the job, which the encoder may still refuse. */
-  function sendShapes(
-    title: string,
-    shapes: Point[][],
-    done: string,
-    special: Pick<EncodeOptions, 'penUp' | 'velocity'> = {},
-  ) {
-    const options: EncodeOptions = { ...toJobOptions(settings, design, machine.origin), ...special };
-    const paced = special.velocity ? { ...pacing, enabled: false } : pacing;
+  function sendShapes(title: string, shapes: Point[][], done: string, penUp = false) {
+    const options: EncodeOptions = { ...toJobOptions(settings, design, machine.origin), penUp };
     try {
-      return send(title, encode(shapes, options), done, null, paced);
+      return send(title, encode(shapes, options), done);
     } catch (e) {
       if (!(e instanceof EncodeError)) throw e;
       say(explainProblem(e, unit, limits), true);
@@ -1361,20 +1346,6 @@ export function App() {
                     onSave={saveLaser}
                   />
                 }
-                speedTest={
-                  <SpeedTest
-                    isDmpl={settings.language === 'dmpl'}
-                    canCut={machine.connected && !machine.busy && !machine.moving}
-                    onLine={(velocity) =>
-                      sendShapes(
-                        t('Sedang menggambar garis tes'),
-                        [speedLine()],
-                        t('Garis tes terkirim. Ukur waktunya dari pulpen turun sampai naik.'),
-                        { velocity },
-                      )
-                    }
-                  />
-                }
               >
                 {settings.kind === 'polyflex' && (
                   <LayerPanel
@@ -1681,7 +1652,7 @@ export function App() {
                   t('Sedang mengelilingi desain'),
                   [job.frame],
                   t('Pisau mengelilingi batas desain, lalu kembali ke awal potong.'),
-                  { penUp: true },
+                  true,
                 )
               }
             >

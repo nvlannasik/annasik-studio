@@ -3,7 +3,7 @@ import { type Command, EncodeError, type EncodeOptions, encode } from './hpgl';
 import { copyPlaces, type LayoutItem, type LayoutOptions, layout } from './layout';
 import { toolpath } from './toolpath';
 
-export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp' | 'velocity'> {
+export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp'> {
   /** Drag knife offset in mm; 0 for a pen. */
   offset: number;
   /** How far closed shapes are cut past their start, in mm. */
@@ -145,16 +145,6 @@ export function testShape(): Path {
     [0, 30],
   ];
   return { closed: true, pts: f.map(([x, y]) => [x + 5, y + 5]) };
-}
-
-/** 15 cm across the machine and back beside it, to time with a stopwatch. The material does not have to move much. */
-export function speedLine(): Point[] {
-  return [
-    [5, 5],
-    [155, 5],
-    [155, 10],
-    [5, 10],
-  ];
 }
 
 export const TEST_BOX_MM = 150;
