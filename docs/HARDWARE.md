@@ -32,14 +32,14 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 ### Tombol Reset (dites Noval, 30 Des 2026)
 - **Reset tidak mengubah kecepatan dan tekanan.** Sebelum dan sesudahnya 58 mm/s dan 88 gram. Ini berbeda dari buku 721 lama.
 - **Reset membawa kepala ke ujung kanan.** Dari sekitar angka 30 di penggaris, dengan Origin ditekan di sana, kepala pindah ke sekitar angka 10. Itu titik nol paling kanan (9,5 cm).
-- Setelah Reset dan menghubungkan app, "Ke nol" (`IN;PU0,0;`) tidak menggerakkan kepala dari angka 10 (31 Des 2026). Jadi Origin di 30 tampaknya hilang dan titik nol kembali ke ujung kanan. Belum dipastikan bahwa perintahnya memang sampai saat itu, dan belum diketahui apakah yang menghapusnya Reset atau `IN;`.
+- **Reset menghapus Origin.** Origin ditekan di 30, lalu Reset, lalu app dihubungkan: "Ke nol" (`IN;PU0,0;`) membiarkan kepala di 10. Setelah itu geser 5 cm dari app membawanya ke 15, dan "Ke nol" kembali ke 10, jadi perintahnya memang sampai (31 Des 2026). Belum dipisahkan apakah yang menghapusnya Reset atau `IN;`; untuk pemakaian lewat app hasilnya sama. Awal potong harus diatur lagi setelah Reset.
 
 ### Layar panel mulai rusak (30 Des 2026)
 - Menurut Noval, layarnya sudah buyar, angkanya sulit dibaca, dan mungkin nanti mati. Karena kecepatan dan tekanan hanya bisa diatur di panel, jangan membuat alur yang mengharuskan layar terbaca.
 - Foto Noval: tulisannya masih utuh, tetapi kolom yang berisi huruf ikut menyala dari atas sampai bawah. Itu mirip gejala tegangan kontras yang salah, bukan titik yang mati. Belum dibuktikan. Layarnya tampak seperti LCD grafis, mungkin 128 x 32 titik; kode modulnya belum dilihat.
 - **Satu tekan F+/F- mengubah 1 gram, satu tekan V+/V- mengubah 1 mm/s. Angka terendahnya 20 gram dan 20 mm/s** (dites Noval, 30 Des 2026: dari terendah, 67 tekan ke 87 gram dan 37 tekan ke 57 mm/s).
 - Jadi tanpa layar, di tampilan biasa: tekan F- atau V- sampai pasti mentok, lalu tekan F+ atau V+ sebanyak angka yang diinginkan dikurangi 20.
-- Belum diketahui: apakah angka itu serta laser tetap tersimpan setelah mesin dimatikan. Catat selagi layarnya masih terbaca.
+- **Kecepatan dan tekanan tetap tersimpan setelah mesin dimatikan; laser tidak** (dites Noval, 31 Des 2026, dengan 58 mm/s dan 88 gram). Laser harus dinyalakan lagi dari menu Setup setiap kali mesin dinyalakan, jadi itu butuh layar yang terbaca atau hitungan tekanan tombol Setup.
 - Jangan masuk menu Setup tanpa bisa membaca layar: V+/V- di menu yang salah bisa mengubah X scale atau Y scale.
 
 ### Menu Setup (dibaca Noval, 30 Des 2026)
@@ -56,7 +56,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 Dari wiki London Hackspace (lihat Rujukan). Ini 721 generasi lama: CPU 8-bit, USB lewat CH341 sebagai port COM, layar 8 x 2 huruf, tanpa menu Laser dan X/Y scale. Mesin ini berbeda (STM32, kelas printer), jadi isinya petunjuk, bukan bukti:
 - Resolusi mekanis 0,0254 mm per langkah, yaitu 39,37 langkah per mm. Hasil kalibrasi di mesin ini 39,474, selisihnya 0,26% atau 0,4 mm di 15 cm.
 - Rentangnya 50 sampai 800 mm/s dan 50 sampai 500 gram. Tidak ada keterangan bahwa komputer bisa mengatur keduanya; caranya V+/V- dan F+/F-, satu tingkat per tekan.
-- Reset membatalkan pekerjaan, mengosongkan buffer, dan mengembalikan setelan bawaan (di buku itu 350 mm/s dan 100 gram). Titik Origin yang sudah diatur tetap dipakai setelah Reset. Di mesin ini kecepatan dan tekanannya ternyata tetap; Origin tampaknya hilang.
+- Reset membatalkan pekerjaan, mengosongkan buffer, dan mengembalikan setelan bawaan (di buku itu 350 mm/s dan 100 gram). Titik Origin yang sudah diatur tetap dipakai setelah Reset. Di mesin ini kecepatan dan tekanannya ternyata tetap; Origin hilang.
 - Offline/Pause menghentikan mesin dan mengangkat pisau, lalu layar menampilkan letak pisau (X dan Y).
 - Tombol Test juga bertuliskan "E.M. Stop" (berhenti darurat).
 - Offline, Setup, lalu Origin memotong ulang data terakhir. Jangan menekan urutan itu tanpa sengaja.
@@ -122,7 +122,6 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Apakah `IN;` mengubah titik nol. v1 menghindarinya dengan mengirim `IN;` hanya sekali per koneksi.
 - Apakah ukuran potong sama tepat di kedua arah. X scale dan Y scale di panel berbeda 0,7%, yaitu sekitar 1 mm di 15 cm. Itu bisa saja koreksi pabrik yang benar. Tes: ukur kedua sisi kotak 15 cm sampai setengah milimeter. Tes pulpen tidak menunjukkannya, karena gambar dan potongannya dari mesin yang sama.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
-- Apakah Origin benar hilang setelah Reset (lihat "Tombol Reset"). Pembanding yang kurang: setelah "Ke nol", klik panah kiri di app. Kepala harus bergerak, supaya terbukti perintahnya sampai.
 - Kapasitas buffer (1 sampai 4 MB menurut buku 721 lama). v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.
 - Apakah ada sensor yang bisa membaca tanda sendiri. Kemungkinan besar tidak: halaman produk XL-721E dari Kaxing menulis "semi-automatic contour cutting with laser eye", jadi tandanya dibidik dengan tangan. Selain itu, modul lasernya di foto hanya terlihat punya dua kabel (merah dan hitam), dan menu serta tombolnya cocok dengan XL Pro 2, yang lasernya dinyalakan dengan tangan. Yang membuat ragu: buku XL Pro 2 juga menulis "Contour Cut Sensor: Ada". Sampai terbukti, app tetap memakai tanda + yang dicatat dengan mata.
