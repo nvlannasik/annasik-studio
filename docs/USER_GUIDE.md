@@ -47,7 +47,7 @@ Magenta lines are cut. **Unit** at the bottom left switches between cm and mm. F
 
 ### While it cuts
 
-The panel below the material shows how far the cut is and about how long it still takes. Lines that are already cut are strong, the rest is pale. The machine does not report its position, so all of this is calculated from the speed at **Speed on the panel**. Keep that number the same as on the machine. The design and the settings are locked until the cut ends.
+The panel below the material shows how far the cut is and about how long it still takes. Lines that are already cut are strong, the rest is pale. The machine does not report its position, so all of this is calculated from **Time for one side of 15 cm** in the **Machine** tab. The design and the settings are locked until the cut ends.
 
 ### If the material gets stuck
 
@@ -237,7 +237,9 @@ These are in the **Machine** tab.
 | **Blade offset** | Distance from the tip of the blade to its axis. Adjust it when corners come out round or with a tail | 0.25 mm |
 | **Overcut** | How far the cut goes on past its start, so that shapes close | 1 mm |
 | **Cut twice** | Goes over every line two times, for material that one cut does not go through. Try it with **Test letter F** first, so the backing is not cut too | Off |
-| **Speed on the panel**, **Force on the panel** | Your note of what the panel of the machine says. Not sent. The speed is also used to estimate the time | |
+| **Speed on the panel**, **Force on the panel** | Your note of what the panel of the machine says. Not sent | 57 mm/s |
+| **Time for one side of 15 cm** | The number on the panel is not the real speed. Time one side of **Test box 15 cm** with a stopwatch. The app uses it to estimate the time and to pace the sending, so measure again when you change the speed on the panel | 1.5 s |
+| **Panel display not readable?** | How often to press the buttons of the panel to get to these numbers without reading it | |
 | **Set speed and force from here**, in **Machine settings** | Send speed and force from the app. The Jinka Pro 721 ignores them, so set them on its panel | |
 
 For a pen, set offset and overcut to 0. Drawing a sheet with **Draw with pen** does this by itself.

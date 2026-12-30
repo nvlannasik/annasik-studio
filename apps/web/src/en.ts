@@ -433,8 +433,22 @@ export const en = {
   'Overcut melebihkan potongan melewati titik awal, supaya bentuk benar-benar menutup.':
     'Overcut goes on past the starting point, so that shapes really close.',
   'Untuk pulpen, isi keduanya 0.': 'For a pen, set both to 0.',
-  'Kecepatan dan tekanan panel hanya catatan, tidak dikirim ke mesin. Kecepatannya juga dipakai untuk memperkirakan waktu. Semua angka di bagian ini diingat untuk tiap jenis bahan.':
-    'Speed and force on the panel are only your notes and are not sent to the machine. The speed is also used to estimate the time. All numbers in this part are remembered for each kind of material.',
+  'Kecepatan dan tekanan panel hanya catatan, tidak dikirim ke mesin. Semua angka di bagian ini diingat untuk tiap jenis bahan.':
+    'Speed and force on the panel are only your notes and are not sent to the machine. All numbers in this part are remembered for each kind of material.',
+  'Angka di panel bukan kecepatan sebenarnya. Klik Tes kotak 15 cm, ukur waktu satu sisinya dengan stopwatch, lalu isi di sini. App memakainya untuk memperkirakan waktu dan mengatur pengiriman. Ukur lagi kalau kecepatan di panel diganti.':
+    'The number on the panel is not the real speed. Click Test box 15 cm, time one of its sides with a stopwatch, and fill it in here. The app uses it to estimate the time and to pace the sending. Measure again when you change the speed on the panel.',
+  'Waktu satu sisi 15 cm': 'Time for one side of 15 cm',
+  detik: 'seconds',
+  'Kecepatan sebenarnya sekitar {speed} mm/s.': 'The real speed is about {speed} mm/s.',
+  'Layar panel tidak terbaca?': 'Panel display not readable?',
+  'Kecepatan {value}: tekan V- sampai pasti mentok, lalu V+ {n} kali.':
+    'Speed {value}: press V- until it surely is at its lowest, then V+ {n} times.',
+  'Tekanan {value}: tekan F- sampai pasti mentok, lalu F+ {n} kali.':
+    'Force {value}: press F- until it surely is at its lowest, then F+ {n} times.',
+  'Isi Tekanan di panel dulu untuk melihat hitungan tombol F.':
+    'Fill in Force on the panel first to see the count for the F buttons.',
+  'Hanya di tampilan biasa. Di menu Setup, tombol V bisa mengubah ukuran potong. Kalau ragu, matikan dan nyalakan lagi mesinnya: kecepatan dan tekanan tetap tersimpan.':
+    'Only on the normal display. In the Setup menu the V buttons can change the size of the cut. When in doubt, switch the machine off and on again: it keeps its speed and force.',
   'Kecepatan di panel': 'Speed on the panel',
   'Tekanan di panel': 'Force on the panel',
   'Samakan panel mesin dengan angka ini sebelum memotong {kind}.':

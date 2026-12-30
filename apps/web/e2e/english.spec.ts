@@ -151,7 +151,7 @@ test('nothing stays in Indonesian while the machine works', async ({ page }) => 
   await button(page, 'Connect again').click();
   await page.getByLabel('Step size').selectOption('5 cm');
   await tab(page, 'Machine');
-  await page.getByLabel('Speed on the panel').fill('800');
+  await page.getByLabel('Time for one side of 15 cm').fill('0.2');
   await button(page, 'Test letter F').click();
   await expect(progress).toContainText(/Done in \d+ s\./, { timeout: 20_000 });
   await expectEnglish(page);

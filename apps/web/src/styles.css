@@ -1131,12 +1131,16 @@ main[data-dragging="true"] .stage {
 .outcome span {
   flex: 1;
 }
-.process ol {
+.process ol,
+.steps {
   display: grid;
   flex-basis: 100%;
   gap: 4px;
   margin: 0;
   padding-left: 20px;
+}
+.steps {
+  font-size: 13px;
 }
 .spin {
   animation: spin 1.2s linear infinite;

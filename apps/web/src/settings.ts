@@ -50,6 +50,7 @@ export type Kind = (typeof KINDS)[number][0];
 /** What is set again for another kind of material. No values are suggested: they come from test cuts. */
 interface Preset {
   panelSpeed: number;
+  bladeSpeed: number;
   panelForce: number;
   offset: number;
   overcut: number;
@@ -117,8 +118,11 @@ export const DEFAULT_SETTINGS = {
   baudRate: 9600,
   flowControl: 'hardware' as FlowControlType,
   serialSignal: false,
-  panelSpeed: 100,
-  /** Only a note for the user. 0 while it is not known. */
+  /** Only a note for the user, like the force. */
+  panelSpeed: 57,
+  /** How fast the machine really is then, which is not what its panel says (docs/HARDWARE.md). In mm/s. */
+  bladeSpeed: 100,
+  /** 0 while it is not known. */
   panelForce: 0,
   maxAhead: 1024,
   pacing: true,
@@ -133,6 +137,16 @@ export type Change<T> = (change: Partial<T>) => void;
 
 const KEY = 'jinka-studio';
 
+/** There was one number for both before, and it had to be the real speed. The panel says 57 when that is 100. */
+const withBladeSpeed = (saved: Record<string, unknown>) =>
+  'panelSpeed' in saved && !('bladeSpeed' in saved)
+    ? {
+        ...saved,
+        bladeSpeed: saved.panelSpeed,
+        panelSpeed: saved.panelSpeed === 100 ? 57 : saved.panelSpeed,
+      }
+    : saved;
+
 /** The defaults, with every saved value that has the right type. */
 function known<T extends object>(defaults: T, saved: Record<string, unknown>): T {
   const valid = Object.entries(defaults).filter(([key, value]) => typeof saved[key] === typeof value);
@@ -140,9 +154,21 @@ function known<T extends object>(defaults: T, saved: Record<string, unknown>): T
 }
 
 const presetOf = (s: Preset): Preset => {
-  const { panelSpeed, panelForce, offset, overcut, twice, controlOn, speed, force, rollPrice, sheetPrice } =
-    s;
-  return { panelSpeed, panelForce, offset, overcut, twice, controlOn, speed, force, rollPrice, sheetPrice };
+  const { panelSpeed, bladeSpeed, panelForce, offset, overcut, twice } = s;
+  const { controlOn, speed, force, rollPrice, sheetPrice } = s;
+  return {
+    panelSpeed,
+    bladeSpeed,
+    panelForce,
+    offset,
+    overcut,
+    twice,
+    controlOn,
+    speed,
+    force,
+    rollPrice,
+    sheetPrice,
+  };
 };
 
 /** Remembers what was used for the current kind, and brings back what was used for the other one. */
@@ -156,10 +182,10 @@ export const changeKind = (s: Settings, kind: Kind): Partial<Settings> => ({
 export function loadSettings(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    const settings = known(DEFAULT_SETTINGS, saved);
+    const settings = known(DEFAULT_SETTINGS, withBladeSpeed(saved));
     const presets = KINDS.flatMap(([kind]) => {
       const preset = saved.presets?.[kind];
-      return preset ? [[kind, known(presetOf(DEFAULT_SETTINGS), preset)]] : [];
+      return preset ? [[kind, known(presetOf(DEFAULT_SETTINGS), withBladeSpeed(preset))]] : [];
     });
     return { ...settings, presets: Object.fromEntries(presets) };
   } catch {
@@ -240,9 +266,14 @@ export const toJobOptions = (
   control: s.controlOn ? { speed: s.speed, force: s.force, speedUnit: s.speedUnit } : undefined,
 });
 
-/** If the machine ignores VS, the panel speed is still the limit, so the buffer never overflows. */
+/** The lowest speed and force of the panel, which one press changes by 1. Counted on this machine. */
+const PANEL_LOWEST = 20;
+/** How often + is pressed to get to `value` from the lowest one, for a display that cannot be read. */
+export const pressesFromLowest = (value: number) => Math.max(0, Math.round(value) - PANEL_LOWEST);
+
+/** If the machine ignores VS, the panel is still the limit, so the buffer never overflows. */
 export const toPacing = (s: Settings): Pacing => ({
   enabled: s.pacing,
-  speed: s.controlOn && s.language === 'hpgl' ? Math.min(s.panelSpeed, s.speed) : s.panelSpeed,
+  speed: s.controlOn && s.language === 'hpgl' ? Math.min(s.bladeSpeed, s.speed) : s.bladeSpeed,
   maxAhead: s.maxAhead,
 });

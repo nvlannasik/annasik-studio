@@ -1,4 +1,4 @@
-import { extent, unitsOf } from '@jinka/core';
+import { extent, TEST_BOX_MM, unitsOf } from '@jinka/core';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -24,6 +24,7 @@ import {
   changeKind,
   KINDS,
   MATERIALS,
+  pressesFromLowest,
   RULER_END_MM,
   RULER_ZERO_MM,
   type Settings,
@@ -499,7 +500,12 @@ export function Inspector({
                 </p>
                 <p>
                   {t(
-                    'Kecepatan dan tekanan panel hanya catatan, tidak dikirim ke mesin. Kecepatannya juga dipakai untuk memperkirakan waktu. Semua angka di bagian ini diingat untuk tiap jenis bahan.',
+                    'Kecepatan dan tekanan panel hanya catatan, tidak dikirim ke mesin. Semua angka di bagian ini diingat untuk tiap jenis bahan.',
+                  )}
+                </p>
+                <p>
+                  {t(
+                    'Angka di panel bukan kecepatan sebenarnya. Klik Tes kotak 15 cm, ukur waktu satu sisinya dengan stopwatch, lalu isi di sini. App memakainya untuk memperkirakan waktu dan mengatur pengiriman. Ukur lagi kalau kecepatan di panel diganti.',
                   )}
                 </p>
               </Info>
@@ -527,6 +533,18 @@ export function Inspector({
                 ? t('Samakan panel mesin dengan angka ini sebelum memotong {kind}.', { kind })
                 : t('Belum ada catatan tekanan untuk {kind}. Isi setelah tes potongnya berhasil.', { kind })}
             </p>
+            <NumberField
+              label={t('Waktu satu sisi 15 cm')}
+              unit={t('detik')}
+              value={Math.round((TEST_BOX_MM / s.bladeSpeed) * 100) / 100}
+              min={0.2}
+              max={30}
+              step={0.1}
+              onChange={(seconds) => set({ bladeSpeed: TEST_BOX_MM / seconds })}
+            />
+            <p className="hint">
+              {t('Kecepatan sebenarnya sekitar {speed} mm/s.', { speed: format(s.bladeSpeed, 0) })}
+            </p>
             <div className="grid">
               <NumberField
                 label={t('Offset pisau')}
@@ -550,6 +568,30 @@ export function Inspector({
             <CheckField checked={s.twice} onChange={(twice) => set({ twice })}>
               {t('Potong 2 kali')}
             </CheckField>
+            <details>
+              <summary>{t('Layar panel tidak terbaca?')}</summary>
+              <ul className="steps">
+                <li>
+                  {t('Kecepatan {value}: tekan V- sampai pasti mentok, lalu V+ {n} kali.', {
+                    value: s.panelSpeed,
+                    n: pressesFromLowest(s.panelSpeed),
+                  })}
+                </li>
+                <li>
+                  {s.panelForce
+                    ? t('Tekanan {value}: tekan F- sampai pasti mentok, lalu F+ {n} kali.', {
+                        value: s.panelForce,
+                        n: pressesFromLowest(s.panelForce),
+                      })
+                    : t('Isi Tekanan di panel dulu untuk melihat hitungan tombol F.')}
+                </li>
+              </ul>
+              <p className="hint">
+                {t(
+                  'Hanya di tampilan biasa. Di menu Setup, tombol V bisa mengubah ukuran potong. Kalau ragu, matikan dan nyalakan lagi mesinnya: kecepatan dan tekanan tetap tersimpan.',
+                )}
+              </p>
+            </details>
           </section>
 
           <section>

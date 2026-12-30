@@ -1571,7 +1571,12 @@ test('every kind of material has its own panel values, and polyflex asks for a m
   const force = page.getByLabel('Tekanan di panel');
   await expect(page.getByText('Belum ada catatan tekanan untuk vinyl')).toBeVisible();
   await force.fill('85');
-  await page.getByLabel('Kecepatan di panel').fill('57');
+  await page.getByLabel('Kecepatan di panel').fill('40');
+  await page.getByLabel('Waktu satu sisi 15 cm').fill('2');
+  await expect(page.getByText('sekitar 75 mm/s')).toBeVisible();
+  await page.getByText('Layar panel tidak terbaca?').click();
+  await expect(page.getByText('lalu V+ 20 kali')).toBeVisible();
+  await expect(page.getByText('lalu F+ 65 kali')).toBeVisible();
   await tab(page, 'Bahan');
   await kind.selectOption('Polyflex');
   await tab(page, 'Mesin');
@@ -1592,7 +1597,8 @@ test('every kind of material has its own panel values, and polyflex asks for a m
   await kind.selectOption('Vinyl');
   await tab(page, 'Mesin');
   await expect(force).toHaveValue('85');
-  await expect(page.getByLabel('Kecepatan di panel')).toHaveValue('57');
+  await expect(page.getByLabel('Kecepatan di panel')).toHaveValue('40');
+  await expect(page.getByLabel('Waktu satu sisi 15 cm')).toHaveValue('2');
   await expect(page.getByText('bahannya bukan polyflex')).toBeVisible();
 });
 
@@ -2545,10 +2551,10 @@ test('nothing is printed over the marks, and rolls cannot be printed', async ({ 
 });
 
 /** As it is for a real machine: data goes out as fast as the blade is thought to move. */
-async function openPaced(page: Page, panelSpeed: number) {
+async function openPaced(page: Page, bladeSpeed: number) {
   await page.evaluate((speed) => {
-    localStorage['jinka-studio'] = JSON.stringify({ unitX: 40, unitY: 40, panelSpeed: speed });
-  }, panelSpeed);
+    localStorage['jinka-studio'] = JSON.stringify({ unitX: 40, unitY: 40, bladeSpeed: speed });
+  }, bladeSpeed);
   await page.reload();
   await openSample(page);
   await connect(page);
