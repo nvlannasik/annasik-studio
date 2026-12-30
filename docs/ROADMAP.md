@@ -22,7 +22,7 @@ Lapisan warna (28 Des 2026): desain berwarna dipecah menjadi satu potongan per w
 
 Mockup kaos (28 Des 2026): desain dilihat di kaos dalam ukuran sebenarnya, dengan kaos bawaan atau foto sendiri. Ada juga kaos 3D yang bisa diputar, dan gambar kaosnya memakai potongan yang sama (29 Des 2026). Warna di SVG dan gambar bisa diganti satu per satu (29 Des 2026). Desain bisa ditaruh di depan dan di belakang kaos (29 Des 2026). Kaos 3D punya latar cahaya jendela dan bisa disimpan sebagai video yang berputar (29 Des 2026). Potongan kaosnya bisa slim fit atau oversize (30 Des 2026).
 
-Biaya dan harga jual, serta daftar nama dan nomor (30 Des 2026): lihat ARCHITECTURE.md. Lolos tes otomatis; daftar nama belum pernah dipotong di mesin.
+Biaya dan harga jual, serta daftar nama dan nomor (30 Des 2026): lihat ARCHITECTURE.md. Lolos tes otomatis; daftar nama juga berhasil dipotong di mesin (31 Des 2026).
 
 ## Fase 4: print and cut tanpa sensor
 Cetak lembar A4/A3 skala 100% dengan 3 tanda. Geser pisau ke tiap tanda, catat posisinya, hitung transform affine, lalu potong.
@@ -44,4 +44,4 @@ Yang tidak ikut: tanda desimal di kolom isian, karena browser yang menentukannya
 - **Fakta mesin yang belum dicatat.** Lihat "Belum terbukti" di HARDWARE.md. Mesin mengabaikan kecepatan dan tekanan dari app (terbukti 30 Des 2026), dan app sekarang mengatakannya.
 - **Bidik tanda dengan laser.** Lolos tes otomatis (30 Des 2026), belum dites di mesin. Tes pertama: ukur jarak laser ke pisau. Arahnya mestinya kanan dan depan. Lalu gambar lembar dengan pulpen, bidik ketiga tandanya, potong, dan ukur selisihnya (target di bawah 1 mm).
 - **Lapisan warna polyflex.** Lolos tes otomatis, belum pernah dipotong. Urutan tesnya: dua warna pulpen di satu kertas dengan bingkai pelurus untuk mengukur tumpukannya, lalu polyflex 2 warna yang kecil di kain bekas.
-- **Tes potong yang belum dicatat hasilnya.** Teks font script yang digabung (syarat selesai Fase 1), PNG dengan garis tepi 2 mm (Fase 2), dan polyflex dengan cermin (Fase 3). Semua sudah lolos tes otomatis; yang belum ada hanya catatan hasil di mesin.
+- **Tes potong yang belum dicatat hasilnya.** PNG dengan garis tepi 2 mm (Fase 2), dan polyflex dengan cermin (Fase 3). Semua sudah lolos tes otomatis; yang belum ada hanya catatan hasil di mesin.

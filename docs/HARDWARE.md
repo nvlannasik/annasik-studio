@@ -38,6 +38,11 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - Dengan 50 gram, satu kali sudah tembus, dan dua kali tetap tidak melukai alas.
 - Jadi stiker ini tembus mulai antara 40 dan 50 gram, jauh di bawah 87 gram yang biasa dipakai. Angkanya bergantung pada bahan, panjang mata pisau, dan ketajamannya.
 
+### Teks dan daftar nama (dites Noval di stiker yang sama, 31 Des 2026)
+- 55 gram, sekali potong, cukup untuk stiker ini.
+- Teks font sambung yang digabung terangkat utuh satu bagian.
+- Nama dari "Daftar nama" semuanya terpotong lengkap.
+
 ### Tombol Reset (dites Noval, 30 Des 2026)
 - **Reset tidak mengubah kecepatan dan tekanan.** Sebelum dan sesudahnya 58 mm/s dan 88 gram. Ini berbeda dari buku 721 lama.
 - **Reset membawa kepala ke ujung kanan.** Dari sekitar angka 30 di penggaris, dengan Origin ditekan di sana, kepala pindah ke sekitar angka 10. Itu titik nol paling kanan (9,5 cm).
