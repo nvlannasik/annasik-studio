@@ -33,6 +33,11 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - **Angka kecepatan di panel memang mengatur kecepatan, tetapi tidak sebanding.** Dengan panel 20 mm/s, satu sisi 15 cm selesai dalam 6 detik, yaitu sekitar 25 mm/s (diukur Noval dengan pulpen, 31 Des 2026). Dengan panel 57, sekitar 100 mm/s. Jadi isi "Kecepatan di panel" di app dengan kecepatan sebenarnya: 25 untuk panel 20, 100 untuk panel 57. Kalau angkanya terlalu tinggi, app mengirim terlalu jauh di depan dan Batalkan jadi lebih lambat. Angka lain belum diukur.
 - Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
+### Potong 2 kali (dites Noval dengan huruf F di stiker beralas, 31 Des 2026)
+- **Memotong dua kali membantu bahan yang belum tembus.** Dengan 40 gram, satu kali tidak tembus dan dua kali tembus. Alasnya aman.
+- Dengan 50 gram, satu kali sudah tembus, dan dua kali tetap tidak melukai alas.
+- Jadi stiker ini tembus mulai antara 40 dan 50 gram, jauh di bawah 87 gram yang biasa dipakai. Angkanya bergantung pada bahan, panjang mata pisau, dan ketajamannya.
+
 ### Tombol Reset (dites Noval, 30 Des 2026)
 - **Reset tidak mengubah kecepatan dan tekanan.** Sebelum dan sesudahnya 58 mm/s dan 88 gram. Ini berbeda dari buku 721 lama.
 - **Reset membawa kepala ke ujung kanan.** Dari sekitar angka 30 di penggaris, dengan Origin ditekan di sana, kepala pindah ke sekitar angka 10. Itu titik nol paling kanan (9,5 cm).
