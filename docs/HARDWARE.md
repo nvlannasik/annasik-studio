@@ -28,6 +28,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - Angka di panel menurut Noval: kecepatan 57 mm/s, tekanan 85 gram.
 - **Mesin mengabaikan kecepatan dari app.** Satu sisi lurus 15 cm selesai dalam 1,5 detik dengan `VS20` dan 1,4 detik dengan `VS2` (diukur Noval dengan stopwatch). Kalau `VS` dipakai, waktunya mestinya jauh berbeda. Kecepatan diatur dari panel.
 - **Mesin mengabaikan tekanan dari app.** Tes huruf F dengan 30 dan 80 gram dari app, panel tetap 85 gram, memberi potongan yang sama menurut Noval (30 Des 2026, dinilai dengan mata). Tekanan diatur dari panel.
+- **Angka kecepatan di panel memang mengatur kecepatan, tetapi tidak sebanding.** Dengan panel 20 mm/s, satu sisi 15 cm selesai dalam 6 detik, yaitu sekitar 25 mm/s (diukur Noval dengan pulpen, 31 Des 2026). Dengan panel 57, sekitar 100 mm/s. Jadi isi "Kecepatan di panel" di app dengan kecepatan sebenarnya: 25 untuk panel 20, 100 untuk panel 57. Kalau angkanya terlalu tinggi, app mengirim terlalu jauh di depan dan Batalkan jadi lebih lambat. Angka lain belum diukur.
 - Kecepatan sebenarnya rata-rata sekitar 100 mm/s, padahal panel menunjukkan 57. Biarkan "Kecepatan di panel" di app 100 selama panelnya 57, karena app memakai angka itu untuk mengatur pengiriman dan memperkirakan waktu.
 
 ### Tombol Reset (dites Noval, 30 Des 2026)
@@ -111,7 +112,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Letak tanda + ketiga tetap dihitung 2 cm dari ujung lembaran (`MARKS_END_MM`), supaya cocok dengan lembar yang sudah dicetak atau digambar.
 
 ## Belum terbukti (tanyakan atau tes)
-- Hubungan angka kecepatan di panel dengan kecepatan sebenarnya. Tes: turunkan angka di panel, lalu ukur lagi satu sisi 15 cm.
+- Kecepatan sebenarnya untuk angka panel selain 20 dan 57.
 - Setelan v1 yang akhirnya dipakai saat berhasil (HPGL atau DMPL, sinyal aktivasi CDC menyala atau tidak). Diasumsikan bawaan.
 - Nomor endpoint USB. App menampilkannya saat terhubung. Kelas antarmukanya sudah terbukti.
 - Mengirim ke mesin dari Raspberry Pi lewat `/dev/usb/lp0`, dan apakah sambungan USB-nya stabil selama satu potongan penuh.
