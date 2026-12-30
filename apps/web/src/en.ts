@@ -831,8 +831,10 @@ export const en = {
   'Tiap tombol menggambar garis 15 cm bolak-balik. Kalau waktunya jauh berbeda, kecepatan bisa diatur dari app. Kalau sama, hanya bisa dari panel.':
     'Each button draws a line of 15 cm and back. If the times are far apart, the app can set the speed. If they are the same, only the panel can.',
   'Pasang pulpen, dan kertas selebar minimal 16 cm.': 'Load a pen, and paper at least 16 cm wide.',
-  'Putuskan mesin dan tekan Reset. Pilih DMPL sebagai Bahasa perintah di Pengaturan mesin, lalu hubungkan lagi.':
-    'Disconnect the machine and press Reset. Choose DMPL as the Command language in Machine settings, then connect again.',
+  'Putuskan mesin dan tekan Reset. Kepala pergi ke ujung kanan dan Origin terhapus, jadi geser lagi ke pojok kanan depan kertas dan tekan Origin.':
+    'Disconnect the machine and press Reset. The head goes to the right end and the origin is lost, so move it back to the front right corner of the paper and press Origin.',
+  'Pilih DMPL sebagai Bahasa perintah di Pengaturan mesin, lalu hubungkan lagi.':
+    'Choose DMPL as the Command language in Machine settings, then connect again.',
   'Klik satu tombol, lalu ukur waktunya dari pulpen turun sampai naik. Setelah mesin berhenti, ulangi dengan tombol lainnya.':
     'Click one button, and time it from pen down to pen up. When the machine has stopped, do the same with the other button.',
   'Setelah selesai, putuskan mesin, tekan Reset, dan pilih HPGL lagi.':

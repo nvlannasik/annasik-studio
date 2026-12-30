@@ -11,6 +11,7 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
   - Panah kiri menambah HPGL **Y** (kepala bergerak melintang, nol di kanan).
   - Panah atas menambah HPGL **X** (arah gulungan bahan).
 - **39,474 unit/mm.** Tes kotak 15 cm dengan 40 unit/mm (bawaan v1) terukur 15,2 cm, jadi 1,3% terlalu besar. Setelah kalibrasi, kotak kedua terukur pas 15 cm menurut Noval. Mesin 721 lain dilaporkan 39,45 (1002 dpi). Bawaan app sekarang 39,474; golden file tetap memakai 40.
+- **Ukurannya sama di kedua arah.** Kotak 15 cm yang digambar pulpen terukur 15 cm di kiri-kanan dan 15 cm searah gulungan (diukur Noval, 31 Des 2026). Jadi beda X scale dan Y scale di panel tidak perlu dikoreksi, dan 39,474 berlaku untuk keduanya.
 - Kotak itu dipotong dengan setelan app: offset pisau 0,25 mm, overcut 1 mm, kecepatan 100 mm/s, tekanan 80 gram.
 - Kertas A4 polos tanpa alas nyangkut saat dipotong dengan pisau. Itu wajar: pakai stiker beralas, cutting mat, atau pulpen untuk tes.
 
@@ -120,7 +121,6 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Apakah bahan benar bergeser di 1,5 cm terakhir lembaran.
 - Ujung kiri dan kanan roller. Dari foto, tekstur di kanan masih ada sampai sekitar 10,5 cm. Saran klip di app menganggap roller ada di seluruh jangkauan pisau.
 - Apakah `IN;` mengubah titik nol. v1 menghindarinya dengan mengirim `IN;` hanya sekali per koneksi.
-- Apakah ukuran potong sama tepat di kedua arah. X scale dan Y scale di panel berbeda 0,7%, yaitu sekitar 1 mm di 15 cm. Itu bisa saja koreksi pabrik yang benar. Tes: ukur kedua sisi kotak 15 cm sampai setengah milimeter. Tes pulpen tidak menunjukkannya, karena gambar dan potongannya dari mesin yang sama.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
 - Kapasitas buffer (1 sampai 4 MB menurut buku 721 lama). v1 menahan sekitar 1024 byte data yang belum dieksekusi.
 - Jarak titik laser ke ujung pisau, dan ketelitian membidik tanda + dengan titik merah. App mengukurnya dengan "Potong tanda + kecil". Belum dites di mesin.

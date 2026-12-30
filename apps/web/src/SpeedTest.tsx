@@ -38,9 +38,10 @@ export function SpeedTest({ isDmpl, canCut, onLine }: SpeedTestProps) {
           <li>{t('Pasang pulpen, dan kertas selebar minimal 16 cm.')}</li>
           <li>
             {t(
-              'Putuskan mesin dan tekan Reset. Pilih DMPL sebagai Bahasa perintah di Pengaturan mesin, lalu hubungkan lagi.',
+              'Putuskan mesin dan tekan Reset. Kepala pergi ke ujung kanan dan Origin terhapus, jadi geser lagi ke pojok kanan depan kertas dan tekan Origin.',
             )}
           </li>
+          <li>{t('Pilih DMPL sebagai Bahasa perintah di Pengaturan mesin, lalu hubungkan lagi.')}</li>
           <li>
             {t(
               'Klik satu tombol, lalu ukur waktunya dari pulpen turun sampai naik. Setelah mesin berhenti, ulangi dengan tombol lainnya.',
