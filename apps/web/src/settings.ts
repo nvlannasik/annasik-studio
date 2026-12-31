@@ -111,6 +111,12 @@ export const DEFAULT_SETTINGS = {
   cardTurned: false,
   cardRight: 0,
   cardDown: 0,
+  /** Cards are printed on stickers that go on them, instead of on the cards themselves. */
+  cardSticker: false,
+  /** How much smaller such a sticker is than its card, on every side. */
+  stickerInset: 0.5,
+  /** Of each card. */
+  stickerCopies: 1,
   jogStep: 10,
   /** Only for display. Every stored length is in mm. */
   displayUnit: 'cm' as LengthUnit,
@@ -183,6 +189,15 @@ export const changeKind = (s: Settings, kind: Kind): Partial<Settings> => ({
   // The force and the price of another material would be a guess, so they are asked again.
   ...(s.presets[kind] ?? { panelForce: 0, twice: false, rollPrice: 0, sheetPrice: 0 }),
 });
+
+/** For work that is always done with one kind of material, whatever is chosen for the design. */
+export const asKind = (s: Settings, kind: Kind): Settings =>
+  s.kind === kind ? s : { ...s, ...changeKind(s, kind) };
+/** Kept for that kind, so the chosen one keeps its own settings. */
+export function changeAs(s: Settings, kind: Kind, change: Partial<Settings>): Settings {
+  const changed = { ...asKind(s, kind), ...change };
+  return asKind(changed, s.kind);
+}
 
 export function loadSettings(): Settings {
   try {
