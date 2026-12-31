@@ -39,6 +39,13 @@ Mulai potong tetap butuh konfirmasi bahwa bahan sudah terpasang.
 Selesai 26 Des 2026. Pilihan bahasa ada di kiri bawah, bawaannya tetap Bahasa Indonesia. Semua tombol, petunjuk, dan pesan kesalahan ikut berganti, juga angka yang ditampilkan (0,1 atau 0.1). HPGL-nya sama di kedua bahasa, dan USER_GUIDE.md memakai label Inggris.
 Yang tidak ikut: tanda desimal di kolom isian, karena browser yang menentukannya.
 
+## Rencana berikutnya: studio cetak dan sablon
+Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerjakan; tes mesin yang tersisa didahulukan.
+- **Tujuan:** app menjadi editor yang memudahkan pekerjaan cetak dan sablon Noval, bukan hanya pengendali mesin cutting.
+- **Printer:** Noval berencana membeli Epson L8050 (A4, 6 warna). Dengan printer itu, tes Fase 4 dengan lembar cetak asli bisa diselesaikan.
+- **Nama:** kemungkinan menjadi "Annasik Studio". Proyek (`.jinka`), simpanan otomatis, dan setelan yang sudah ada harus tetap terbuka setelah nama berganti.
+- **Belum diputuskan:** cara cetak ke kaos (stiker saja, kertas transfer, sublimasi, atau DTF). Ini menentukan tinta, bahan, dan fitur yang dibutuhkan.
+
 ## Utang (ditunda, bukan dibatalkan)
 - **Tes dengan printer asli (Fase 4).** Mencatat tanda dan memotong mengikutinya sudah terbukti di mesin pada 25 Des 2026, dengan lembar yang digambar pulpen (lihat HARDWARE.md). Yang belum: lembar dari printer, karena printer Noval bermasalah. Sampai dites, jangan sebut Fase 4 selesai. Yang dibutuhkan: selisih garis potong terhadap cetakan di sisi kiri, kanan, atas, dan bawah dalam mm.
 - **Fakta mesin yang belum dicatat.** Lihat "Belum terbukti" di HARDWARE.md. Mesin mengabaikan kecepatan dan tekanan dari app (terbukti 30 Des 2026), dan app sekarang mengatakannya.
