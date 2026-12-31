@@ -42,7 +42,7 @@ interface TopBarProps {
   isDark: boolean;
   onNew: () => void;
   onNewCard: () => void;
-  /** null for a design, which is seen in the `view`. */
+  /** null for a design, and for a sheet of stickers, because the machine cuts those. */
   cardSide: { hasBack: boolean; isBack: boolean; onSide: (isBack: boolean) => void } | null;
   onOpen: () => void;
   onSave: () => void;

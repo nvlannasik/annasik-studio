@@ -987,4 +987,38 @@ export const en = {
     'Drag a corner to resize, and click the round button to turn by 90°.',
   'Jarak dari kiri': 'From the left',
   'Jarak dari atas': 'From the top',
+
+  // Cards as stickers
+  'Hasil cetak': 'What is printed',
+  'Kartunya langsung': 'The card itself',
+  'Stiker untuk kartu': 'Sticker for a card',
+  'Lihat lembar stiker': 'Show the sticker sheet',
+  'Stiker kartu': 'Card stickers',
+  'Untuk kartu yang permukaannya tidak menerima tinta, misalnya kartu e-money biasa. Kartunya dicetak di stiker A4, lalu mesin memotong tepinya.':
+    'For cards that do not take ink, such as an ordinary e-money card. The cards are printed on A4 sticker paper, and the machine cuts around them.',
+  'Setiap lembar dicetak bersama 3 tanda silang, dipasang di mesin, dicatat ketiga tandanya, lalu dipotong. App tidak pernah pindah ke lembar berikutnya sendiri.':
+    'Each sheet is printed with 3 crosses, loaded in the machine, and cut after its three crosses are recorded. The app never goes on to the next sheet by itself.',
+  'Stiker dibuat sedikit lebih kecil dari kartu supaya tidak menonjol di tepinya. Lebihan warna dicetak melewati garis potong, supaya tidak ada tepi putih kalau potongannya bergeser sedikit.':
+    'A sticker is a little smaller than the card, so it does not stick out at the edge. The bleed is printed past the cut line, so no white edge shows when the cut is a little off.',
+  'Setelan pisaunya ada di tab Mesin, sama dengan jenis bahan Stiker hasil print. Setelan bahan lain tidak berubah.':
+    'The blade settings are in the Machine tab, and are those of the material Printed stickers. The settings of other materials stay as they are.',
+  'Stiker menambah tebal kartu. Cocok untuk kartu yang ditempelkan ke pembaca, bukan untuk mesin yang menelan kartu. Jangan tutupi nomor kartunya.':
+    'A sticker makes the card thicker. That is fine for cards that are held against a reader, but not for machines that take the card in. Do not cover the number of the card.',
+  'Lebih kecil dari kartu': 'Smaller than the card',
+  'Jumlah tiap kartu': 'Copies of each card',
+  'Lembar A4': 'A4 sheet',
+  'Lembar {n} dari {all}': 'Sheet {n} of {all}',
+  'Lembar {n} dari {all}: kartu {from}': 'Sheet {n} of {all}: card {from}',
+  'Lembar {n} dari {all}: kartu {from} sampai {to}': 'Sheet {n} of {all}: cards {from} to {to}',
+  'Lembar ini sudah dipotong.': 'This sheet is cut already.',
+  'Stiker di lembar ini: {n}.': 'Stickers on this sheet: {n}.',
+  'Depan dan belakang menjadi stiker sendiri-sendiri.': 'The front and the back are stickers of their own.',
+  'Belum ada yang dicetak di kartu ini.': 'There is nothing to print on this card yet.',
+  'Kartu ini tidak muat di A4. Kecilkan ukurannya.': 'This card does not fit on A4. Make it smaller.',
+  'Menyiapkan lembar…': 'Preparing the sheet…',
+  'Sedang memotong lembar {n}': 'Cutting sheet {n}',
+  'Semua data terkirim. Setelah mesin selesai, buka lembar berikutnya, cetak, lalu catat tandanya.':
+    'All data is sent. When the machine is done, open the next sheet, print it, and record its marks.',
+  'Buka lembar {n}': 'Open sheet {n}',
+  'lembar {n}': 'sheet {n}',
 } as const;

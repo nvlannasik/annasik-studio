@@ -45,8 +45,8 @@ const loading = new WeakMap<Uint8Array, Promise<Picture>>();
 const loaded = new WeakMap<Uint8Array, Picture>();
 
 /** Has colors of its own, instead of the ones that were picked for it. */
-export const isPicture = ({ image, svg, photo }: DesignObject) =>
-  image !== undefined || photo !== undefined || svg?.isColored === true;
+export const isPicture = ({ image, svg, photo, face }: DesignObject) =>
+  image !== undefined || photo !== undefined || face !== undefined || svg?.isColored === true;
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 const pixelsOf = (canvas: Canvas) =>
@@ -90,7 +90,17 @@ function urlOf(picture: Canvas, type = 'image/png'): string {
 }
 
 /** What to draw below the cut lines, once it is loaded. Its place is in the same units as the lines. */
-export function pictureIn({ image, svg, photo, fromData, box, paths, recolored: changes }: DesignObject) {
+export function pictureIn({
+  image,
+  svg,
+  photo,
+  face,
+  fromData,
+  box,
+  paths,
+  recolored: changes,
+}: DesignObject) {
+  if (face) return { ...face, place: face.page, toUrl: () => urlOf(face.canvas) };
   const art = svg?.isColored ? loadedArt(svg.art) : undefined;
   if (svg && art) {
     const canvas = recolored(art.canvas, changes);

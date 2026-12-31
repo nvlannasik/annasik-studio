@@ -106,13 +106,13 @@ const orderOf = (palette: string[], order: string[]) =>
     : palette;
 
 /** The same list as before when it still holds the same objects. */
-export function useSame(objects: DesignObject[]): DesignObject[] {
+export function useSame<T>(objects: T[]): T[] {
   const last = useRef(objects);
-  const isSame =
-    last.current.length === objects.length && last.current.every((object, i) => object === objects[i]);
-  if (!isSame) last.current = objects;
+  if (!hasSame(last.current, objects)) last.current = objects;
   return last.current;
 }
+export const hasSame = (a: unknown[], b: unknown[]) =>
+  a.length === b.length && a.every((object, i) => object === b[i]);
 
 interface DesignColors extends Separation {
   /** Size of a pixel in mm. */

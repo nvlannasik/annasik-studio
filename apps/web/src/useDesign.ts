@@ -85,6 +85,17 @@ export interface Photo {
   x: number;
   y: number;
 }
+/** The card that is printed on a sticker. All in the units of the sticker. */
+export interface Face {
+  /** Filled in, as they lie on the card. */
+  objects: DesignObject[];
+  /** The same, for the screen. */
+  canvas: HTMLCanvasElement;
+  /** Where the page of the card lies. */
+  page: Box;
+  /** How far it is printed. */
+  clip: Path[];
+}
 /** An SVG file, an image, a text or a shape. Without paths (an empty text) it is not cut. */
 export interface DesignObject extends LayoutItem, Outlines {
   id: number;
@@ -108,6 +119,8 @@ export interface DesignObject extends LayoutItem, Outlines {
   qr?: { text: string };
   /** Only of what is seen of one card, never in the layout. */
   filled?: Filled;
+  /** Only of a sticker on a sheet, never in a design. */
+  face?: Face;
   /** Not in SVG objects from before their colors could be printed. */
   svg?: SvgSpec;
   /** Printed inside the cut lines, as #rrggbb. Not for images, which have their own colors. */
@@ -621,11 +634,14 @@ export function useDesign(
       })),
     /** Everything on both sides, as it is for this row. */
     checkCard: (at: number) => problemsOf(all.map(seeIn(present, at)), data, at),
-    /** What is printed on this side, for each of the rows. */
-    async cardsFor(rows: number[]): Promise<DesignObject[][]> {
-      const side = all.filter((o) => (o.cardBack === true) === isCardBack && !o.hidden);
+    /** What is printed on one side, for each of the rows. */
+    async cardsFor(rows: number[], isBack = isCardBack): Promise<DesignObject[][]> {
+      const side = all.filter((o) => (o.cardBack === true) === isBack && !o.hidden);
       const used = new Set(side.map((o) => o.text?.spec.fontId));
-      await Promise.all(fonts.filter((f) => used.has(f.id)).map(loadLetters));
+      await Promise.all([
+        ...fonts.filter((f) => used.has(f.id)).map(loadLetters),
+        ...side.map((o) => (o.svg ? loadArt(o.svg.art) : o.photo && loadPhoto(o.photo.data))),
+      ]);
       if (side.some((o) => o.fromData))
         // One after the other, because each is large while it is read.
         for (const { photo } of rows.flatMap((at) => data.rows[at] ?? []))

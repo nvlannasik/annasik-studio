@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { layersOf } from './colors';
 import { t } from './i18n';
 import { pictureIn } from './pictures';
-import type { DesignObject } from './useDesign';
+import type { DesignObject, Face } from './useDesign';
 import { boxOf } from './useObjectCanvas';
 
 interface PrintSheetProps {
@@ -27,7 +27,6 @@ interface PrintSheetProps {
 }
 
 type Picture = NonNullable<ReturnType<typeof pictureIn>>;
-const keyOf = ({ id, fromData }: DesignObject, page: number) => (fromData ? `${id}-${page}` : String(id));
 type Decodable = SVGImageElement & Partial<Pick<HTMLImageElement, 'decode'>>;
 
 /** Enough for a round edge: between them it is 0.03 mm less than a bleed of 1 mm. */
@@ -35,42 +34,23 @@ const BLEED_COPIES = 12;
 const toData = (paths: Path[]) =>
   paths.map(({ pts }) => `M${pts.map((q) => q.join(' ')).join('L')}Z`).join('');
 
-/** The colors, the images and the marks on a page of real size. Opens the print dialog as soon as the images are loaded. */
-export function PrintSheet(p: PrintSheetProps) {
-  const { pages, places, mirror, margin, width, length, marks, bleed, onDone } = p;
-  const paper = p.paper ?? { width, height: length, transform: undefined };
-  /** Once for all pages, except the photo of a person. */
-  const [pictures] = useState(() => {
-    const found = new Map<
-      string,
-      { object: DesignObject; url: string } & Omit<Picture, 'canvas' | 'toUrl'>
-    >();
-    pages.forEach((objects, page) => {
-      for (const object of objects) {
-        const key = keyOf(object, page);
-        const picture = found.has(key) ? undefined : pictureIn(object);
-        if (picture) found.set(key, { object, ...picture, url: picture.toUrl() });
-      }
-    });
-    return found;
-  });
-  const sheet = useRef<HTMLDivElement>(null);
-  const done = useRef(onDone);
-  done.current = onDone;
+interface ColorsProps
+  extends Pick<PrintSheetProps, 'places' | 'mirror' | 'margin' | 'width' | 'length' | 'bleed'> {
+  objects: DesignObject[];
+  /** Of the pictures in the file. Photos of people differ from card to card. */
+  keyOf: (object: DesignObject) => string;
+  pictures: ReadonlyMap<string, unknown>;
+}
 
-  useEffect(() => {
-    const controller = new AbortController();
-    window.addEventListener('afterprint', () => done.current(), { signal: controller.signal });
-    const images = [...sheet.current!.querySelectorAll<Decodable>('image')];
-    Promise.all(images.map((image) => image.decode?.())).then(
-      () => !controller.signal.aborted && window.print(),
-      () => done.current(),
-    );
-    return () => controller.abort();
-  }, []);
+/** Seen from the front, the machine counts from the right front corner, and paper from the left back one. */
+const onPaper =
+  ({ width, length }: { width: number; length: number }) =>
+  ([across, along]: Point): Point => [width - across, length - along];
 
-  // Seen from the front, the machine counts from the right front corner, and paper from the left back one.
-  const at = ([across, along]: Point): Point => [width - across, length - along];
+/** Everything on a page that has a color. */
+function Colors(p: ColorsProps) {
+  const { objects, places, mirror, margin, width, length, bleed, keyOf, pictures } = p;
+  const at = onPaper(p);
   /** The middle of each copy on the paper. */
   const placesOf = (object: DesignObject) => {
     const b = boxOf(object, margin);
@@ -113,6 +93,106 @@ export function PrintSheet(p: PrintSheetProps) {
           />
         ));
       });
+  return (
+    <>
+      {bleed > 0 &&
+        objects.map((object) => (
+          <Fragment key={object.id}>
+            {colorsOf(object, true)}
+            {bleedOf(object, keyOf(object))}
+          </Fragment>
+        ))}
+      {objects.map((object) => {
+        const key = keyOf(object);
+        return (
+          <Fragment key={object.id}>
+            {colorsOf(object, false)}
+            {pictures.has(key) &&
+              placesOf(object).map(([x, y]) => (
+                <use key={`${x} ${y}`} href={`#picture-${key}`} x={x} y={y} />
+              ))}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+/** The colors, the images and the marks on a page of real size. Opens the print dialog as soon as the images are loaded. */
+export function PrintSheet(p: PrintSheetProps) {
+  const { pages, places, mirror, margin, width, length, marks, onDone } = p;
+  const paper = p.paper ?? { width, height: length, transform: undefined };
+  /** The pages, and the cards on their stickers. Several stickers can have the same card. */
+  const [cards] = useState(() => [
+    ...new Set([...pages, ...pages.flat().flatMap(({ face }) => (face ? [face.objects] : []))]),
+  ]);
+  /** Once for all of them, except the photo of a person. */
+  const keyIn =
+    (objects: DesignObject[]) =>
+    ({ id, fromData }: DesignObject) =>
+      fromData ? `${id}-${cards.indexOf(objects)}` : String(id);
+  const [pictures] = useState(() => {
+    const found = new Map<
+      string,
+      { object: DesignObject; url: string } & Omit<Picture, 'canvas' | 'toUrl'>
+    >();
+    for (const objects of cards)
+      for (const object of objects) {
+        const key = keyIn(objects)(object);
+        // A sticker is drawn from what is on its card, so it stays sharp.
+        const picture = object.face || found.has(key) ? undefined : pictureIn(object);
+        if (picture) found.set(key, { object, ...picture, url: picture.toUrl() });
+      }
+    return found;
+  });
+  const sheet = useRef<HTMLDivElement>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    window.addEventListener('afterprint', () => done.current(), { signal: controller.signal });
+    const images = [...sheet.current!.querySelectorAll<Decodable>('image')];
+    Promise.all(images.map((image) => image.decode?.())).then(
+      () => !controller.signal.aborted && window.print(),
+      () => done.current(),
+    );
+    return () => controller.abort();
+  }, []);
+
+  const at = onPaper(p);
+  /** Its place and turn are those of the cut line, which has the size of its box. */
+  const sticker = (object: DesignObject, { objects, page, clip }: Face) => {
+    const { x, y, w, h } = boxOf(object, margin);
+    const { box, rotate } = object;
+    const id = `sticker-${object.id}`;
+    return places.map(([dx, dy]) => (
+      <g
+        key={`${id} ${dx} ${dy}`}
+        className="sticker"
+        transform={`translate(${at([x + w / 2 + dx, y + h / 2 + dy]).join(' ')}) rotate(${rotate}) translate(${-box.w / 2} ${-box.h / 2})`}
+      >
+        <clipPath id={id}>
+          <path d={toData(clip)} />
+        </clipPath>
+        <g clipPath={`url(#${id})`}>
+          <g transform={`translate(${page.x} ${page.y})`}>
+            <Colors
+              objects={objects}
+              places={[[0, 0]]}
+              mirror={false}
+              margin={0}
+              width={page.w}
+              length={page.h}
+              bleed={0}
+              keyOf={keyIn(objects)}
+              pictures={pictures}
+            />
+          </g>
+        </g>
+      </g>
+    ));
+  };
   return createPortal(
     <div className="print-sheet" ref={sheet}>
       <style>{`@page { size: ${paper.width}mm ${paper.height}mm; margin: 0; }`}</style>
@@ -156,25 +236,8 @@ export function PrintSheet(p: PrintSheetProps) {
                   })}
                 </defs>
               )}
-              {bleed > 0 &&
-                objects.map((object) => (
-                  <Fragment key={object.id}>
-                    {colorsOf(object, true)}
-                    {bleedOf(object, keyOf(object, page))}
-                  </Fragment>
-                ))}
-              {objects.map((object) => {
-                const key = keyOf(object, page);
-                return (
-                  <Fragment key={object.id}>
-                    {colorsOf(object, false)}
-                    {pictures.has(key) &&
-                      placesOf(object).map(([x, y]) => (
-                        <use key={`${x} ${y}`} href={`#picture-${key}`} x={x} y={y} />
-                      ))}
-                  </Fragment>
-                );
-              })}
+              <Colors {...p} objects={objects} keyOf={keyIn(objects)} pictures={pictures} />
+              {objects.map((object) => object.face && sticker(object, object.face))}
               {marks.map((mark) => {
                 const [x, y] = at(mark);
                 return (

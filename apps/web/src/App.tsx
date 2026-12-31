@@ -92,8 +92,10 @@ import { artOf, loadPhoto, shrinkPhoto } from './pictures';
 import { type Project, readProject, writeProject } from './project';
 import { QrPanel } from './QrPanel';
 import { Rich } from './Rich';
+import { StickerPanel } from './StickerPanel';
 import { SvgPanel } from './SvgPanel';
 import {
+  changeAs,
   changeKind,
   clampsFor,
   hasPrintedMarks,
@@ -127,6 +129,7 @@ import {
   sideOf,
   useDesign,
 } from './useDesign';
+import { useStickers } from './useStickers';
 import { useUpdate } from './useUpdate';
 
 /** Loaded when it is first opened: three.js is as large as the rest of the app. */
@@ -140,6 +143,9 @@ const TABS = [
 const SHIRT_TAB = ['shirt', 'Kaos', Shirt] as const;
 const CARD_TABS = [TABS[0], ['data', 'Data', Table], ['print', 'Cetak', Printer]] as const;
 type Tab = (typeof TABS)[number][0] | 'shirt' | 'data' | 'print';
+/** A sheet of stickers is cut too. */
+const STICKER_TABS = [...CARD_TABS, TABS[2]] as const;
+const NONE: DesignObject[] = [];
 const ignore = () => {};
 const ORIGIN: Point = [0, 0];
 
@@ -148,6 +154,15 @@ const looksSame = (a: DesignObject, b: DesignObject) =>
   (Object.keys({ ...a, ...b }) as (keyof DesignObject)[]).every(
     (key) => key === 'hidden' || key === 'group' || a[key] === b[key],
   );
+
+/** Of the design that is cut, also while a card is on the screen. It is saved with either of them. */
+function useMaterial(s: Settings): Project['material'] {
+  const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = s;
+  return useMemo(
+    () => ({ materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks }),
+    [materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks],
+  );
+}
 
 export function App() {
   const [stored, setSettings] = useState(loadSettings);
@@ -223,12 +238,16 @@ export function App() {
   }, [machine.busy]);
 
   const changeSettings = (change: Partial<Settings>) =>
-    setSettings((s) => ({
-      ...s,
-      // Another size is another sheet.
-      ...(('materialWidth' in change || 'materialLength' in change) && { hasMarks: false }),
-      ...change,
-    }));
+    setSettings((s) =>
+      isSheetOfStickers
+        ? changeAs(s, 'print', change)
+        : {
+            ...s,
+            // Another size is another sheet.
+            ...(('materialWidth' in change || 'materialLength' in change) && { hasMarks: false }),
+            ...change,
+          },
+    );
   useEffect(() => saveSettings(stored), [stored]);
 
   const { theme, uiLanguage } = stored;
@@ -264,9 +283,25 @@ export function App() {
   const { all, card } = design;
   // Undo can lead from a card to a design and back, so what does not fit is left out here.
   const view = card ? 'material' : designView;
-  const isCardTab = chosenTab === 'data' || chosenTab === 'print';
-  const tab: Tab = isCardTab === !!card ? chosenTab : 'object';
-  const { objects, shown: active, chosen, selected, mirror, copies, pieces, layers, mockup, fonts } = design;
+  const tabs = card
+    ? stored.cardSticker
+      ? STICKER_TABS
+      : CARD_TABS
+    : view === 'mockup'
+      ? [SHIRT_TAB, ...TABS]
+      : TABS;
+  const tab: Tab = tabs.some(([id]) => id === chosenTab) ? chosenTab : 'object';
+  /** The card is changed in the other tabs. This is what is printed and cut of it, so nothing on it can be changed. */
+  const isSheetOfStickers = !!card && stored.cardSticker && (tab === 'print' || tab === 'machine');
+  /** The card that is on the screen itself. */
+  const page = isSheetOfStickers ? null : card;
+  const { selected, mirror, copies, pieces, layers, mockup, fonts } = design;
+  const stickers = useStickers(design, stored, isSheetOfStickers, fail);
+  const {
+    objects,
+    shown: active,
+    chosen,
+  } = isSheetOfStickers ? { objects: stickers.objects, shown: stickers.objects, chosen: NONE } : design;
 
   const { undo, redo } = design;
   const changeView = (to: View) => {
@@ -293,18 +328,21 @@ export function App() {
   const { hasFrame } = layers;
   const settings = useMemo<Settings>(
     () =>
-      card
-        ? // Its page has the bleed instead of a margin, and objects may touch each other.
-          { ...stored, margin: 0, gap: 0, printCut: false, printMarks: false }
-        : isLayered
-          ? // Nothing is printed on it, and the frame already does what the weeding box is for.
-            { ...stored, printCut: false, printMarks: false, weedBox: stored.weedBox && !hasFrame }
-          : stored,
-    [stored, card, isLayered, hasFrame],
+      isSheetOfStickers
+        ? stickers.settings
+        : card
+          ? // Its page has the bleed instead of a margin, and objects may touch each other.
+            { ...stored, margin: 0, gap: 0, printCut: false, printMarks: false }
+          : isLayered
+            ? // Nothing is printed on it, and the frame already does what the weeding box is for.
+              { ...stored, printCut: false, printMarks: false, weedBox: stored.weedBox && !hasFrame }
+            : stored,
+    [stored, card, isSheetOfStickers, stickers.settings, isLayered, hasFrame],
   );
 
-  const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = stored;
+  const { materialWidth, isSheet, materialLength, margin, gap, hasMarks } = settings;
   const { content, away } = design;
+  const material = useMaterial(stored);
   const snapshot = useMemo(
     () =>
       async (of: Content): Promise<Project> => {
@@ -312,11 +350,11 @@ export function App() {
         const own = fonts.filter((f) => f.group !== 'Bawaan' && used.has(f.id));
         return {
           ...of,
-          material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
+          material,
           fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
         };
       },
-    [fonts, materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks],
+    [fonts, material],
   );
   /** Also makes its fonts available. */
   function contentOf({ fonts, material: _, ...content }: Project): Content {
@@ -367,8 +405,12 @@ export function App() {
   }, [isRestored, snapshot, content, away]);
 
   const isPrinted = isPrintCut(settings);
-  /** Also while a card is on the screen, so the marks are still known afterwards. */
-  const isSheetPrinted = card ? isPrintCut(stored) : isPrinted;
+  /** Tells one sheet from the next. A card is no sheet, so the marks of the last one are still known afterwards. */
+  const sheetId = isSheetOfStickers
+    ? `stickers ${stickers.key}`
+    : page
+      ? null
+      : `design ${isPrinted} ${materialWidth} ${materialLength}`;
   const marks = useMemo(() => (hasPrintedMarks(settings) ? marksOn(settings) : []), [settings]);
   /** Where the blade was above the marks of the sheet that is in the machine now. */
   const [found, setFound] = useState<Point[]>([]);
@@ -389,9 +431,16 @@ export function App() {
     setLastMatrix(undefined);
     setCross(undefined);
   };
-  // Any of these means another sheet, or that the position of the head is counted anew.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
-  useEffect(forgetSheet, [machine.connected, isSheetPrinted, materialWidth, materialLength]);
+  // The position of the head is counted anew.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is the reason to start again.
+  useEffect(forgetSheet, [machine.connected]);
+  const lastSheet = useRef(sheetId);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as above.
+  useEffect(() => {
+    if (sheetId === null || sheetId === lastSheet.current) return;
+    lastSheet.current = sheetId;
+    forgetSheet();
+  }, [sheetId]);
   const split = useLayers(design, isLayered, gap, fail);
   const arts = useArts(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
   const art = isBack ? arts.back : arts.front;
@@ -466,13 +515,20 @@ export function App() {
   const [printedFrom, setPrintedFrom] = useState<{ sheet: string; objects: DesignObject[] } | null>(null);
   const sheet = String([mirror, materialWidth, materialLength, margin, places]);
   const lacking =
-    isPrinted && printedFrom
+    isPrinted && printedFrom && !isSheetOfStickers
       ? active.filter((o) => !printedFrom.objects.some((before) => looksSame(before, o)))
       : [];
-  const isOutdated =
-    active.length > 0 &&
-    ((isPrinted && printedFrom && printedFrom.sheet !== sheet) ||
-      lacking.some((o) => printedFrom?.objects.some(({ id }) => id === o.id)));
+  const isOutdated = isSheetOfStickers
+    ? stickers.isOutdated
+    : active.length > 0 &&
+      ((isPrinted && printedFrom && printedFrom.sheet !== sheet) ||
+        lacking.some((o) => printedFrom?.objects.some(({ id }) => id === o.id)));
+  /** What is cut later is compared with it. Returns how to forget it again. */
+  const notePrinted = () => {
+    if (isSheetOfStickers) return stickers.notePrinted();
+    setPrintedFrom({ sheet, objects: active });
+    return () => setPrintedFrom(printedFrom);
+  };
   const printed = active.filter(isPrintable);
   const isOnSheet = printed.every((o) => {
     const { x, y, w, h } = printBoxOf(o, mirror, margin);
@@ -480,36 +536,42 @@ export function App() {
       ([dx, dy]) => Math.min(x, y) >= 0 && x + dx + w <= materialWidth && y + dy + h <= materialLength,
     );
   });
-  const printProblem = !printed.length
-    ? t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')
-    : isPrinted && !job
-      ? t('Semua objek hanya dicetak. Matikan pilihan di atas untuk mencetak tanpa tanda.')
-      : !isOnSheet || (isPrinted && job?.problem)
-        ? t('Desain belum muat di lembar ini.')
-        : coversMark(printed, places, mirror, margin, settings.bleed, marks)
-          ? t('Ada objek yang menutupi tanda cetak. Geser menjauh dari pojok lembar.')
-          : undefined;
-
-  const penProblem = !job
-    ? t('Belum ada garis yang akan dipotong.')
-    : job.problem
-      ? t('Desain belum muat di lembar ini.')
-      : coversMark(active, places, mirror, margin, 0, marks)
-        ? t('Ada objek yang menutupi tanda cetak. Geser menjauh dari pojok lembar.')
-        : !machine.connected
-          ? t('Hubungkan mesin dulu.')
-          : machine.busy || machine.moving
-            ? t('Tunggu mesin selesai.')
-            : hasMarks && !matrix
-              ? lastMatrix
-                ? t('Catat tanda 1 dengan pulpen dulu.')
-                : t('Catat ketiga tanda dengan pulpen dulu.')
+  const printProblem =
+    isSheetOfStickers && stickers.problem
+      ? stickers.problem
+      : !printed.length
+        ? t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')
+        : isPrinted && !job
+          ? t('Semua objek hanya dicetak. Matikan pilihan di atas untuk mencetak tanpa tanda.')
+          : !isOnSheet || (isPrinted && job?.problem)
+            ? t('Desain belum muat di lembar ini.')
+            : coversMark(printed, places, mirror, margin, settings.bleed, marks)
+              ? t('Ada objek yang menutupi tanda cetak. Geser menjauh dari pojok lembar.')
               : undefined;
+
+  const penProblem =
+    isSheetOfStickers && stickers.problem
+      ? stickers.problem
+      : !job
+        ? t('Belum ada garis yang akan dipotong.')
+        : job.problem
+          ? t('Desain belum muat di lembar ini.')
+          : coversMark(active, places, mirror, margin, 0, marks)
+            ? t('Ada objek yang menutupi tanda cetak. Geser menjauh dari pojok lembar.')
+            : !machine.connected
+              ? t('Hubungkan mesin dulu.')
+              : machine.busy || machine.moving
+                ? t('Tunggu mesin selesai.')
+                : hasMarks && !matrix
+                  ? lastMatrix
+                    ? t('Catat tanda 1 dengan pulpen dulu.')
+                    : t('Catat ketiga tanda dengan pulpen dulu.')
+                  : undefined;
 
   const clamps = useMemo(() => clampsFor(settings, machine.origin), [settings, machine.origin]);
   /** The middle of the material, and its other edge with the same margin. */
   const snapLines = useMemo(() => {
-    if (card) return cardSnapLines(card);
+    if (page) return cardSnapLines(page);
     const width = Math.min(materialWidth, reachOf(settings) - machine.origin[0]);
     return {
       x: { end: width - 2 * margin, center: width / 2 - margin },
@@ -517,7 +579,7 @@ export function App() {
         ? { end: materialLength - LOOSE_MM - 2 * margin, center: materialLength / 2 - margin }
         : null,
     };
-  }, [card, settings, machine.origin, materialWidth, isSheet, materialLength, margin]);
+  }, [page, settings, machine.origin, materialWidth, isSheet, materialLength, margin]);
   /** What is hidden lies where it was cut, so it can only be shown again or removed. */
   const isLocked = chosen.some((o) => o.hidden);
   /** How far the design on the screen is cut. */
@@ -536,9 +598,9 @@ export function App() {
     mirror,
     objects: isShowingLayer ? layerShown : objects,
     chosen: isShowingLayer || isLocked || machine.busy ? [] : chosen,
-    // A layer has its place from the app.
-    onSelect: isShowingLayer ? ignore : design.select,
-    onMove: isShowingLayer ? ignore : design.move,
+    // A layer and a sticker have their place from the app.
+    onSelect: isShowingLayer || isSheetOfStickers ? ignore : design.select,
+    onMove: isShowingLayer || isSheetOfStickers ? ignore : design.move,
     onTurn: design.turn,
     onRotate: design.rotate,
     onResize: design.resizeCorner,
@@ -546,8 +608,8 @@ export function App() {
     gap: settings.gap,
     snapLines,
     theme,
-    origin: card ? ORIGIN : machine.origin,
-    head: card
+    origin: page ? ORIGIN : machine.origin,
+    head: page
       ? null
       : live
         ? ([machine.origin[0] + live.at[0], machine.origin[1] + live.at[1]] as Point)
@@ -556,7 +618,7 @@ export function App() {
           : null,
   };
   const heldLength = heldLengthOf(settings);
-  const ready = job && !job.problem && isShowingLayer === isLayered;
+  const ready = job && !job.problem && isShowingLayer === isLayered && (!isSheetOfStickers || isPrinted);
   const canCut = ready && machine.connected && !machine.busy && !machine.moving && (!isPrinted || matrix);
   const pacing = toPacing(settings);
   const unit = settings.displayUnit;
@@ -585,7 +647,7 @@ export function App() {
     setTab('object');
   };
 
-  const isFromFront = !!card || view === 'machine' || settings.frontView;
+  const isFromFront = !!page || view === 'machine' || settings.frontView;
   function onKey(e: KeyboardEvent) {
     if (e.defaultPrevented || e.altKey || machine.busy) return;
     const key = e.key.toLowerCase();
@@ -594,6 +656,8 @@ export function App() {
     if (e.metaKey || e.ctrlKey) {
       if (key === 'z' && !e.shiftKey) undo();
       else if (key === 'z' || key === 'y') redo();
+      // What is chosen is not on the screen.
+      else if (isSheetOfStickers) return;
       else if (key === 'd') {
         if (!e.repeat) duplicate(chosen);
       } else if (key === 'g') {
@@ -922,6 +986,20 @@ export function App() {
     if (result === 'sent')
       setCutLayers({ of: split.layers, copies, counts: { ...counts, [layer.fill!]: done } });
   }
+  /** Only this sheet. The next one waits for the user. */
+  async function cutSheet() {
+    if (!canCut) return;
+    const { at, sheets } = stickers;
+    const isLast = at === sheets.length - 1;
+    const title = t('Sedang memotong lembar {n}', { n: at + 1 });
+    const done = isLast
+      ? sent
+      : t('Semua data terkirim. Setelah mesin selesai, buka lembar berikutnya, cetak, lalu catat tandanya.');
+    const result = await send(title, job.commands, done, { length: job.feedLength, ids: [], places });
+    // Nothing else is cut from this sheet.
+    setCut(null);
+    if (result === 'sent') stickers.noteCut();
+  }
   function continueAfterCut() {
     if (!cut) return;
     const { length: cutLength } = cut;
@@ -973,6 +1051,13 @@ export function App() {
       sent,
     );
 
+  function printSheet() {
+    // With marks it can be cut later.
+    if (marks.length) notePrinted();
+    // It is in the printer now, not in the machine.
+    if (isPrinted) forgetSheet();
+    setIsPrinting(true);
+  }
   /** Does what the printer would do, with a pen in place of the blade. */
   async function drawSheet() {
     if (!job || penProblem) return;
@@ -988,7 +1073,7 @@ export function App() {
       // The sheet may be taken out, and the blade never sits exactly where the pen was.
       forgetMarks();
       setLastMatrix(matrix ?? [1, 0, 0, 1, ...machine.origin]);
-      setPrintedFrom({ sheet, objects: active });
+      const forget = notePrinted();
       const result = await send(
         t('Sedang menggambar dengan pulpen'),
         commands,
@@ -997,14 +1082,20 @@ export function App() {
         ),
       );
       // Only half of it is on the sheet.
-      if (result !== 'sent') setPrintedFrom(printedFrom);
+      if (result !== 'sent') forget();
     } catch (e) {
       if (e instanceof EncodeError) say(explainProblem(e, unit, limits), true);
       else fail(e);
     }
   }
 
-  function download(content: BlobPart, type: string, extension: string, object = objects[0], part = '') {
+  function download(
+    content: BlobPart,
+    type: string,
+    extension: string,
+    object = design.objects[0],
+    part = '',
+  ) {
     const url = URL.createObjectURL(new Blob([content], { type }));
     const name = `${(object ? nameOf(object) : t('desain'))
       .replace(/\.(svg|png|jpe?g|webp|gif|bmp)$/i, '')
@@ -1096,7 +1187,7 @@ export function App() {
           say(t('Desain dikosongkan. Klik Urungkan untuk mengembalikannya.'));
         }}
         onNewCard={newCard}
-        cardSide={card && { hasBack: card.hasBack, isBack, onSide: setIsBack }}
+        cardSide={page && { hasBack: page.hasBack, isBack, onSide: setIsBack }}
         onOpen={() => projectInput.current?.click()}
         onSave={save}
         onUndo={design.canUndo && !machine.busy ? undo : undefined}
@@ -1158,7 +1249,7 @@ export function App() {
             active.map((o) => o.id),
           );
           // It leaves room on a sheet that was printed or drawn already.
-          if (isPrinted && printedFrom) changeSettings({ hasMarks: true });
+          if (isPrinted && printedFrom && !card) changeSettings({ hasMarks: true });
         }}
         onSelect={(ids) => {
           design.select(ids);
@@ -1227,6 +1318,8 @@ export function App() {
               </Suspense>
             ) : (
               <Preview
+                // A card is enlarged by itself, not the sheet with it.
+                key={String(!!page)}
                 {...shown}
                 unit={unit}
                 reach={reach}
@@ -1235,17 +1328,17 @@ export function App() {
                 frontView={isFromFront}
                 mirror={mirror}
                 marks={marks}
-                card={card}
-                {...(card && {
+                card={page}
+                {...(page && {
                   isEdgeOpen: true,
-                  reach: pageOf(card).w,
-                  materialWidth: pageOf(card).w,
-                  materialLength: pageOf(card).h,
+                  reach: pageOf(page).w,
+                  materialWidth: pageOf(page).w,
+                  materialLength: pageOf(page).h,
                 })}
               />
             )}
           </div>
-          {card && <CardPager design={design} />}
+          {page && <CardPager design={design} />}
           {!objects.length && view === 'material' && !card && (
             <div className="empty">
               <ImageDown size={40} strokeWidth={1.5} aria-hidden="true" />
@@ -1287,7 +1380,7 @@ export function App() {
             onClose={() => setRun(null)}
           />
         )}
-        {machine.connected && !machine.busy && !card && (
+        {machine.connected && !machine.busy && !page && (
           <MachinePanel
             unit={unit}
             state={machine}
@@ -1321,7 +1414,7 @@ export function App() {
           onValueChange={(value) => setTab(value as Tab)}
         >
           <Tabs.List className="tablist" aria-label={t('Setelan')}>
-            {(card ? CARD_TABS : view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(([id, name, Icon]) => (
+            {tabs.map(([id, name, Icon]) => (
               <Tabs.Trigger key={id} value={id}>
                 <Icon size={16} aria-hidden="true" />
                 {t(name)}
@@ -1393,7 +1486,21 @@ export function App() {
                 settings={settings}
                 onSettings={changeSettings}
                 onTest={() => setCardPrint({ pages: [[]], isTest: true })}
-              />
+              >
+                <StickerPanel
+                  design={design}
+                  stickers={stickers}
+                  onSettings={changeSettings}
+                  onCard={(row) => {
+                    design.setRow(row);
+                    setTab('object');
+                  }}
+                  problem={printProblem}
+                  onPrint={printSheet}
+                  penProblem={penProblem}
+                  onDraw={drawSheet}
+                />
+              </CardPanel>
             )}
             {tab === 'data' && (
               <DataPanel
@@ -1505,15 +1612,7 @@ export function App() {
                 hasColor={printed.some((o) => !o.image)}
                 penProblem={penProblem}
                 onDraw={drawSheet}
-                onPrint={() => {
-                  // With marks it can be cut later.
-                  if (marks.length) setPrintedFrom({ sheet, objects: active });
-                  if (isPrinted) {
-                    // It is in the printer now, not in the machine.
-                    forgetSheet();
-                  }
-                  setIsPrinting(true);
-                }}
+                onPrint={printSheet}
               />
             )}
             {tab === 'material' && (
@@ -1559,16 +1658,17 @@ export function App() {
             )}
           </footer>
         )}
-        {card && (
+        {page && (
           <CardFooter
             design={design}
             isBack={isBack}
+            onSheet={stored.cardSticker ? () => setTab('print') : undefined}
             onPrint={(pages) => setCardPrint({ pages, isTest: false })}
             onSay={say}
             onError={fail}
           />
         )}
-        <footer hidden={view === 'mockup' || !!card}>
+        <footer hidden={view === 'mockup' || !!page}>
           {job && (
             <dl className="stats">
               <div>
@@ -1751,18 +1851,34 @@ export function App() {
             onClick={() =>
               isLayered
                 ? cutLayer()
-                : canCut &&
-                  send(t('Sedang memotong'), job.commands, sent, {
-                    length: job.feedLength,
-                    ids: active.map((o) => o.id),
-                    places,
-                  })
+                : isSheetOfStickers
+                  ? cutSheet()
+                  : canCut &&
+                    send(t('Sedang memotong'), job.commands, sent, {
+                      length: job.feedLength,
+                      ids: active.map((o) => o.id),
+                      places,
+                    })
             }
           >
             <Scissors size={19} aria-hidden="true" />
             {t('Potong sekarang')}
           </button>
-          {machine.connected && cut && (
+          {isSheetOfStickers &&
+            stickers.sheets[stickers.at]?.isCut &&
+            stickers.at < stickers.sheets.length - 1 && (
+              <button
+                type="button"
+                disabled={machine.busy}
+                onClick={() => {
+                  stickers.setSheet(stickers.at + 1);
+                  setTab('print');
+                }}
+              >
+                {t('Buka lembar {n}', { n: stickers.at + 2 })}
+              </button>
+            )}
+          {machine.connected && cut && !isSheetOfStickers && (
             <button
               type="button"
               disabled={machine.moving}
@@ -1792,7 +1908,13 @@ export function App() {
               disabled={!ready}
               onClick={() =>
                 ready &&
-                download(toPlt(job.commands), 'application/octet-stream', 'plt', objects[0], layer?.file)
+                download(
+                  toPlt(job.commands),
+                  'application/octet-stream',
+                  'plt',
+                  design.objects[0],
+                  isSheetOfStickers ? t('lembar {n}', { n: stickers.at + 1 }) : layer?.file,
+                )
               }
             >
               {t('Unduh .plt')}
@@ -1819,7 +1941,7 @@ export function App() {
           {cardPrint.isTest && <CardTest card={card} />}
         </PrintSheet>
       )}
-      {isPrinting && !card && (
+      {isPrinting && !page && (
         <PrintSheet
           pages={[active]}
           places={places}

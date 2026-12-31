@@ -1,4 +1,5 @@
 import { Ruler } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { type Card, NEW_CARD, paperOf } from './card';
 import { CheckField, LengthField, NumberField } from './fields';
 import { Info } from './Info';
@@ -12,10 +13,12 @@ interface CardPanelProps {
   settings: Settings;
   onSettings: Change<Settings>;
   onTest: () => void;
+  /** Shown when stickers are made, in place of how the card lies in the printer. */
+  children: ReactNode;
 }
 
-/** The size of the card, and how it lies in the printer. */
-export function CardPanel({ card, onCard, settings: s, onSettings, onTest }: CardPanelProps) {
+/** What is made of the card, its size, and how it lies in the printer. */
+export function CardPanel({ card, onCard, settings: s, onSettings, onTest, children }: CardPanelProps) {
   const { width, height, radius, hasBack } = card;
   const paper = paperOf(card, paperPlaceOf(s));
   const isUpright = height > width;
@@ -23,6 +26,30 @@ export function CardPanel({ card, onCard, settings: s, onSettings, onTest }: Car
     Math.max(width, height) === NEW_CARD.width && Math.min(width, height) === NEW_CARD.height;
   return (
     <>
+      <section>
+        <fieldset>
+          <legend>{t('Hasil cetak')}</legend>
+          <div className="segments two">
+            {(
+              [
+                ['Kartunya langsung', false],
+                ['Stiker untuk kartu', true],
+              ] as const
+            ).map(([name, cardSticker]) => (
+              <label key={name}>
+                <input
+                  type="radio"
+                  name="result"
+                  checked={s.cardSticker === cardSticker}
+                  onChange={() => onSettings({ cardSticker })}
+                />
+                <span>{t(name)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      {s.cardSticker && children}
       <section>
         <div className="heading">
           <h2>{t('Ukuran kartu')}</h2>
@@ -99,57 +126,61 @@ export function CardPanel({ card, onCard, settings: s, onSettings, onTest }: Car
           {t('Ada sisi belakang')}
         </CheckField>
       </section>
-      <section>
-        <div className="heading">
-          <h2>{t('Letak di printer')}</h2>
-          <Info topic={t('Letak di printer')}>
-            <p>
-              {t(
-                'Di dialog cetak, pilih skala 100%, margin “Tidak ada”, dan ukuran kertas yang sama dengan kartunya. Kalau ukuran atau baki kartu tidak ada di sana, simpan sebagai PDF, lalu cetak dari app Epson.',
-              )}
-            </p>
-            <p>
-              {t(
-                'Baki printer dan kartu tidak pernah tepat sama. Cetak kartu uji di kertas biasa dulu, lalu di satu kartu. Baca angka di tepi kartu yang sebenarnya: 1 mm di tepi kiri berarti geser 1 mm ke kanan, dan 1 mm di tepi kanan berarti geser 1 mm ke kiri. Atas dan bawah sama.',
-              )}
-            </p>
-            <p>{t('Depan dan belakang dicetak terpisah. Balik kartunya sendiri setelah tintanya kering.')}</p>
-          </Info>
-        </div>
-        <CheckField checked={s.cardTurned} onChange={(cardTurned) => onSettings({ cardTurned })}>
-          {t('Putar 90° di kertas')}
-        </CheckField>
-        <div className="grid">
-          <NumberField
-            label={t('Geser ke kanan')}
-            unit="mm"
-            value={s.cardRight}
-            min={-5}
-            max={5}
-            step={0.1}
-            onChange={(cardRight) => onSettings({ cardRight })}
-          />
-          <NumberField
-            label={t('Geser ke bawah')}
-            unit="mm"
-            value={s.cardDown}
-            min={-5}
-            max={5}
-            step={0.1}
-            onChange={(cardDown) => onSettings({ cardDown })}
-          />
-        </div>
-        <button type="button" onClick={onTest}>
-          <Ruler size={17} aria-hidden="true" />
-          {t('Cetak kartu uji')}
-        </button>
-        <p className="hint">
-          {t('Ukuran kertasnya {width} x {height} mm. Angka minus menggeser ke kiri atau ke atas.', {
-            width: format(paper.width),
-            height: format(paper.height),
-          })}
-        </p>
-      </section>
+      {!s.cardSticker && (
+        <section>
+          <div className="heading">
+            <h2>{t('Letak di printer')}</h2>
+            <Info topic={t('Letak di printer')}>
+              <p>
+                {t(
+                  'Di dialog cetak, pilih skala 100%, margin “Tidak ada”, dan ukuran kertas yang sama dengan kartunya. Kalau ukuran atau baki kartu tidak ada di sana, simpan sebagai PDF, lalu cetak dari app Epson.',
+                )}
+              </p>
+              <p>
+                {t(
+                  'Baki printer dan kartu tidak pernah tepat sama. Cetak kartu uji di kertas biasa dulu, lalu di satu kartu. Baca angka di tepi kartu yang sebenarnya: 1 mm di tepi kiri berarti geser 1 mm ke kanan, dan 1 mm di tepi kanan berarti geser 1 mm ke kiri. Atas dan bawah sama.',
+                )}
+              </p>
+              <p>
+                {t('Depan dan belakang dicetak terpisah. Balik kartunya sendiri setelah tintanya kering.')}
+              </p>
+            </Info>
+          </div>
+          <CheckField checked={s.cardTurned} onChange={(cardTurned) => onSettings({ cardTurned })}>
+            {t('Putar 90° di kertas')}
+          </CheckField>
+          <div className="grid">
+            <NumberField
+              label={t('Geser ke kanan')}
+              unit="mm"
+              value={s.cardRight}
+              min={-5}
+              max={5}
+              step={0.1}
+              onChange={(cardRight) => onSettings({ cardRight })}
+            />
+            <NumberField
+              label={t('Geser ke bawah')}
+              unit="mm"
+              value={s.cardDown}
+              min={-5}
+              max={5}
+              step={0.1}
+              onChange={(cardDown) => onSettings({ cardDown })}
+            />
+          </div>
+          <button type="button" onClick={onTest}>
+            <Ruler size={17} aria-hidden="true" />
+            {t('Cetak kartu uji')}
+          </button>
+          <p className="hint">
+            {t('Ukuran kertasnya {width} x {height} mm. Angka minus menggeser ke kiri atau ke atas.', {
+              width: format(paper.width),
+              height: format(paper.height),
+            })}
+          </p>
+        </section>
+      )}
     </>
   );
 }

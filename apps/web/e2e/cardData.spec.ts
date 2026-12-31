@@ -1,22 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import jsQR from 'jsqr';
-import { button, closePrint, colorsAt, field, openCard, print, row, save, tab } from './cardPage';
+import { button, closePrint, colorsAt, field, openCard, photo, print, row, save, tab } from './cardPage';
 
 test.beforeEach(({ page }) => openCard(page));
 
-/** One color all over, as a photo of an invented person. */
 const PEOPLE = ['Budi Santoso', 'Siti Aminah', 'Andi Wijaya', 'Dewi Lestari'];
-async function photo(page: Page, name: string, color: string) {
-  const base64 = await page.evaluate((color) => {
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [1500, 2000];
-    const g = canvas.getContext('2d')!;
-    g.fillStyle = color;
-    g.fillRect(0, 0, 1500, 2000);
-    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]!;
-  }, color);
-  return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
-}
 const open = (page: Page, testId: string, name: string, text: string | Buffer) =>
   page.getByTestId(testId).setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 const pasteIn = (page: Page, label: string, text: string) =>

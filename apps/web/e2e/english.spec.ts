@@ -280,4 +280,20 @@ test('a card is in English too', async ({ page }) => {
   await page.getByRole('tab', { name: 'Data', exact: true }).click();
   await expect(page.getByLabel('First number')).toBeVisible();
   await expectEnglish(page);
+
+  // The same cards on stickers, more than one sheet of them.
+  await page.getByRole('tab', { name: 'Print', exact: true }).click();
+  await page.getByRole('radio', { name: 'Sticker for a card' }).check();
+  await page.getByLabel('Copies of each card').fill('5');
+  await expect(page.getByLabel('A4 sheet')).toContainText('Sheet 1 of 2: cards 1 to 2');
+  await expect(button(page, 'Print sheet')).toBeEnabled();
+  await expectEnglishHelp(page);
+  await button(page, 'Connect machine').click();
+  await expect(button(page, 'Record mark 1')).toBeVisible();
+  await expectEnglish(page);
+  await page.getByRole('tab', { name: 'Machine', exact: true }).click();
+  await expectEnglish(page);
+  await page.getByRole('tab', { name: 'Objects', exact: true }).click();
+  await expect(button(page, 'Show the sticker sheet')).toBeVisible();
+  await expectEnglish(page);
 });
