@@ -195,7 +195,7 @@ test('a table is opened from CSV, changed in place, saved and opened again', asy
   await expect(page.getByText(/^Belum ada data/)).toHaveCount(0);
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'k.jinka', mimeType: 'application/json', buffer: saved });
+    .setInputFiles({ name: 'k.annasik', mimeType: 'application/json', buffer: saved });
   await tab(page, 'Data');
   await expect(field(page, 'cabang 2')).toHaveValue('Malang');
   await page.waitForTimeout(700);

@@ -677,7 +677,7 @@ test('a group is chosen with one click, kept in the project, and taken apart aga
   await startAnew(page);
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'a.jinka', mimeType: 'application/json', buffer: saved });
+    .setInputFiles({ name: 'a.annasik', mimeType: 'application/json', buffer: saved });
   await expect(button(page, 'Grup 2 objek')).toHaveCount(2);
   await button(page, 'Grup 2 objek').first().click();
   await button(page, 'Pisahkan grup').click();
@@ -1317,7 +1317,7 @@ test('an image is kept in a project and can still be adjusted', async ({ page })
   await button(page, 'Simpan').click();
   const saved = readFileSync(await (await download).path());
   await startAnew(page);
-  await page.getByTestId('project-file').setInputFiles({ name: 'a.jinka', mimeType: '', buffer: saved });
+  await page.getByTestId('project-file').setInputFiles({ name: 'a.annasik', mimeType: '', buffer: saved });
   await expect.poll(() => plt(page)).toBe(before);
   await page.waitForTimeout(600);
   await page.reload();
@@ -1542,7 +1542,7 @@ test('a weeding box goes around the design and is kept in the project', async ({
   await button(page, 'Simpan').click();
   const saved = readFileSync(await (await download).path());
   await page.getByLabel('Kotak weeding').uncheck();
-  await page.getByTestId('project-file').setInputFiles({ name: 'a.jinka', mimeType: '', buffer: saved });
+  await page.getByTestId('project-file').setInputFiles({ name: 'a.annasik', mimeType: '', buffer: saved });
   await tab(page, 'Bahan');
   await expect(page.getByLabel('Kotak weeding')).toBeChecked();
 });
@@ -2690,7 +2690,7 @@ test('a project is saved to a file and opened again', async ({ page }) => {
   const download = page.waitForEvent('download');
   await button(page, 'Simpan').click();
   const saved = await download;
-  expect(saved.suggestedFilename()).toBe('contoh.jinka');
+  expect(saved.suggestedFilename()).toBe('contoh.annasik');
   const path = await saved.path();
 
   await startAnew(page);
@@ -2699,7 +2699,7 @@ test('a project is saved to a file and opened again', async ({ page }) => {
   await page.getByLabel('Ukuran bahan').selectOption('Gulungan selebar mesin');
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'a.jinka', mimeType: '', buffer: readFileSync(path) });
+    .setInputFiles({ name: 'a.annasik', mimeType: '', buffer: readFileSync(path) });
   await expect(objects(page)).toHaveText([/contoh\.svg/, /Budi/]);
   await tab(page, 'Bahan');
   await expect(page.getByLabel('Ukuran bahan')).toHaveValue('A4 tegak');
@@ -2708,8 +2708,8 @@ test('a project is saved to a file and opened again', async ({ page }) => {
   // An unusable file changes nothing.
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'b.jinka', mimeType: '', buffer: Buffer.from('{}') });
-  await expect(page.getByRole('status')).toContainText('bukan proyek Jinka Studio');
+    .setInputFiles({ name: 'b.annasik', mimeType: '', buffer: Buffer.from('{}') });
+  await expect(page.getByRole('status')).toContainText('bukan proyek Annasik Studio');
   await expect(objects(page)).toHaveCount(2);
 });
 

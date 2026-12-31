@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Jinka Studio",
-  "short_name": "Jinka Studio",
-  "description": "Desain dan potong stiker dengan mesin Jinka Pro 721",
+  "name": "Annasik Studio",
+  "short_name": "Annasik Studio",
+  "description": "Desain, cetak, dan potong stiker, kaos, dan kartu",
   "lang": "id",
   "start_url": "/",
   "display": "standalone",

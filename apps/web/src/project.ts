@@ -52,7 +52,7 @@ export function writeProject(project: Project): string {
     ...(photo && { photo: { ...photo, data: toBase64(photo.data) } }),
   }));
   return JSON.stringify({
-    app: 'jinka-studio',
+    app: 'annasik-studio',
     version: project.card ? VERSION.card : VERSION.design,
     ...project,
     objects,
@@ -69,7 +69,7 @@ export function readProject(text: string): Project {
   } catch {
     // Refused below, like any other file that is not a project.
   }
-  if (file.app !== 'jinka-studio') throw new Error(t('File ini bukan proyek Jinka Studio.'));
+  if (file.app !== 'annasik-studio') throw new Error(t('File ini bukan proyek Annasik Studio.'));
   if (Number(file.version) > VERSION.card)
     throw new Error(t('Proyek ini dibuat dengan versi app yang lebih baru. Perbarui app, lalu buka lagi.'));
   return parseProject(file);

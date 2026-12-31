@@ -172,7 +172,7 @@ test('colors can be left out, reordered and joined, and come back with the proje
   await expect(page.getByLabel('Pecah desain per warna')).toBeHidden();
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'a.jinka', mimeType: 'application/json', buffer: saved });
+    .setInputFiles({ name: 'a.annasik', mimeType: 'application/json', buffer: saved });
   await tab(page, 'Bahan');
   await expect(layers(page)).toHaveCount(2);
   await expect(layers(page).nth(0)).toHaveAccessibleName(/^1\. hitam/);

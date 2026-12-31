@@ -265,9 +265,9 @@ describe('files that cannot be used', () => {
     return readProject(JSON.stringify(copy));
   };
   test('something else', () => {
-    expect(() => readProject('bukan json')).toThrow('bukan proyek Jinka Studio');
-    expect(() => readProject('{"a":1}')).toThrow('bukan proyek Jinka Studio');
-    expect(() => readProject('null')).toThrow('bukan proyek Jinka Studio');
+    expect(() => readProject('bukan json')).toThrow('bukan proyek Annasik Studio');
+    expect(() => readProject('{"a":1}')).toThrow('bukan proyek Annasik Studio');
+    expect(() => readProject('null')).toThrow('bukan proyek Annasik Studio');
   });
   test('a newer version', () => {
     expect(

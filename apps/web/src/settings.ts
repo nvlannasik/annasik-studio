@@ -139,6 +139,7 @@ export const DEFAULT_SETTINGS = {
 export type Settings = typeof DEFAULT_SETTINGS;
 export type Change<T> = (change: Partial<T>) => void;
 
+/** The old name of the app. With another one, everybody's settings would be gone. */
 const KEY = 'jinka-studio';
 
 /** There was one number for both before, and it had to be the real speed. The panel says 57 when that is 100. */

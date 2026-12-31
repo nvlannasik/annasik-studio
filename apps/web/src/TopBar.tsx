@@ -63,7 +63,7 @@ export function TopBar(p: TopBarProps) {
       <div className="start">
         <h1>
           <img src="/icon.svg" alt="" width="28" height="28" />
-          Jinka Studio
+          Annasik Studio
         </h1>
         <div className="tools">
           <DropdownMenu.Root>

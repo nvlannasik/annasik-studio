@@ -1,6 +1,6 @@
-# Jinka Studio
+# Annasik Studio
 
-Web app modern untuk mesin cutting sticker Jinka Pro 721: desain, trace gambar, susun, lalu potong langsung dari browser. Pemilik: Noval (DevOps, Mac Apple Silicon, punya Raspberry Pi). UI dan jawaban dalam Bahasa Indonesia; kode dan nama variabel dalam bahasa Inggris.
+Studio cetak dan sablon di browser: desain stiker, kaos, dan kartu, cetak dengan ukuran asli, lalu potong di mesin cutting Jinka Pro 721. Sebelum 1 Jan 2027 namanya Jinka Studio. Pemilik: Noval (DevOps, Mac Apple Silicon, punya Raspberry Pi). UI dan jawaban dalam Bahasa Indonesia; kode dan nama variabel dalam bahasa Inggris.
 
 ## Baca dulu
 - @docs/HARDWARE.md: fakta mesin, mana yang sudah terbukti dan mana yang belum

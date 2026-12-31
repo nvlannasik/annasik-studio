@@ -136,7 +136,7 @@ test('each side has its own objects, which are saved, hidden and undone without 
   await expect(button(page, 'Potong sekarang')).toBeVisible();
   await page
     .getByTestId('project-file')
-    .setInputFiles({ name: 'a.jinka', mimeType: 'application/json', buffer: saved });
+    .setInputFiles({ name: 'a.annasik', mimeType: 'application/json', buffer: saved });
   await expect(row(page, 'Budi')).toBeVisible();
   await expect(row(page, 'Lingkaran')).toHaveCount(0);
   await side(page, 'Belakang');

@@ -52,7 +52,7 @@ test('the browser accepts it as an app', async ({ page, context }) => {
   const { errors, data } = await devtools.send('Page.getAppManifest');
   expect(errors).toEqual([]);
   const manifest = JSON.parse(data!);
-  expect(manifest).toMatchObject({ name: 'Jinka Studio', display: 'standalone', start_url: '/' });
+  expect(manifest).toMatchObject({ name: 'Annasik Studio', display: 'standalone', start_url: '/' });
   for (const { src, sizes, type } of manifest.icons) {
     const size = await page.evaluate(async (url) => {
       const blob = await (await fetch(url)).blob();

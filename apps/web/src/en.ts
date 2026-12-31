@@ -685,8 +685,8 @@ export const en = {
   'Pisau mengelilingi batas desain, lalu kembali ke awal potong.':
     'The blade follows the border of the design, then goes back to the start of the cut.',
   'Proyek disimpan ke folder unduhan.': 'The project was saved to your downloads folder.',
-  'Versi baru siap. Tutup semua jendela Jinka Studio, lalu buka lagi.':
-    'A new version is ready. Close all windows of Jinka Studio, then open it again.',
+  'Versi baru siap. Tutup semua jendela Annasik Studio, lalu buka lagi.':
+    'A new version is ready. Close all windows of Annasik Studio, then open it again.',
   'Desain dikosongkan. Klik Urungkan untuk mengembalikannya.':
     'The design was cleared. Click Undo to bring it back.',
   'Awal potong diset ke posisi pisau sekarang.': 'The start of the cut is now where the blade is.',
@@ -708,7 +708,7 @@ export const en = {
     'No shape was found in this picture. Its background must be transparent or a single color.',
   'Gambar ini terlalu kecil untuk ukuran potongnya, jadi detail dan sudutnya bisa kurang tajam. Pakai gambar yang lebih besar, atau kecilkan ukurannya.':
     'This picture is too small for the size of the cut, so details and corners may not be sharp. Use a larger picture, or make it smaller here.',
-  'File ini bukan proyek Jinka Studio.': 'This file is not a Jinka Studio project.',
+  'File ini bukan proyek Annasik Studio.': 'This file is not a Annasik Studio project.',
   'Proyek ini dibuat dengan versi app yang lebih baru. Perbarui app, lalu buka lagi.':
     'This project was made with a newer version of the app. Update the app, then open it again.',
   'File proyek ini rusak dan tidak bisa dibuka.': 'This project file is damaged and cannot be opened.',

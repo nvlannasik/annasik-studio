@@ -1,6 +1,8 @@
-# Jinka Studio
+# Annasik Studio
 
-Design stickers and cut them on a **Jinka Pro 721** vinyl cutter, straight from the browser. On macOS it needs no driver and no plugin, and once installed it needs no server either.
+A small studio for stickers, shirts, and cards in your browser: design them, print them at their real size, and cut them on a **Jinka Pro 721** vinyl cutter. On macOS it needs no driver and no plugin, and once installed it needs no server either.
+
+It was called Jinka Studio until January 2027. Projects are now saved as `.annasik` files. The older `.jinka` files do not open anymore.
 
 ![The editor: a color SVG and a text on an A4 sheet, with the cut lines in magenta](docs/images/editor.png)
 
@@ -23,6 +25,8 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Cards**: lay out ID cards and other cards once, front and back, and fill them from a table with names, photos, numbers, and QR codes. Every card is printed at its real size.
 - **See it first**: a 3D view of the machine shows where the material goes and where to put the pinch rollers.
 - **Cut safely**: anything outside the material or the reach of the head is refused before a single byte is sent.
+
+![A card with a photo, a name and a QR code, and the table that fills one for everybody](docs/images/cards.png)
 
 ![The 3D view: an A4 sheet in the machine, with advice on where the pinch rollers go](docs/images/machine-3d.png)
 
@@ -50,7 +54,7 @@ pnpm app              # builds, then opens http://localhost:4721
 
 After the code changes, run `pnpm app` again and open the app. When the icon **New version ready** appears, close all its windows and open it again.
 
-Designs and settings belong to one address, so those from port 5173 do not show up in the installed app. Save the design as a `.jinka` file and open it there.
+Designs and settings belong to one address, so those from port 5173 do not show up in the installed app. Save the design as an `.annasik` file and open it there.
 
 ## Supported hardware
 

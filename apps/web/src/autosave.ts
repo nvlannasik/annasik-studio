@@ -1,6 +1,9 @@
 import { type Project, parseProject } from './project';
 
-/** What was last open. In IndexedDB, because outlines and fonts are too large for localStorage. */
+/**
+ * What was last open. In IndexedDB, because outlines and fonts are too large for localStorage.
+ * Under the old name of the app, so that what was open before the new name still opens.
+ */
 const [DATABASE, STORE] = ['jinka-studio', 'project'];
 /** What was on the screen, and the design or the card beside it. */
 type Key = 'current' | 'other';

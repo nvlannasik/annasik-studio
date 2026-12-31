@@ -665,7 +665,7 @@ export function App() {
   async function openFile(file: File | undefined) {
     if (!file || machine.busy) return;
     try {
-      if (file.name.toLowerCase().endsWith('.jinka')) {
+      if (file.name.toLowerCase().endsWith('.annasik')) {
         const project = readProject(await file.text());
         design.load(contentOf(project));
         if (project.card) showCard();
@@ -1017,7 +1017,7 @@ export function App() {
   }
   async function save() {
     try {
-      download(writeProject(await snapshot(content)), 'application/json', 'jinka');
+      download(writeProject(await snapshot(content)), 'application/json', 'annasik');
       say(t('Proyek disimpan ke folder unduhan.'));
     } catch (e) {
       fail(e);
@@ -1080,7 +1080,7 @@ export function App() {
       <TopBar
         onUpdate={
           hasUpdate
-            ? () => say(t('Versi baru siap. Tutup semua jendela Jinka Studio, lalu buka lagi.'))
+            ? () => say(t('Versi baru siap. Tutup semua jendela Annasik Studio, lalu buka lagi.'))
             : undefined
         }
         view={card ? 'card' : view}
@@ -1108,7 +1108,7 @@ export function App() {
         ref={projectInput}
         data-testid="project-file"
         type="file"
-        accept=".jinka"
+        accept=".annasik"
         hidden
         onChange={(e) => {
           openFile(e.target.files?.[0]);

@@ -59,7 +59,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 ## Proyek dan undo (Fase 1)
 - `sw.js` menyimpan semua berkas hasil build di browser, jadi app terpasang jalan tanpa server. Daftarnya ditulis plugin `offline` di `vite.config.ts`. Versi baru menunggu sampai semua jendela ditutup, supaya app tidak berganti saat memotong. Port 4721 harus tetap: desain, setelan, dan izin USB menempel pada alamatnya.
 - `history.ts`: undo/redo atas seluruh isi desain. Perubahan beruntun pada hal yang sama menjadi satu langkah. Garis huruf yang selesai belakangan dimasukkan ke semua langkah (`amend`), supaya undo tidak memunculkan teks dengan garis milik teks lain.
-- File `.jinka` adalah JSON: objek, cermin, jumlah, ukuran bahan, dan font. Setelan mesin tidak ikut. `parseProject` memeriksa semua isinya, karena file bisa datang dari mana saja.
+- File `.annasik` adalah JSON: objek, cermin, jumlah, ukuran bahan, dan font. Setelan mesin tidak ikut. `parseProject` memeriksa semua isinya, karena file bisa datang dari mana saja.
 - Desain terakhir disimpan otomatis di IndexedDB (`autosave.ts`) dan diperiksa dengan cara yang sama saat dimuat.
 
 ## Tampilan (Fase 1)
@@ -89,7 +89,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - `apps/web/src/pictures.ts` membaca berkas gambar di browser dan mengecilkannya sampai sisi terpanjang 2400 piksel. Gambar kecil diperbesar sampai 1200 piksel, paling banyak 4 kali. `ImageSpec.scale` selalu dihitung terhadap 1200 piksel, supaya proyek lama tetap berukuran sama.
 - Ketelitian terukur dengan kotak miring 60 mm dan lubang 20 mm di gambar 100 mm: tepi dan lubang meleset kurang dari 0,02 mm, sudut tajam membulat 0,04 mm (2400 piksel) atau 0,07 mm (1200 piksel).
 - `toSvg` di `core` menyimpan garis hasil trace sebagai SVG dalam mm.
-- Berkas aslinya disimpan di objek dan di proyek `.jinka`, jadi setelan trace selalu bisa diubah lagi.
+- Berkas aslinya disimpan di objek dan di proyek `.annasik`, jadi setelan trace selalu bisa diubah lagi.
 - Jarak garis tepi dalam mm asli. Mengubah ukuran objek mengubah skala gambar, bukan jarak garis tepinya.
 - Garis tepi dibuat dari paling banyak 8000 titik, karena Clipper2 menjadi sangat lambat di atas itu. Untuk foto berbintik, bentuknya disederhanakan dulu.
 - Trace berjalan di thread utama. Pindahkan ke Web Worker kalau terasa menghambat.
@@ -185,6 +185,11 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 
 ## Kalibrasi ukuran
 "Tes kotak 15 cm" (`testBox`) dipotong lalu diukur. `calibrate` menghitung unit per mm yang baru untuk tiap sumbu. Ukuran yang meleset lebih dari 1 cm ditolak, karena kemungkinan besar salah baca.
+
+## Nama
+Namanya Annasik Studio, dulu Jinka Studio. Berkas proyek memakai akhiran `.annasik` dan isian `app: 'annasik-studio'`; berkas `.jinka` tidak bisa dibuka lagi. Nama lama sengaja tetap dipakai di tempat yang tidak terlihat:
+- setelan di `localStorage` dan simpanan otomatis di IndexedDB, keduanya `jinka-studio`. Kalau diganti, setelan dan desain yang sedang terbuka hilang.
+- cache aplikasi terpasang (`jinka-...`) dan paket `@jinka/...`
 
 ## Library yang layak dinilai
 - Font ke kurva: opentype.js. Font sistem: Local Font Access API di Chrome desktop, dengan fallback unggah font

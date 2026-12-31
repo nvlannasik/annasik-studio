@@ -43,7 +43,7 @@ Yang tidak ikut: tanda desimal di kolom isian, karena browser yang menentukannya
 Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerjakan; tes mesin yang tersisa didahulukan.
 - **Tujuan:** app menjadi editor yang memudahkan pekerjaan cetak dan sablon Noval, bukan hanya pengendali mesin cutting.
 - **Printer:** Noval berencana membeli Epson L8050 (A4, 6 warna). Dengan printer itu, tes Fase 4 dengan lembar cetak asli bisa diselesaikan.
-- **Nama:** kemungkinan menjadi "Annasik Studio". Proyek (`.jinka`), simpanan otomatis, dan setelan yang sudah ada harus tetap terbuka setelah nama berganti.
+- **Nama:** menjadi "Annasik Studio" sejak 1 Jan 2027, atas permintaan Noval. Repo GitHub ikut berganti menjadi `annasik-studio`, dan berkas proyek menjadi `.annasik`; belum ada berkas `.jinka` yang disimpan Noval. Simpanan otomatis dan setelan tetap terbuka (lihat "Nama" di ARCHITECTURE.md).
 - **Pemakaian L8050 (dijawab Noval, 31 Des 2026):** cetak stiker, cetak ID card, dan mencoba kertas transfer. Sublimasi dan DTF tidak disebut.
 - **Kartu lebih dulu:** ID card dan stiker kartu e-money, dibuat di editor yang ada. Rancangannya di `docs/superpowers/specs/2026-12-31-kartu-design.md`, disetujui 31 Des 2026.
 - **Kartu tahap 1, layout dan cetak:** selesai dibuat dan lolos tes otomatis 31 Des 2026. Belum dicetak di printer mana pun.

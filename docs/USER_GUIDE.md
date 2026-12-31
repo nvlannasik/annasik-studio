@@ -258,7 +258,7 @@ Long names are made smaller to stay inside the safe line, down to 60%. If that i
 
 For a QR code, click **Add shape**, **QR code**. It can hold a column too, such as `{number}`. Read one printed card with your phone before you print them all.
 
-A table can have up to 200 cards. Pasting a longer list again only adds the new rows. The names and photos stay in your browser, and go into the `.jinka` file when you save it, so be careful whom you send that file to.
+A table can have up to 200 cards. Pasting a longer list again only adds the new rows. The names and photos stay in your browser, and go into the `.annasik` file when you save it, so be careful whom you send that file to.
 
 ### Get the print in the right place
 
@@ -292,7 +292,7 @@ To check the size, click **Test box 15 cm**, measure the box with a ruler, and f
 
 | File | Use |
 |---|---|
-| `.jinka` | The whole project or card, with pictures and fonts. Machine and printer settings are not in it |
+| `.annasik` | The whole project or card, with pictures and fonts. Machine and printer settings are not in it |
 | `.plt` | The HPGL commands, with **Download .plt**, for another program |
 | `.svg` | The cut lines of a traced picture |
 
