@@ -19,11 +19,13 @@ import { DropdownMenu } from 'radix-ui';
 import { IconButton, shortcut } from './IconButton';
 import { t } from './i18n';
 
-export type View = 'material' | 'machine' | 'mockup';
+export type View = 'material' | 'machine' | 'mockup' | 'card';
 const VIEWS = [
   ['material', 'Bahan', SquareDashed],
   ['machine', 'Mesin 3D', Box],
   ['mockup', 'Kaos', Shirt],
+  // Another piece of work, beside the design that the others show.
+  ['card', 'Kartu', IdCard],
 ] as const;
 const SIDES = [
   ['Depan', false],
@@ -109,12 +111,19 @@ export function TopBar(p: TopBarProps) {
           />
         </div>
       </div>
-      {!p.cardSide ? (
+      <div className="middle">
         <fieldset className="segments views">
           <legend className="hidden">{t('Tampilan')}</legend>
           {VIEWS.map(([id, name, Icon]) => (
             <label key={id}>
-              <input type="radio" name="view" checked={p.view === id} onChange={() => p.onView(id)} />
+              <input
+                type="radio"
+                name="view"
+                checked={p.view === id}
+                // While the machine works, the design that it cuts stays on the screen.
+                disabled={id === 'card' && p.busy}
+                onChange={() => p.onView(id)}
+              />
               <span>
                 <Icon size={16} aria-hidden="true" />
                 {t(name)}
@@ -122,25 +131,23 @@ export function TopBar(p: TopBarProps) {
             </label>
           ))}
         </fieldset>
-      ) : p.cardSide.hasBack ? (
-        <fieldset className="segments views two">
-          <legend className="hidden">{t('Sisi kartu')}</legend>
-          {SIDES.map(([name, isBack]) => (
-            <label key={name}>
-              <input
-                type="radio"
-                name="side"
-                checked={p.cardSide!.isBack === isBack}
-                onChange={() => p.cardSide!.onSide(isBack)}
-              />
-              <span>{t(name)}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        // Keeps its place between the others.
-        <span />
-      )}
+        {p.cardSide?.hasBack && (
+          <fieldset className="segments views two">
+            <legend className="hidden">{t('Sisi kartu')}</legend>
+            {SIDES.map(([name, isBack]) => (
+              <label key={name}>
+                <input
+                  type="radio"
+                  name="side"
+                  checked={p.cardSide!.isBack === isBack}
+                  onChange={() => p.cardSide!.onSide(isBack)}
+                />
+                <span>{t(name)}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </div>
       <div className="tools end">
         {p.onUpdate && <IconButton icon={ArrowUpCircle} label={t('Versi baru siap')} onClick={p.onUpdate} />}
         <IconButton

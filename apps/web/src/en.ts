@@ -837,6 +837,10 @@ export const en = {
   'Potong 2 kali': 'Cut twice',
   'Potong 2 kali melewati setiap garis dua kali, untuk bahan yang tidak tembus sekali potong. Waktunya juga dua kali. Coba dulu dengan Tes huruf F, supaya alasnya tidak ikut terpotong.':
     'Cut twice goes over every line two times, for material that one cut does not go through. It also takes twice as long. Try it with Test letter F first, so the backing is not cut too.',
+  'Kartu dibuka. Desain untuk dipotong tetap ada di Bahan.':
+    'Card opened. The design to cut is still in Material.',
+  'Desain untuk dipotong dibuka. Kartunya tetap ada di Kartu.':
+    'Design to cut opened. The card is still in Card.',
   'Desain untuk dipotong': 'Design to cut',
   'Kartu untuk dicetak': 'Card to print',
   'Sisi kartu': 'Side of the card',

@@ -215,14 +215,52 @@ test('each side has its own objects, which are saved, hidden and undone without 
   await side(page, 'Belakang');
   await expect(row(page, 'Lingkaran')).toBeVisible();
 
-  // Back to the design before it, and to the card again.
+  // The step before the file was opened is the card as it was, never the design.
   await button(page, 'Urungkan').click();
-  await expect(button(page, 'Potong sekarang')).toBeVisible();
-  await button(page, 'Ulangi').click();
   await expect(button(page, 'Cetak sisi belakang')).toBeEnabled();
   await page.waitForTimeout(600);
   await page.reload();
   await expect(row(page, 'Budi')).toBeVisible();
+});
+
+test('the design to cut and the card stay beside each other', async ({ page }) => {
+  const view = (name: string) =>
+    page.getByRole('group', { name: 'Tampilan' }).getByRole('radio', { name }).check();
+  await button(page, 'Tambah teks').click();
+  await field(page, 'Teks').fill('Budi');
+  await view('Bahan');
+  await expect(row(page, 'Budi')).toHaveCount(0);
+  await page.getByTestId('file').setInputFiles(file('samples/contoh.svg'));
+  await expect(button(page, 'Unduh .plt')).toBeEnabled();
+
+  // At once, while the outlines of the new words are still made.
+  await view('Kartu');
+  await field(page, 'Teks').fill('Budi Santoso');
+  await view('Kaos');
+  await view('Kartu');
+  await expect.poll(async () => Number(await field(page, 'Lebar').inputValue())).toBeGreaterThan(30);
+  await expect(row(page, 'contoh.svg')).toHaveCount(0);
+
+  // Each has steps of its own.
+  await view('Bahan');
+  await button(page, 'Urungkan').click();
+  await expect(row(page, 'contoh.svg')).toHaveCount(0);
+  await expect(button(page, 'Urungkan')).toBeDisabled();
+  await button(page, 'Ulangi').click();
+  await view('Kartu');
+  await expect(row(page, 'Budi Santoso')).toBeVisible();
+
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(row(page, 'Budi Santoso')).toBeVisible();
+  await view('Bahan');
+  await expect(row(page, 'contoh.svg')).toBeVisible();
+  // A new card does not touch the design.
+  await button(page, 'Baru').click();
+  await page.getByRole('menuitem', { name: 'Kartu untuk dicetak' }).click();
+  await expect(row(page, 'Budi Santoso')).toHaveCount(0);
+  await view('Bahan');
+  await expect(row(page, 'contoh.svg')).toBeVisible();
 });
 
 test('other words keep the side they are aligned to, and a turned card keeps its background', async ({

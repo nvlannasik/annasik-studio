@@ -1,7 +1,9 @@
 import { type Project, parseProject } from './project';
 
-/** The design that was last open. In IndexedDB, because outlines and fonts are too large for localStorage. */
-const [DATABASE, STORE, KEY] = ['jinka-studio', 'project', 'current'];
+/** What was last open. In IndexedDB, because outlines and fonts are too large for localStorage. */
+const [DATABASE, STORE] = ['jinka-studio', 'project'];
+/** What was on the screen, and the design or the card beside it. */
+type Key = 'current' | 'other';
 
 async function run<T>(
   mode: IDBTransactionMode,
@@ -22,9 +24,14 @@ async function run<T>(
   }
 }
 
-export const saveCurrent = (project: Project) => run('readwrite', (store) => store.put(project, KEY));
+/** Without `other`, that one is still as it was saved. Both in one transaction, because they can change places. */
+export const saveOpen = (current: Project, other?: Project) =>
+  run('readwrite', (store) => {
+    if (other) store.put(other, 'other' satisfies Key);
+    return store.put(current, 'current' satisfies Key);
+  });
 
-export async function loadCurrent(): Promise<Project | null> {
-  const saved: unknown = await run('readonly', (store) => store.get(KEY));
+export async function loadSaved(key: Key): Promise<Project | null> {
+  const saved: unknown = await run('readonly', (store) => store.get(key));
   return saved === undefined ? null : parseProject(saved);
 }

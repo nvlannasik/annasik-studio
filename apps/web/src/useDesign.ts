@@ -33,7 +33,7 @@ import type { TextFont, TextOptions } from '@jinka/text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { besideOnCard, type Card, cover, NEW_CARD, pageOf, resizeCard } from './card';
 import { BUILT_IN_FONTS, type FontChoice } from './fonts';
-import { amend, commit, redo, start, undo } from './history';
+import { amend, commit, type History, redo, start, undo } from './history';
 import { type Text, t } from './i18n';
 import { isPicture, loadPhoto, outlineImage, readImage } from './pictures';
 import { type Art, loadArt } from './svgPicture';
@@ -208,6 +208,19 @@ const EMPTY: Content = {
   card: null,
 };
 
+/** What the other kind of work starts with. */
+const EMPTY_CARD: Content = { ...EMPTY, card: NEW_CARD };
+const emptyLike = ({ card }: Content) => (card ? EMPTY_CARD : EMPTY);
+
+/** The design that is cut and the card each have steps of their own, so opening one never loses the other. */
+interface Works {
+  history: History<Content>;
+  away: History<Content>;
+}
+/** Brings one of them to the front. */
+const bring = (works: Works, isCard: boolean): Works =>
+  (works.history.present.card !== null) === isCard ? works : { history: works.away, away: works.history };
+
 const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
 const sizeOf = (box: Box, scale = 1) => ({ width: round1(box.w * scale), height: round1(box.h * scale) });
 
@@ -372,7 +385,19 @@ export function useDesign(
   /** New objects go on that side of the shirt. */
   isShirt: boolean,
 ) {
-  const [history, setHistory] = useState(() => start(EMPTY));
+  const [works, setWorks] = useState<Works>(() => ({ history: start(EMPTY), away: start(EMPTY_CARD) }));
+  const { history, away } = works;
+  const setHistory = useCallback(
+    (update: (h: History<Content>) => History<Content>) =>
+      setWorks((w) => ({ ...w, history: update(w.history) })),
+    [],
+  );
+  /** For results that arrive late: meanwhile the other one can be on the screen. */
+  const amendAll = useCallback(
+    (update: (c: Content) => Content) =>
+      setWorks((w) => ({ history: amend(w.history, update), away: amend(w.away, update) })),
+    [],
+  );
   const { objects: all, mirror, copies, pieces, layers, mockup, card } = history.present;
   const isCardBack = !!card?.hasBack && isBack;
   /** The other side of a card is left out: nothing there is seen, chosen or changed. */
@@ -388,10 +413,13 @@ export function useDesign(
   report.current = onError;
 
   /** Steps with the same key that follow each other quickly are undone together. */
-  const step = useCallback((update: (c: Content) => Content, key?: string) => {
-    const now = Date.now();
-    setHistory((h) => commit(h, update(h.present), key, now));
-  }, []);
+  const step = useCallback(
+    (update: (c: Content) => Content, key?: string) => {
+      const now = Date.now();
+      setHistory((h) => commit(h, update(h.present), key, now));
+    },
+    [setHistory],
+  );
   const replace = useCallback(
     (changed: DesignObject[], key: string) => {
       const byId = new Map(changed.map((o) => [o.id, o]));
@@ -408,7 +436,7 @@ export function useDesign(
   // Redraws a text or an image after its spec changed, in every step that has this spec. Otherwise undo could bring
   // back a text with the outlines of another one.
   useEffect(() => {
-    const show = () => setHistory((h) => amend(h, (c) => ({ ...c, objects: [...c.objects] })));
+    const show = () => amendAll((c) => ({ ...c, objects: [...c.objects] }));
     for (const { text, image, svg, photo } of all) {
       if (photo && !outlined.current.has(photo.data)) {
         outlined.current.add(photo.data);
@@ -434,14 +462,12 @@ export function useDesign(
             const { across, along } = onSameLine(o, next, false, o.text.spec.align);
             return { ...next, across: Math.max(0, tidy(across)), along: Math.max(0, tidy(along)) };
           };
-          setHistory((h) =>
-            amend(h, (c) => ({ ...c, objects: c.objects.map((o) => redrawn(o, c.card !== null)) })),
-          );
+          amendAll((c) => ({ ...c, objects: c.objects.map((o) => redrawn(o, c.card !== null)) }));
         },
         (e) => report.current(e),
       );
     }
-  }, [all, fonts]);
+  }, [all, fonts, amendAll]);
 
   function add(
     outlines: Outlines,
@@ -465,6 +491,12 @@ export function useDesign(
   }
 
   const newId = () => ++lastId.current;
+  /** Ids are only unique within a session. */
+  const withNewIds = (c: Content): Content => ({ ...c, objects: regroup(c.objects, newId) });
+  const show = (isCard: boolean) => {
+    setWorks((w) => bring(w, isCard));
+    setSelection({ ids: [], isNew: false });
+  };
   const shown = objects.filter((o) => !o.hidden);
   const chosenIn = (all: DesignObject[]) => all.filter((o) => selection.ids.includes(o.id));
   // What is hidden is only chosen by itself, because it must not move along with others.
@@ -486,6 +518,8 @@ export function useDesign(
       return { ...c, objects: c.objects.map((o) => changed.get(o.id) ?? o) };
     });
   return {
+    /** All of it, as it is saved. */
+    content: history.present,
     /** On both sides of a card. */
     all,
     /** Of a card only those on the side that is on the screen. */
@@ -529,7 +563,14 @@ export function useDesign(
         `side ${chosenIds}`,
       ),
     card,
-    newCard: () => step(() => ({ ...EMPTY, card: NEW_CARD })),
+    /** The one that is not on the screen, to be saved too. */
+    away: away.present,
+    /** Goes to the card, or back to the design that is cut. */
+    showCard: show,
+    newCard: () => {
+      show(true);
+      step(() => EMPTY_CARD);
+    },
     changeCard: (to: Partial<Card>) =>
       step(
         (c) => {
@@ -549,14 +590,16 @@ export function useDesign(
       }),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
-    undo: useCallback(() => setHistory(undo), []),
-    redo: useCallback(() => setHistory(redo), []),
+    undo: useCallback(() => setHistory(undo), [setHistory]),
+    redo: useCallback(() => setHistory(redo), [setHistory]),
     /** The next design is likely to go on the same shirt. */
-    clear: () =>
+    clear: () => {
+      show(false);
       step(({ mockup }) => ({
         ...EMPTY,
         mockup: { ...mockup, ...FIRST_PLACE, back: { ...mockup.back, ...FIRST_PLACE } },
-      })),
+      }));
+    },
 
     addSvg: (file: string, outlines: Outlines, svg: SvgSpec, gap: number, availableWidth: number) =>
       add(outlines, { file, svg }, gap, availableWidth),
@@ -860,11 +903,22 @@ export function useDesign(
     },
     toggleMirror: () => step((c) => ({ ...c, mirror: !c.mirror, objects: mirrorItems(c.objects) })),
     /** Replaces the design. As a step, so opening a project by mistake can be undone. */
-    load: (content: Content, isRestore = false) => {
-      // Ids are only unique within a session.
-      const next = { ...content, objects: regroup(content.objects, () => ++lastId.current) };
-      if (isRestore) setHistory((h) => (h.present === EMPTY && !h.past.length ? start(next) : h));
-      else step(() => next);
+    load: (content: Content) => {
+      const next = withNewIds(content);
+      show(content.card !== null);
+      step(() => next);
+    },
+    /** What was open last time, unless something was made already. */
+    restore: (content: Content, other: Content | null) => {
+      const next = {
+        history: start(withNewIds(content)),
+        away: start(other ? withNewIds(other) : content.card ? EMPTY : EMPTY_CARD),
+      };
+      setWorks((w) =>
+        [w.history, w.away].every(({ past, present }) => !past.length && present === emptyLike(present))
+          ? next
+          : w,
+      );
       setSelection({ ids: [], isNew: false });
     },
   };

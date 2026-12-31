@@ -508,8 +508,14 @@ h1 {
   margin: 0 6px;
   background: var(--line);
 }
+.middle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .segments.views {
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
 }
 .segments.views.two {
   grid-template-columns: repeat(2, 1fr);

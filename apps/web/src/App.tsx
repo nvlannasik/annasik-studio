@@ -60,7 +60,7 @@ import {
 } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { loadCurrent, saveCurrent } from './autosave';
+import { loadSaved, saveOpen } from './autosave';
 import { CardPanel } from './CardPanel';
 import { CardTest } from './CardTest';
 import { CostPanel } from './CostPanel';
@@ -113,7 +113,15 @@ import { loadArt, readArt } from './svgPicture';
 import { TextPanel } from './TextPanel';
 import { TopBar, type View } from './TopBar';
 import { explainProblem, format, formatDuration, type Limits, messageOf, withUnit } from './text';
-import { type DesignObject, nameOf, type ShirtSide, scaleOf, sideOf, useDesign } from './useDesign';
+import {
+  type Content,
+  type DesignObject,
+  nameOf,
+  type ShirtSide,
+  scaleOf,
+  sideOf,
+  useDesign,
+} from './useDesign';
 import { useUpdate } from './useUpdate';
 
 /** Loaded when it is first opened: three.js is as large as the rest of the app. */
@@ -144,13 +152,8 @@ export function App() {
     text: t('Tambah gambar, teks, atau bentuk, atau hubungkan mesin lalu tes huruf F.'),
     bad: false,
   });
-  const [designView, setView] = useState<View>('material');
+  const [designView, setView] = useState<Exclude<View, 'card'>>('material');
   const [chosenTab, setTab] = useState<Tab>('object');
-  const changeView = (to: View) => {
-    setView(to);
-    if (to === 'mockup') setTab('shirt');
-    else if (chosenTab === 'shirt') setTab('object');
-  };
   const shirtCanvas = useRef<HTMLCanvasElement>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [is3d, setIs3d] = useState(false);
@@ -266,6 +269,22 @@ export function App() {
   const { objects, shown: active, chosen, selected, mirror, copies, pieces, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
+  const changeView = (to: View) => {
+    if ((to === 'card') !== !!card) {
+      design.showCard(to === 'card');
+      setIsBack(false);
+      setTab('object');
+      say(
+        to === 'card'
+          ? t('Kartu dibuka. Desain untuk dipotong tetap ada di Bahan.')
+          : t('Desain untuk dipotong dibuka. Kartunya tetap ada di Kartu.'),
+      );
+    }
+    if (to === 'card') return;
+    setView(to);
+    if (to === 'mockup') setTab('shirt');
+    else if (chosenTab === 'shirt') setTab('object');
+  };
   const side = sideOf(mockup, isBack);
   const changeSide = (to: Partial<ShirtSide>, key?: string) => design.changeMockup(to, isBack, key);
 
@@ -285,83 +304,71 @@ export function App() {
   );
 
   const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = stored;
+  const { content, away } = design;
   const snapshot = useMemo(
-    () => async (): Promise<Project> => {
-      const used = new Set(all.map((o) => o.text?.spec.fontId));
-      const own = fonts.filter((f) => f.group !== 'Bawaan' && used.has(f.id));
-      return {
-        objects: all,
-        mirror,
-        copies,
-        pieces,
-        layers,
-        mockup,
-        card,
-        material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
-        fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
-      };
-    },
-    [
-      all,
-      mirror,
-      copies,
-      pieces,
-      layers,
-      mockup,
-      card,
-      fonts,
-      materialWidth,
-      isSheet,
-      materialLength,
-      margin,
-      gap,
-      weedBox,
-      printCut,
-      hasMarks,
-    ],
+    () =>
+      async (of: Content): Promise<Project> => {
+        const used = new Set(of.objects.map((o) => o.text?.spec.fontId));
+        const own = fonts.filter((f) => f.group !== 'Bawaan' && used.has(f.id));
+        return {
+          ...of,
+          material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
+          fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
+        };
+      },
+    [fonts, materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks],
   );
-  function openProject(project: Project, isRestore = false) {
-    design.addFonts(project.fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
-    const { objects, mirror, copies, pieces, layers, mockup, card } = project;
-    design.load({ objects, mirror, copies, pieces, layers, mockup, card }, isRestore);
+  /** Also makes its fonts available. */
+  function contentOf({ fonts, material: _, ...content }: Project): Content {
+    design.addFonts(fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
+    return content;
   }
 
   // Nothing is saved before the last design is back, so an empty start cannot overwrite it.
   const [isRestored, setIsRestored] = useState(false);
-  const restore = useRef((project: Project | null) => {
-    if (project) openProject(project, true);
-  });
+  const restore = useRef((project: Project, other: Project | null) =>
+    // Never two of the same kind.
+    design.restore(contentOf(project), other && !other.card !== !project.card ? contentOf(other) : null),
+  );
   useEffect(() => {
     let isGone = false;
-    loadCurrent()
-      .then((project) => {
-        if (!isGone) restore.current(project);
-      })
-      .catch(() =>
-        setStatus({ text: t('Desain terakhir tidak bisa dipulihkan dari browser ini.'), bad: true }),
-      )
-      .finally(() => {
-        if (!isGone) setIsRestored(true);
-      });
+    Promise.allSettled([loadSaved('current'), loadSaved('other')]).then(([current, other]) => {
+      if (isGone) return;
+      if (current.status === 'fulfilled' && current.value)
+        restore.current(current.value, other.status === 'fulfilled' ? other.value : null);
+      if (current.status === 'rejected' || other.status === 'rejected')
+        setStatus({ text: t('Desain terakhir tidak bisa dipulihkan dari browser ini.'), bad: true });
+      setIsRestored(true);
+    });
     return () => {
       isGone = true;
     };
   }, []);
+  const savedAway = useRef<Content>(null);
   useEffect(() => {
     if (!isRestored) return;
     let isStale = false;
     const timer = setTimeout(async () => {
-      const project = await snapshot();
+      const project = await snapshot(content);
+      const other = savedAway.current === away ? undefined : await snapshot(away);
+      if (isStale) return;
       // Private mode or full storage: the design then lasts until the page closes, and can be saved to a file.
-      if (!isStale) await saveCurrent(project).catch(() => {});
+      await saveOpen(project, other).then(
+        () => {
+          savedAway.current = away;
+        },
+        () => {},
+      );
     }, 300);
     return () => {
       isStale = true;
       clearTimeout(timer);
     };
-  }, [isRestored, snapshot]);
+  }, [isRestored, snapshot, content, away]);
 
   const isPrinted = isPrintCut(settings);
+  /** Also while a card is on the screen, so the marks are still known afterwards. */
+  const isSheetPrinted = card ? isPrintCut(stored) : isPrinted;
   const marks = useMemo(() => (hasPrintedMarks(settings) ? marksOn(settings) : []), [settings]);
   /** Where the blade was above the marks of the sheet that is in the machine now. */
   const [found, setFound] = useState<Point[]>([]);
@@ -384,7 +391,7 @@ export function App() {
   };
   // Any of these means another sheet, or that the position of the head is counted anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: they are the reason to start again.
-  useEffect(forgetSheet, [machine.connected, isPrinted, materialWidth, materialLength]);
+  useEffect(forgetSheet, [machine.connected, isSheetPrinted, materialWidth, materialLength]);
   const split = useLayers(design, isLayered, gap, fail);
   const arts = useArts(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
   const art = isBack ? arts.back : arts.front;
@@ -645,7 +652,7 @@ export function App() {
     try {
       if (file.name.toLowerCase().endsWith('.jinka')) {
         const project = readProject(await file.text());
-        openProject(project);
+        design.load(contentOf(project));
         if (project.card) showCard();
         // A card is not made of any material.
         else
@@ -995,7 +1002,7 @@ export function App() {
   }
   async function save() {
     try {
-      download(writeProject(await snapshot()), 'application/json', 'jinka');
+      download(writeProject(await snapshot(content)), 'application/json', 'jinka');
       say(t('Proyek disimpan ke folder unduhan.'));
     } catch (e) {
       fail(e);
@@ -1061,7 +1068,7 @@ export function App() {
             ? () => say(t('Versi baru siap. Tutup semua jendela Jinka Studio, lalu buka lagi.'))
             : undefined
         }
-        view={view}
+        view={card ? 'card' : view}
         onView={changeView}
         isEmpty={!all.length && !card}
         busy={machine.busy}
