@@ -24,6 +24,7 @@ const FIELD = /\{([^{}\n]+)\}/g;
 const keyOf = (name: string) => name.trim().toLowerCase();
 const has = (names: string[], name: string) => names.some((n) => keyOf(n) === keyOf(name));
 const fieldsIn = (template: string) => [...template.matchAll(FIELD)].map(([, name]) => name!.trim());
+export const fieldsOf = (templates: string[]) => templates.flatMap(fieldsIn);
 export const hasFields = (template: string) => fieldsIn(template).length > 0;
 
 /** The cells of a text in which `sign` sets them apart. Quotes only count around a whole cell, as in CSV. */
@@ -73,10 +74,66 @@ export function readTable(text: string): string[][] {
 /** All that the table has, and what the texts of the card ask for besides. */
 export function columnsOf(data: CardData, templates: string[]): string[] {
   const columns = [...data.columns];
-  for (const name of templates.flatMap(fieldsIn))
+  for (const name of fieldsOf(templates))
     if (!has(columns, name) && keyOf(name) !== NUMBER_FIELD) columns.push(name);
   return columns;
 }
+
+/** In either language. Also "Nama Lengkap". */
+const startsWith = (words: string[]) => new RegExp(`^(${words.join('|')})\\b`, 'i');
+const NAME = startsWith(['nama', 'name']);
+const PHOTO = startsWith(['foto', 'photo']);
+const HEADERS = [
+  'nama',
+  'name',
+  'foto',
+  'photo',
+  'jabatan',
+  'divisi',
+  'kelas',
+  'nip',
+  'nik',
+  'nis',
+  'nim',
+  'no',
+  'id',
+];
+/** Whether the first row tells what is in the columns, such as "Nama Lengkap". */
+export const hasHeader = ([first = []]: string[][], columns: string[]) =>
+  first.some((cell) => cell && (has([...columns, ...HEADERS], cell) || NAME.test(cell) || PHOTO.test(cell)));
+
+function uniqueIn(columns: string[], wanted: string): string {
+  let name = wanted;
+  for (let n = 2; has(columns, name); n++) name = `${wanted} ${n}`;
+  return name;
+}
+export const cleanName = (name: string) => name.replace(/[{}\s]+/g, ' ').trim();
+
+/** Puts cells over those that are there, from one cell on. Makes rows and columns for what does not fit. */
+export function putCells(
+  data: CardData,
+  shown: string[],
+  cells: string[][],
+  at: { row: number; column: number },
+): CardData {
+  const columns = [...shown];
+  const width = at.column + Math.max(0, ...cells.map((row) => row.length));
+  while (columns.length < width) columns.push(uniqueIn(columns, t('kolom {n}', { n: columns.length + 1 })));
+  const rows = [...data.rows];
+  cells.forEach((given, i) => {
+    while (rows.length <= at.row + i) rows.push({ cells: [] });
+    const before = rows[at.row + i]!;
+    const next = columns.map((_, column) => given[column - at.column] ?? before.cells[column] ?? '');
+    rows[at.row + i] = { ...before, cells: next };
+  });
+  return { ...data, columns, rows };
+}
+
+export const removeColumn = ({ columns, rows, ...data }: CardData, at: number): CardData => ({
+  ...data,
+  columns: columns.filter((_, i) => i !== at),
+  rows: rows.map((row) => ({ ...row, cells: row.cells.filter((_, i) => i !== at) })),
+});
 
 /**
  * Puts cells below the rows that are there. `used` are the columns that the card asks for. A row that is there already
@@ -88,21 +145,17 @@ export function addRows(
   used: string[],
 ): { data: CardData; added: number; known: number } {
   const columns = [...data.columns, ...used.filter((name) => !has(data.columns, name))];
-  if (!columns.length) columns.push(t('nama'));
   const [first = []] = cells;
-  const headers = [...columns, 'nama', 'name', 'foto', 'photo'];
-  const isHeader = first.some((cell) => cell && has(headers, cell));
+  const isHeader = hasHeader(cells, columns);
+  if (!columns.length && !isHeader) columns.push(t('nama'));
   const width = Math.max(0, ...cells.map((row) => row.length));
   /** Where each cell of a row goes. */
   const places: number[] = [];
   for (let i = 0; i < width; i++) {
-    const name = isHeader ? (first[i] ?? '').replace(/[{}\s]+/g, ' ').trim() : (columns[i] ?? '');
+    const name = isHeader ? cleanName(first[i] ?? '') : (columns[i] ?? '');
     let at = columns.findIndex((column) => name && keyOf(column) === keyOf(name));
     if (at < 0 || places.includes(at)) {
-      const wanted = name || t('kolom {n}', { n: i + 1 });
-      let unique = wanted;
-      for (let n = 2; has(columns, unique); n++) unique = `${wanted} ${n}`;
-      at = columns.push(unique) - 1;
+      at = columns.push(uniqueIn(columns, name || t('kolom {n}', { n: i + 1 }))) - 1;
     }
     places.push(at);
   }
@@ -137,15 +190,15 @@ export const renameField = (template: string, from: string, to: string) =>
 
 /** What the card asks for and this row does not have. */
 export function emptyFields(templates: string[], data: CardData, index: number): string[] {
-  const names = new Map(templates.flatMap(fieldsIn).map((name) => [keyOf(name), name]));
+  const names = new Map(fieldsOf(templates).map((name) => [keyOf(name), name]));
   return [...names.values()].filter((name) => !cellOf(data, index, name));
 }
 
-const valueIn = (data: CardData, index: number, names: string[]) =>
-  names.map((name) => cellOf(data, index, name)).find(Boolean) ?? '';
+const valueIn = ({ columns, rows }: CardData, index: number, column: RegExp) =>
+  rows[index]?.cells.find((cell, i) => cell && column.test(columns[i] ?? '')) ?? '';
 /** Empty when nothing is known. */
 export const rowName = (data: CardData, index: number) =>
-  valueIn(data, index, ['nama', 'name']) || (data.rows[index]?.cells.find(Boolean) ?? '');
+  valueIn(data, index, NAME) || (data.rows[index]?.cells.find(Boolean) ?? '');
 
 const plain = (name: string) =>
   name
@@ -158,7 +211,7 @@ export function matchPhotos(
   files: string[],
   data: CardData,
 ): { found: [file: number, row: number][]; left: string[] } {
-  const keys = data.rows.map((_, i) => plain(valueIn(data, i, ['foto', 'photo']) || rowName(data, i)));
+  const keys = data.rows.map((_, i) => plain(valueIn(data, i, PHOTO) || rowName(data, i)));
   const names = files.map(plain);
   const found = names.flatMap((name, file): [number, number][] => {
     const isSure =

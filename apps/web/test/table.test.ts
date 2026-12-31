@@ -7,7 +7,10 @@ import {
   fillWords,
   matchPhotos,
   NO_DATA,
+  putCells,
   readTable,
+  removeColumn,
+  renameField,
   rowName,
 } from '../src/table';
 
@@ -58,6 +61,12 @@ describe('adding rows', () => {
     expect(data.columns).toEqual(['nama', 'jabatan', 'Kota']);
     expect(data.rows).toEqual([{ cells: ['Budi', '', 'Bogor'] }]);
   });
+  test('names of columns are known by how they start', () => {
+    const { data } = addRows(NO_DATA, readTable('NIP\tNama Lengkap\n001\tBudi'), []);
+    expect(data.columns).toEqual(['NIP', 'Nama Lengkap']);
+    expect(data.rows).toEqual([{ cells: ['001', 'Budi'] }]);
+    expect(rowName(data, 0)).toBe('Budi');
+  });
   test('without names the cells follow the columns, and more of them get a number', () => {
     const { data } = addRows(NO_DATA, [['Budi', 'Kasir', 'Bogor']], ['nama', 'jabatan']);
     expect(data.columns).toEqual(['nama', 'jabatan', 'kolom 3']);
@@ -90,6 +99,29 @@ describe('adding rows', () => {
         [],
       ).data.columns,
     ).toEqual(['nama', 'a b c']);
+  });
+});
+
+describe('changing cells', () => {
+  const photo = { data: Uint8Array.of(1), zoom: 1, x: 0.5, y: 0.5 };
+  const data = people(['nama'], ['Budi'], ['Siti']);
+  data.rows[1]!.photo = photo;
+  test('from one cell on, with new rows and columns where they are needed', () => {
+    const cells = [['Kasir', 'Bogor'], ['Admin']];
+    const next = putCells(data, ['nama', 'jabatan'], cells, { row: 1, column: 1 });
+    expect(next.columns).toEqual(['nama', 'jabatan', 'kolom 3']);
+    expect(next.rows).toEqual([
+      { cells: ['Budi'] },
+      { cells: ['Siti', 'Kasir', 'Bogor'], photo },
+      { cells: ['', 'Admin', ''] },
+    ]);
+  });
+  test('a column goes with what is in it', () => {
+    const two = people(['nama', 'x', 'kota'], ['Budi', '1', 'Bogor'], ['Siti']);
+    expect(removeColumn(two, 1)).toEqual(people(['nama', 'kota'], ['Budi', 'Bogor'], ['Siti']));
+  });
+  test('another name of a column is used in the text too', () => {
+    expect(renameField('{Nama} {kota} {no}', 'nama', 'Nama Lengkap')).toBe('{Nama Lengkap} {kota} {no}');
   });
 });
 
