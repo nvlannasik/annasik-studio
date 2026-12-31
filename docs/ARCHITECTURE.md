@@ -163,6 +163,16 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Peringatan "berubah sejak dicetak" hanya muncul kalau ada objek terlihat yang tidak ada di cetakan terakhir, atau kalau ukuran dan tata letak lembarnya berubah.
 - Hanya untuk `feedAxis` X, karena pada sumbu Y encoder membalik arah desain.
 
+## Kartu
+- `Content.card` adalah ukuran kartu, atau `null` untuk desain yang dipotong. Kartu memakai editor yang sama: objek, daftar, undo, dan simpanan. `card.ts` berisi ukurannya sebagai fungsi murni.
+- Objek diletakkan di halaman sebesar kartu ditambah bleed 2 mm di tiap sisi. Koordinatnya sama dengan bahan: nol di kanan bawah. Panel menampilkannya dari tepi kiri dan atas kartu.
+- Kartu hanya dicetak. Objek barunya `printOnly`, jadi `layout()` tidak pernah membuat garis potong darinya, dan tombol potong serta panel mesin tidak ditampilkan.
+- Sisi belakang ditandai `cardBack` di objek. `useDesign` memberi `objects` hanya dari sisi yang tampil, dan `all` untuk semuanya. Yang menyimpan atau mengubah seluruh proyek harus memakai `all`, supaya sisi lain tidak hilang.
+- `photo` adalah gambar di dalam bentuk objeknya. Berbeda dari `image`, ia tidak pernah di-trace, jadi foto dengan latar ramai pun diterima. `photoPlace` menghitung letaknya supaya selalu memenuhi bingkai.
+- Teks yang berubah tetap di sisi ratanya (`onSameLine`). Ini juga dasar untuk data per kartu di tahap 2.
+- Berkas kartu memakai `version: 2`, supaya app lama menolaknya, bukan membukanya sebagai desain potong. Desain biasa tetap versi 1.
+- `paperOf` memindahkan halaman ke kertas printer yang ukurannya bulat (86 x 54 mm). Arah dan geserannya milik printer, jadi disimpan di setelan, bukan di proyek.
+
 ## Kalibrasi ukuran
 "Tes kotak 15 cm" (`testBox`) dipotong lalu diukur. `calibrate` menghitung unit per mm yang baru untuk tiap sumbu. Ukuran yang meleset lebih dari 1 cm ditolak, karena kemungkinan besar salah baca.
 

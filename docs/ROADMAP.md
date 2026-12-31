@@ -46,6 +46,7 @@ Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerj
 - **Nama:** kemungkinan menjadi "Annasik Studio". Proyek (`.jinka`), simpanan otomatis, dan setelan yang sudah ada harus tetap terbuka setelah nama berganti.
 - **Pemakaian L8050 (dijawab Noval, 31 Des 2026):** cetak stiker, cetak ID card, dan mencoba kertas transfer. Sublimasi dan DTF tidak disebut.
 - **Kartu lebih dulu:** ID card dan stiker kartu e-money, dibuat di editor yang ada. Rancangannya di `docs/superpowers/specs/2026-12-31-kartu-design.md`, disetujui 31 Des 2026.
+- **Kartu tahap 1, layout dan cetak:** selesai dibuat dan lolos tes otomatis 31 Des 2026. Belum dicetak di printer mana pun. Berikutnya tahap 2 (data per kartu, foto, nomor urut, QR), setelah Noval mencoba tahap 1.
 - **Setelah itu:** transfer paper. Belum dirancang.
 
 ## Utang (ditunda, bukan dibatalkan)

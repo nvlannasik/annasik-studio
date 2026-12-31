@@ -10,6 +10,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 - [Several colors of heat transfer vinyl](#several-colors-of-heat-transfer-vinyl)
 - [See it on a shirt](#see-it-on-a-shirt)
 - [Print and cut](#print-and-cut)
+- [Cards](#cards)
 - [Blade, speed, and size](#blade-speed-and-size)
 - [Files and shortcuts](#files-and-shortcuts)
 - [Troubleshooting](#troubleshooting)
@@ -26,7 +27,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 
 | Place | What is there |
 |---|---|
-| Top | **New**, **Open**, **Save**, undo and redo, the **Material** or **3D machine** view, and **Connect machine** |
+| Top | **New**, **Open**, **Save**, undo and redo, the **Material** or **3D machine** view, and **Connect machine**. **New** asks whether you want a design to cut or a [card](#cards) to print |
 | Left | **Add picture** (also for SVG), **Add text**, **Add shape**, and the list of objects |
 | Middle | The material as seen from the front of the machine. Zero is at the right front corner |
 | Right | Settings in three tabs: **Objects**, **Material**, **Machine** |
@@ -228,6 +229,30 @@ If you took the sheet out, record all three marks as in the steps for a printer.
 
 Take care with a printer: stickers that are already cut can come off inside it.
 
+## Cards
+
+For ID cards, blank e-money cards, and anything else of that size that you print and do not cut. The machine is not needed, and nothing on a card can be sent to it.
+
+1. Click **New**, **Card to print**. On an empty screen, **Make a card** does the same.
+2. Add pictures, text, and shapes, and drag them where you want them. The dashed line is the safe line, 3 mm from the edge: keep text inside it. Objects snap to that line, to the edges, and to the middle.
+3. For a background, choose a picture or a box and click **Cover the card**. It then goes 2 mm past every edge, so no white line is left when the card lies a little off. What goes past the card looks faded.
+4. In the **Print** tab, choose **Landscape** or **Portrait**, and turn on **Has a back** for a second side. **Front** and **Back** at the top switch between them. A new card is 85.6 × 54 mm, the size of ID cards and bank cards.
+5. Click **Print card**, or **Print the front** and **Print the back**. In the print dialog choose scale 100%, margins **None**, and a paper size equal to the card.
+
+A picture on a card fills a frame. Any photo works, also one with a busy background. **Enlarge the picture** and the two sliders below it choose which part you see, **Frame** makes the frame a box or an oval, and **Replace picture** keeps the place and the size.
+
+When you change a text, the side that it is aligned to stays where it is: left, center, or right.
+
+### Get the print in the right place
+
+No printer tray and card are exactly alike, so check it once:
+
+1. Click **Print test card** in the **Print** tab. Print it on plain paper first, then on one card.
+2. Read the scales at the edges of the real card. 1 mm at the left edge means: move 1 mm to the right. 1 mm at the right edge means: move 1 mm to the left. Top and bottom work the same way.
+3. Fill that in at **Move right** and **Move down**. A minus moves to the left or up. The app remembers it for every card.
+
+If your printer wants the card upright, turn on **Turn 90° on the paper**. If the print dialog does not offer the size of the card or the card tray, save the card as a PDF there and print that from the app of your printer. Printing on real cards with an Epson L8050 has not been tested yet.
+
 ## Blade, speed, and size
 
 These are in the **Machine** tab.
@@ -250,7 +275,7 @@ To check the size, click **Test box 15 cm**, measure the box with a ruler, and f
 
 | File | Use |
 |---|---|
-| `.jinka` | The whole project, with pictures and fonts. Machine settings are not in it |
+| `.jinka` | The whole project or card, with pictures and fonts. Machine and printer settings are not in it |
 | `.plt` | The HPGL commands, with **Download .plt**, for another program |
 | `.svg` | The cut lines of a traced picture |
 
