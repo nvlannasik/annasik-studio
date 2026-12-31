@@ -1,7 +1,8 @@
 import { bounds, footprint, type Path } from '@jinka/core';
 import { expect, test } from 'vitest';
 import { cover, NEW_CARD, pageOf, paperOf, photoPlace, resizeCard, safeOf } from '../src/card';
-import { type DesignObject, onSameLine } from '../src/useDesign';
+import { onSameLine } from '../src/textLines';
+import type { DesignObject } from '../src/useDesign';
 
 const box = (w: number, h: number): Path[] => [
   {

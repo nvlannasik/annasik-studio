@@ -1,8 +1,11 @@
 import { type JoinedColor, MAX_LAYERS, type Path, type Point } from '@jinka/core';
+import { fromBase64, toBase64 } from './base64';
 import type { Card } from './card';
 import { BUILT_IN_FONTS } from './fonts';
 import { t } from './i18n';
+import { qrFrame } from './qr';
 import type { Settings } from './settings';
+import { type CardData, MOST_ROWS, NO_DATA } from './table';
 import {
   type Content,
   type DesignObject,
@@ -15,7 +18,6 @@ import {
   type Shape,
   type ShirtPlace,
   type SvgSpec,
-  type TextSpec,
 } from './useDesign';
 
 /** What a project remembers of the settings. The rest belongs to the machine, not to the design. */
@@ -29,8 +31,11 @@ export interface Project extends Content {
   fonts: { id: string; name: string; data: Uint8Array }[];
 }
 
-/** Older versions of the app know only the first one. They would open a card as a design, without its size and sides. */
-const VERSION = { design: 1, card: 2 };
+/**
+ * Older versions of the app would open a card as a design, without its size and sides. Version 2 was a card without a
+ * table.
+ */
+const VERSION = { design: 1, card: 3 };
 
 export function writeProject(project: Project): string {
   const fonts = project.fonts.map((font) => ({ ...font, data: toBase64(font.data) }));
@@ -42,12 +47,17 @@ export function writeProject(project: Project): string {
   const place = <T extends ShirtPlace>({ photo, ...rest }: T) =>
     photo ? { ...rest, photo: { ...photo, data: toBase64(photo.data) } } : rest;
   const mockup = { ...place(project.mockup), back: place(project.mockup.back) };
+  const rows = project.data.rows.map(({ photo, ...row }) => ({
+    ...row,
+    ...(photo && { photo: { ...photo, data: toBase64(photo.data) } }),
+  }));
   return JSON.stringify({
     app: 'jinka-studio',
     version: project.card ? VERSION.card : VERSION.design,
     ...project,
     objects,
     mockup,
+    data: project.card ? { ...project.data, rows } : undefined,
     fonts,
   });
 }
@@ -76,16 +86,18 @@ export function parseProject(raw: unknown): Project {
   });
   const fontIds = new Set([...BUILT_IN_FONTS, ...fonts].map((f) => f.id));
   const m = object(p.material);
+  // Not in projects from before this existed.
+  const card = p.card === undefined || p.card === null ? null : parseCard(object(p.card));
   return {
-    objects: list(p.objects).map((value) => parseObject(object(value), fontIds)),
+    objects: list(p.objects).map((value) => parseObject(object(value), fontIds, card !== null)),
     mirror: boolean(p.mirror),
     copies: check(number(p.copies, 1, 500), Number.isInteger),
     // Not in projects from before this existed.
     pieces: check(number(p.pieces ?? 1, 1, 500), Number.isInteger),
     layers: p.layers === undefined ? NO_LAYERS : parseLayers(object(p.layers)),
     mockup: p.mockup === undefined ? NO_MOCKUP : parseMockup(object(p.mockup)),
-    // Not in projects from before this existed.
-    card: p.card === undefined || p.card === null ? null : parseCard(object(p.card)),
+    card,
+    data: !card || p.data === undefined ? NO_DATA : parseData(object(p.data)),
     material: {
       materialWidth: number(m.materialWidth, 10, 5000),
       isSheet: boolean(m.isSheet),
@@ -107,6 +119,23 @@ const parseCard = (c: Raw): Card => ({
   radius: number(c.radius, 0, 50),
   hasBack: boolean(c.hasBack),
 });
+
+function parseData(d: Raw): CardData {
+  const columns = list(d.columns).map(string);
+  const rows = check(list(d.rows), (rows) => rows.length <= MOST_ROWS).map((value) => {
+    const row = object(value);
+    return {
+      cells: list(row.cells).map(string),
+      ...(row.photo !== undefined && { photo: parsePhoto(object(row.photo)) }),
+    };
+  });
+  return {
+    columns,
+    rows,
+    firstNumber: check(number(d.firstNumber, 0, 1e6), Number.isInteger),
+    digits: check(number(d.digits, 1, 8), Number.isInteger),
+  };
+}
 
 const parseLayers = (l: Raw): LayerSpec => ({
   isOn: boolean(l.isOn),
@@ -142,7 +171,9 @@ function parsePlace(m: Raw): ShirtPlace {
   return { ...place, photo: { data: bytes(photo.data), left, right, collar: number(photo.collar, 0, 1) } };
 }
 
-function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
+/** Only what is cut may not lie past the edge. A field on a card can be longer than what comes in its place. */
+function parseObject(o: Raw, fontIds: Set<string>, isOnCard: boolean): DesignObject {
+  const least = isOnCard ? -5000 : 0;
   return {
     id: number(o.id),
     file: string(o.file),
@@ -152,8 +183,8 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     width: number(o.width, 0.1),
     height: number(o.height, 0.1),
     rotate: check(number(o.rotate, 0), (degrees) => degrees < 360),
-    across: number(o.across, 0),
-    along: number(o.along, 0),
+    across: number(o.across, least),
+    along: number(o.along, least),
     ...(o.group !== undefined && { group: number(o.group) }),
     ...(o.printOnly !== undefined && { printOnly: boolean(o.printOnly) }),
     ...(o.onBack !== undefined && { onBack: boolean(o.onBack) }),
@@ -168,13 +199,16 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     ...(o.shape !== undefined && { shape: parseShape(object(o.shape)) }),
     ...(o.image !== undefined && { image: parseImage(object(o.image)) }),
     ...(o.photo !== undefined && { photo: parsePhoto(object(o.photo)) }),
+    ...(o.fromData !== undefined && { fromData: boolean(o.fromData) }),
+    ...(o.qr !== undefined && { qr: { text: string(object(o.qr).text) }, paths: qrFrame() }),
   };
 }
 
-function parseText(text: Raw, fontIds: Set<string>): { spec: TextSpec; scale: number } {
+function parseText(text: Raw, fontIds: Set<string>): NonNullable<DesignObject['text']> {
   const s = object(text.spec);
   return {
     scale: check(number(text.scale, 0), (n) => n > 0),
+    ...(text.maxWidth !== undefined && { maxWidth: number(text.maxWidth, 0.1, 5000) }),
     spec: {
       text: string(s.text),
       fontId: check(string(s.fontId), (id) => fontIds.has(id)),
@@ -256,20 +290,11 @@ const object = (value: unknown) =>
 const oneOf = <T>(value: unknown, options: T[]) => check(value as T, (v) => options.includes(v));
 
 /** Bytes in the browser copy, text in a file. */
-const bytes = (value: unknown) => (value instanceof Uint8Array ? value : fromBase64(string(value)));
-
-function toBase64(data: Uint8Array): string {
-  let binary = '';
-  // In parts, because a function takes a limited number of arguments.
-  for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
-  return btoa(binary);
-}
-export function fromBase64(text: string): Uint8Array {
-  let binary = '';
+function bytes(value: unknown): Uint8Array {
+  if (value instanceof Uint8Array) return value;
   try {
-    binary = atob(text);
+    return fromBase64(string(value));
   } catch {
-    check(text, () => false);
+    return check(new Uint8Array(), () => false);
   }
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }

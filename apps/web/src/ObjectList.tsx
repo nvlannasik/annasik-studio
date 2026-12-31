@@ -59,7 +59,15 @@ const Thumbnail = memo(function Thumbnail({
 });
 
 const typeOf = (o: DesignObject) =>
-  o.text ? t('Teks') : o.image || o.photo ? t('Gambar') : o.shape ? t('Bentuk') : 'SVG';
+  o.text
+    ? t('Teks')
+    : o.qr
+      ? 'QR'
+      : o.image || o.photo || o.fromData
+        ? t('Gambar')
+        : o.shape
+          ? t('Bentuk')
+          : 'SVG';
 
 const SHAPES = [
   ['Kotak', Square, 'box', 0],
@@ -98,7 +106,7 @@ export function ObjectList({
           aria-pressed={isChosen}
           onClick={(e) => pick(e, e.shiftKey || e.metaKey || e.ctrlKey ? unitOf(objects, o) : [o.id])}
         >
-          <Thumbnail paths={o.paths} fill={o.fill} isOnCard={!!card} />
+          <Thumbnail paths={(o.qr && o.letters) || o.paths} fill={o.fill} isOnCard={!!card} />
           <span className="name">{nameOf(o)}</span>
           <span className="type" aria-hidden="true">
             {typeOf(o)}

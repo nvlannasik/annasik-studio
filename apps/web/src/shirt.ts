@@ -1,9 +1,9 @@
 import { type Cloth, clothOf, dye, lightIn, type Pixels, type Point, printOn, visibleBox } from '@jinka/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { fromBase64 } from './base64';
 import { t } from './i18n';
 import { type ColorLayers, drawDesign, useSame } from './layers';
 import { FIT, loosen, tighten, WIDER } from './oversize';
-import { fromBase64 } from './project';
 import backdropUrl from './shirt/backdrop.webp';
 import backdropBackUrl from './shirt/backdrop-back.webp';
 import shirtUrl from './shirt/t-shirt.webp';

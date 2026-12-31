@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { type Project, parseProject, readProject, writeProject } from '../src/project';
+import { qrFrame } from '../src/qr';
+import { NO_DATA } from '../src/table';
 import { NO_LAYERS, NO_MOCKUP } from '../src/useDesign';
 
 // biome-ignore lint/suspicious/noExplicitAny: these tests break the file on purpose.
@@ -118,6 +120,7 @@ const project: Project = {
     joined: [{ color: '#ffb84d', into: '#fac81e' }],
   },
   card: null,
+  data: NO_DATA,
   mockup: {
     color: '#fafafa',
     chest: 520,
@@ -146,24 +149,59 @@ const project: Project = {
 test('a saved project comes back exactly', () => {
   expect(readProject(writeProject(project))).toEqual(project);
 });
+const card = { width: 85.6, height: 54, radius: 3, hasBack: true };
+const photo = { data: Uint8Array.of(255, 216, 255), zoom: 1.5, x: 0.25, y: 1 };
+const { text, ...frame } = project.objects[3]!;
+const cards: Project = {
+  ...project,
+  objects: [
+    { ...project.objects[3]!, photo, cardBack: true },
+    { ...frame, id: 7, fromData: true },
+    // A field can be wider than the card.
+    { ...project.objects[1]!, across: -12.5, text: { spec, scale: 2, maxWidth: 40 } },
+    { ...frame, id: 8, shape: undefined!, paths: qrFrame(), qr: { text: '{nip}' } },
+  ],
+  card,
+  data: {
+    columns: ['nama', 'nip'],
+    rows: [{ cells: ['Budi, S.Kom', '001'], photo }, { cells: ['Siti'] }],
+    firstNumber: 12,
+    digits: 4,
+  },
+};
+delete cards.objects[3]!.shape;
+
 test('a card has a version of its own, so an older app refuses it instead of losing the card', () => {
-  const photo = { data: Uint8Array.of(255, 216, 255), zoom: 1.5, x: 0.25, y: 1 };
-  const card: Project = {
-    ...project,
-    objects: [{ ...project.objects[3]!, photo, cardBack: true }],
-    card: { width: 85.6, height: 54, radius: 3, hasBack: true },
-  };
-  const text = writeProject(card);
-  expect(JSON.parse(text).version).toBe(2);
-  expect(readProject(text)).toEqual(card);
-  expect(parseProject(structuredClone(card))).toEqual(card);
+  const text = writeProject(cards);
+  expect(JSON.parse(text).version).toBe(3);
+  expect(readProject(text)).toEqual(cards);
+  expect(parseProject(structuredClone(cards))).toEqual(cards);
   expect(JSON.parse(writeProject(project)).version).toBe(1);
   for (const wrong of [{ width: 0 }, { radius: -1 }, { hasBack: 1 }])
-    expect(() => parseProject({ ...card, card: { ...card.card, ...wrong } })).toThrow('rusak');
-  for (const wrong of [{ zoom: 0.5 }, { x: 2 }, { data: 5 }])
+    expect(() => parseProject({ ...cards, card: { ...card, ...wrong } })).toThrow('rusak');
+  for (const wrong of [{ zoom: 0.5 }, { x: 2 }, { data: 5 }, { data: '%' }])
     expect(() =>
-      parseProject({ ...card, objects: [{ ...card.objects[0], photo: { ...photo, ...wrong } }] }),
+      parseProject({ ...cards, objects: [{ ...cards.objects[0], photo: { ...photo, ...wrong } }] }),
     ).toThrow('rusak');
+  for (const wrong of [
+    { columns: [1] },
+    { digits: 0 },
+    { firstNumber: 1.5 },
+    { rows: [{ cells: 'Budi' }] },
+    { rows: [{ cells: [], photo: { ...photo, zoom: 9 } }] },
+    { rows: Array.from({ length: 201 }, () => ({ cells: [] })) },
+  ])
+    expect(() => parseProject({ ...cards, data: { ...cards.data, ...wrong } })).toThrow('rusak');
+});
+test('a card from before there was a table still opens', () => {
+  const old = JSON.parse(writeProject({ ...cards, objects: cards.objects.slice(0, 1) }));
+  delete old.data;
+  old.version = 2;
+  expect(readProject(JSON.stringify(old)).data).toEqual(NO_DATA);
+});
+test('what is cut may not lie past the edge', () => {
+  const objects = [{ ...project.objects[1]!, across: -1 }];
+  expect(() => parseProject({ ...project, objects })).toThrow('rusak');
 });
 test('a project from before there were cards is a design', () => {
   const old = JSON.parse(writeProject(project));

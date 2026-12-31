@@ -1,3 +1,6 @@
+/** More would take the browser too long. */
+export const MOST_PEOPLE = 200;
+
 /**
  * One person per line, with a column for each text of the design: `Budi, 10`. A tab, as in cells copied from a
  * spreadsheet, or a semicolon is taken before a comma. `wrong` holds the numbers of lines with too many columns.

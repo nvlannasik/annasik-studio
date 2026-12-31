@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { Info } from './Info';
 import { t } from './i18n';
-import { readNames } from './names';
+import { MOST_PEOPLE as MOST, readNames } from './names';
 import { type DesignObject, nameOf } from './useDesign';
-
-/** More would take the browser too long. */
-const MOST = 200;
 
 interface NameListProps {
   /** The texts that change, in the order of the columns. */

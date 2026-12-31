@@ -12,10 +12,11 @@ import {
   type TraceMode,
   traceField,
 } from '@jinka/core';
+import { fromBase64, toBase64 } from './base64';
 import { photoPlace } from './card';
 import { type Text, t } from './i18n';
 import { loadedArt } from './svgPicture';
-import type { DesignObject, ImageSpec } from './useDesign';
+import type { DesignObject, ImageSpec, Photo } from './useDesign';
 
 /** An image at the size it is traced at. */
 interface Picture {
@@ -81,15 +82,15 @@ function recolored(from: Canvas, changes: JoinedColor[] | undefined): Canvas {
   return recent[0]!.canvas;
 }
 /** Not `convertToBlob`: Chrome does that when it is idle, so on a busy computer the dialog might never open. */
-function urlOf(picture: Canvas): string {
+function urlOf(picture: Canvas, type = 'image/png'): string {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [picture.width, picture.height];
   canvas.getContext('2d')!.drawImage(picture, 0, 0);
-  return canvas.toDataURL();
+  return canvas.toDataURL(type, 0.9);
 }
 
 /** What to draw below the cut lines, once it is loaded. Its place is in the same units as the lines. */
-export function pictureIn({ image, svg, photo, box, paths, recolored: changes }: DesignObject) {
+export function pictureIn({ image, svg, photo, fromData, box, paths, recolored: changes }: DesignObject) {
   const art = svg?.isColored ? loadedArt(svg.art) : undefined;
   if (svg && art) {
     const canvas = recolored(art.canvas, changes);
@@ -99,10 +100,15 @@ export function pictureIn({ image, svg, photo, box, paths, recolored: changes }:
     return { canvas, place: svg.art.region, clip: null, toUrl };
   }
   if (photo) {
-    const canvas = loaded.get(photo.data)?.canvas;
-    return (
-      canvas && { canvas, place: photoPlace(photo, canvas, box), clip: paths, toUrl: () => urlOf(canvas) }
-    );
+    const { data } = photo;
+    const size = photoSizes.get(data);
+    if (!size) return;
+    const canvas = photos.get(data);
+    const isPng = data[0] === 0x89;
+    /** The file itself where it was made smaller already: 200 photos as PNG would be too much for the printer. */
+    const toUrl = () =>
+      fromData || !canvas ? `data:image/${isPng ? 'png' : 'jpeg'};base64,${toBase64(data)}` : urlOf(canvas);
+    return { canvas, place: photoPlace(photo, size, box), clip: paths, toUrl };
   }
   const picture = image && loaded.get(image.data);
   if (!picture) return;
@@ -132,7 +138,7 @@ export function drawPicture(
   clip?: Path[],
 ) {
   const picture = pictureIn(object);
-  if (!picture) return;
+  if (!picture?.canvas) return;
   const { box, width, height, rotate } = object;
   const { canvas, place } = picture;
   g.save();
@@ -155,23 +161,31 @@ export function drawPicture(
   g.restore();
 }
 
+const bitmapOf = (data: Uint8Array) =>
+  createImageBitmap(new Blob([new Uint8Array(data)])).catch(() => {
+    throw new Error(t('Gambar ini tidak bisa dibaca. Pakai PNG, JPG, atau WebP.'));
+  });
+function drawnAt(bitmap: ImageBitmap, k: number): OffscreenCanvas {
+  const canvas = new OffscreenCanvas(
+    Math.max(1, Math.round(bitmap.width * k)),
+    Math.max(1, Math.round(bitmap.height * k)),
+  );
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas;
+}
+
 function load(data: Uint8Array): Promise<Picture> {
   const read = async (): Promise<Picture> => {
-    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)])).catch(() => {
-      throw new Error(t('Gambar ini tidak bisa dibaca. Pakai PNG, JPG, atau WebP.'));
-    });
+    const bitmap = await bitmapOf(data);
     const longest = Math.max(bitmap.width, bitmap.height);
     const counted = Math.min(SCALE_PIXELS, longest * MAX_ENLARGE);
     const traced = Math.max(counted, Math.min(TRACE_PIXELS, longest));
     const k = traced / longest;
-    const canvas = new OffscreenCanvas(
-      Math.max(1, Math.round(bitmap.width * k)),
-      Math.max(1, Math.round(bitmap.height * k)),
-    );
-    const g = canvas.getContext('2d', { willReadFrequently: true })!;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
+    const canvas = drawnAt(bitmap, k);
+    const g = canvas.getContext('2d')!;
     const picture = {
       canvas,
       density: traced / counted,
@@ -186,8 +200,36 @@ function load(data: Uint8Array): Promise<Picture> {
   return known;
 }
 
-/** For a picture that is only shown and printed, never traced. */
-export const loadPhoto = async (data: Uint8Array) => (await load(data)).canvas;
+const photos = new WeakMap<Uint8Array, OffscreenCanvas>();
+const photoSizes = new WeakMap<Uint8Array, { width: number; height: number }>();
+/** The last photos of the table. One is about 3 MB, so not all 200 are kept. */
+const passing: Uint8Array[] = [];
+const MAX_PASSING = 24;
+/** For a picture that is only shown and printed, never traced. `isPassing` when it is one of many that take turns. */
+export async function loadPhoto(data: Uint8Array, isPassing = false): Promise<OffscreenCanvas> {
+  const known = photos.get(data);
+  if (known) return known;
+  const bitmap = await bitmapOf(data);
+  const canvas = drawnAt(bitmap, Math.min(1, TRACE_PIXELS / Math.max(bitmap.width, bitmap.height)));
+  photos.set(data, canvas);
+  photoSizes.set(data, { width: canvas.width, height: canvas.height });
+  if (isPassing) {
+    passing.push(data);
+    if (passing.length > MAX_PASSING) photos.delete(passing.shift()!);
+  }
+  return canvas;
+}
+
+/** Longest side of a photo of a person. On a card, 4 cm high, that is 600 dpi. */
+const PERSON_PIXELS = 1000;
+/** Small enough to keep 200 of them. Where and when a photo was made is not in it any more. */
+export async function shrinkPhoto(file: Uint8Array): Promise<Photo> {
+  const bitmap = await bitmapOf(file);
+  const small = drawnAt(bitmap, Math.min(1, PERSON_PIXELS / Math.max(bitmap.width, bitmap.height)));
+  const isTransparent = pixelsOf(small).data.some((value, i) => i % 4 === 3 && value < 255);
+  const url = urlOf(small, isTransparent ? 'image/png' : 'image/jpeg');
+  return { data: fromBase64(url.split(',')[1]!), zoom: 1, x: 0.5, y: 0.5 };
+}
 
 // ponytail: on the main thread, about 0.5 s for a noisy photo of 2400 pixels. Use a worker if that hurts.
 export async function outlineImage(spec: ImageSpec): Promise<{ paths: Path[]; notes: string[] }> {

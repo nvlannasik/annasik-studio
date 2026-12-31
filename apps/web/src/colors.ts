@@ -14,8 +14,8 @@ export interface Layer {
 
 /** What is printed in a color that was picked, the lowest first. */
 export function layersOf(object: DesignObject, mirror: boolean): Layer[] {
-  const { fill, backing, letters, paths, image, photo, text, svg, printOnly } = object;
-  if (image || photo) return [];
+  const { fill, backing, letters, paths, image, photo, fromData, text, qr, svg, printOnly } = object;
+  if (image || photo || fromData) return [];
   const isCut = !printOnly;
   const layer = (all: Path[], color: string | undefined, isCut: boolean): Layer[] => {
     const closed = all.filter((p) => p.closed);
@@ -25,12 +25,12 @@ export function layersOf(object: DesignObject, mirror: boolean): Layer[] {
     return [{ paths: placePaths(object, closed, mirror), color, rule, isCut }];
   };
   if (hasBacking(object))
-    return [...layer(paths, backing, isCut), ...(text ? layer(letters ?? [], fill, false) : [])];
+    return [...layer(paths, backing, isCut), ...(text || qr ? layer(letters ?? [], fill, false) : [])];
   return svg?.isColored ? [] : layer(paths, fill, isCut);
 }
 /** Whether there is a line around it, with room for another color. */
-export const hasBacking = ({ text, svg }: DesignObject) =>
-  text ? text.spec.cut !== 'text' : svg?.isColored === true && svg.cut === 'outline';
+export const hasBacking = ({ text, qr, svg }: DesignObject) =>
+  qr !== undefined || (text ? text.spec.cut !== 'text' : svg?.isColored === true && svg.cut === 'outline');
 /** What is hidden was cut before, so further copies are none of its business. */
 export const placesOf = (o: DesignObject, places: Point[]): Point[] => (o.hidden ? [[0, 0]] : places);
 export const isPrintable = (o: DesignObject) => isPicture(o) || layersOf(o, false).length > 0;

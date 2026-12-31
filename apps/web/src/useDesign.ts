@@ -13,12 +13,10 @@ import {
   type LayoutItem,
   mirrorItems,
   opposite,
-  outlineAround,
   type PackOptions,
   type Path,
   type Point,
   pack,
-  placePaths,
   rotateItems,
   type ShapeSpec,
   shapePaths,
@@ -29,14 +27,18 @@ import {
   turnItems,
   unitsOf,
 } from '@jinka/core';
-import type { TextFont, TextOptions } from '@jinka/text';
+import type { TextOptions } from '@jinka/text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { besideOnCard, type Card, cover, NEW_CARD, pageOf, resizeCard } from './card';
+import { type Filled, fill, problemsOf, unfill } from './fill';
 import { BUILT_IN_FONTS, type FontChoice } from './fonts';
 import { amend, commit, type History, redo, start, undo } from './history';
-import { type Text, t } from './i18n';
+import { t } from './i18n';
 import { isPicture, loadPhoto, outlineImage, readImage } from './pictures';
+import { qrFrame } from './qr';
 import { type Art, loadArt } from './svgPicture';
+import { type CardData, type CardRow, columnsOf, NO_DATA, renameField } from './table';
+import { loadLetters, onSameLine, outline, outlineNow, reworded, round1, sizeOf } from './textLines';
 
 export interface TextSpec extends TextOptions {
   fontId: string;
@@ -67,7 +69,7 @@ export interface SvgSpec {
   /** Printed as it is in the file. */
   isColored: boolean;
 }
-interface Outlines {
+export interface Outlines {
   paths: Path[];
   /** Of a text with a line around it, because `paths` may then be only that line. */
   letters?: Path[];
@@ -90,11 +92,22 @@ export interface DesignObject extends LayoutItem, Outlines {
   file: string;
   box: Box;
   /** The letter size stays the same while the text is edited, so width and height follow from the scale. */
-  text?: { spec: TextSpec; scale: number };
+  text?: {
+    spec: TextSpec;
+    scale: number;
+    /** On a card, for words that differ from card to card, in mm. Without it, up to the safe line. */
+    maxWidth?: number;
+  };
   image?: ImageSpec;
   shape?: Shape;
   /** Always with a shape. */
   photo?: Photo;
+  /** On a card, in place of any picture of its own: the photo of the row in the table. Always with a shape. */
+  fromData?: boolean | undefined;
+  /** A QR code on a card. What it says can have fields, like a text. */
+  qr?: { text: string };
+  /** Only of what is seen of one card, never in the layout. */
+  filled?: Filled;
   /** Not in SVG objects from before their colors could be printed. */
   svg?: SvgSpec;
   /** Printed inside the cut lines, as #rrggbb. Not for images, which have their own colors. */
@@ -186,6 +199,8 @@ export interface Content {
   mockup: MockupSpec;
   /** null for a design that is cut. */
   card: Card | null;
+  /** What differs from card to card. */
+  data: CardData;
 }
 
 const NEW_TEXT: Omit<TextSpec, 'text'> = {
@@ -206,6 +221,7 @@ const EMPTY: Content = {
   layers: NO_LAYERS,
   mockup: NO_MOCKUP,
   card: null,
+  data: NO_DATA,
 };
 
 /** What the other kind of work starts with. */
@@ -220,9 +236,6 @@ interface Works {
 /** Brings one of them to the front. */
 const bring = (works: Works, isCard: boolean): Works =>
   (works.history.present.card !== null) === isCard ? works : { history: works.away, away: works.history };
-
-const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
-const sizeOf = (box: Box, scale = 1) => ({ width: round1(box.w * scale), height: round1(box.h * scale) });
 
 /** From the size an object was made at to its real size. */
 export const scaleOf = ({ box, width, height }: DesignObject) =>
@@ -271,15 +284,17 @@ function resized(
 }
 
 export const nameOf = (o: DesignObject) =>
-  o.text
-    ? o.text.spec.text.trim().split('\n')[0] || t('Teks kosong')
-    : o.shape && !o.photo
-      ? o.shape.kind === 'box'
-        ? t('Kotak')
-        : o.width === o.height
-          ? t('Lingkaran')
-          : t('Oval')
-      : o.file;
+  o.text || o.qr
+    ? (o.text?.spec.text ?? o.qr!.text).trim().split('\n')[0] || (o.qr ? 'QR' : t('Teks kosong'))
+    : o.fromData
+      ? t('Foto dari data')
+      : o.shape && !o.photo
+        ? o.shape.kind === 'box'
+          ? t('Kotak')
+          : o.width === o.height
+            ? t('Lingkaran')
+            : t('Oval')
+        : o.file;
 
 /** The ids of what moves together with this object: its group, or only itself. */
 export const unitOf = (objects: DesignObject[], object: DesignObject) =>
@@ -298,77 +313,30 @@ function regroup(objects: DesignObject[], newId: () => number): DesignObject[] {
   });
 }
 
-const loaded = new WeakMap<FontChoice, TextFont>();
-async function outline(spec: TextSpec, choice: FontChoice): Promise<Outlines> {
-  // The font engine is only loaded once there is text.
-  const { loadFont, textToPaths } = await import('@jinka/text');
-  const font = loaded.get(choice) ?? loadFont(await choice.load());
-  loaded.set(choice, font);
-  const { paths: letters, missing } = textToPaths(font, spec);
-  const around = spec.cut === 'text' || !letters.length ? [] : outlineAround(letters, spec.outline);
-  const paths = spec.cut === 'outline' ? around : [...letters, ...around];
-  return {
-    paths,
-    letters: around.length ? letters : [],
-    notes: missing.length ? [`${'Font ini tidak punya huruf' satisfies Text}: ${missing.join(' ')}`] : [],
-  };
-}
-
-/** The same text object with other words, in letters of the same size, on the same line and around the same middle. */
-async function reworded(
-  o: DesignObject,
-  words: string,
-  font: FontChoice,
-  mirror: boolean,
-): Promise<DesignObject> {
-  const text = { ...o.text!, spec: { ...o.text!.spec, text: words } };
-  const outlines = await outline(text.spec, font);
-  // Without letters nothing is cut, and the notes tell why.
-  if (!outlines.paths.length || !o.paths.length) return { ...o, text, ...outlines };
-  const box = bounds(outlines.paths);
-  return onSameLine(o, { ...o, text, ...outlines, box, ...sizeOf(box, text.scale) }, mirror, 'center');
-}
-
-/** Moves a text whose words have changed back to the line it stood on, with the same edge or middle. */
-export function onSameLine(
-  before: DesignObject,
-  after: DesignObject,
-  mirror: boolean,
-  align: TextSpec['align'],
-): DesignObject {
-  const place = (of: DesignObject) => {
-    const { x, y, w, h } = of.box;
-    const at = { left: x, center: x + w / 2, right: x + w }[align];
-    // Only its size counts, and there may be no letters now.
-    const corners: Path[] = [
-      {
-        closed: false,
-        pts: [
-          [x, y],
-          [x + w, y + h],
-        ],
-      },
-    ];
-    // The letters stand on 0.
-    return placePaths({ ...of, paths: corners }, [{ closed: false, pts: [[at, 0]] }], mirror)[0]!.pts[0]!;
-  };
-  const [from, to] = [place(before), place(after)];
-  return { ...after, across: after.across + from[0] - to[0], along: after.along + from[1] - to[1] };
-}
+/** What texts and codes say, with their fields. */
+export const templatesOf = (objects: DesignObject[]) =>
+  objects.flatMap((o) => o.text?.spec.text ?? o.qr?.text ?? []);
+/** What is seen of a card is filled in. This is what is kept of it. */
+const layoutIn =
+  ({ card }: Content) =>
+  (o: DesignObject) =>
+    card ? unfill(o, card) : o;
 
 const CARD_TEXT_MM = 5;
+const CARD_QR_MM = 18;
 /** In the middle of the card, not too large, and with a color, because a card is only printed. */
 function putOnCard(o: DesignObject, card: Card): DesignObject {
   const page = pageOf(card);
-  const k = o.text
-    ? CARD_TEXT_MM / o.height
-    : Math.min(1, card.height / 2 / o.height, card.width / 2 / o.width);
-  const fill = o.text ? '#000000' : o.shape && !o.photo ? '#2f6fde' : undefined;
+  const wanted = o.text ? CARD_TEXT_MM : o.qr && CARD_QR_MM;
+  const k = wanted ? wanted / o.height : Math.min(1, card.height / 2 / o.height, card.width / 2 / o.width);
+  const isPlain = o.shape && !o.photo && !o.fromData;
+  const fill = o.text || o.qr ? '#000000' : isPlain ? '#2f6fde' : undefined;
   const next = {
     ...o,
     ...resized(o, 'height', round1(o.height * k)),
     printOnly: true,
     ...(fill && { fill }),
+    ...(o.qr && { backing: '#ffffff' }),
   };
   return {
     ...next,
@@ -398,15 +366,38 @@ export function useDesign(
       setWorks((w) => ({ history: amend(w.history, update), away: amend(w.away, update) })),
     [],
   );
-  const { objects: all, mirror, copies, pieces, layers, mockup, card } = history.present;
+  const { present } = history;
+  const { objects: all, mirror, copies, pieces, layers, mockup, card, data } = present;
   const isCardBack = !!card?.hasBack && isBack;
+  const [fonts, setFonts] = useState(BUILT_IN_FONTS);
+  const [chosenRow, setRow] = useState(0);
+  const row = Math.min(chosenRow, Math.max(0, data.rows.length - 1));
+  /** A card as it is seen: the layout with the words and the photo of a row. */
+  const seeIn = useCallback(
+    (c: Content, at = row) => {
+      if (!c.card) return (o: DesignObject) => o;
+      const filling = {
+        data: c.data,
+        row: at,
+        card: c.card,
+        lines: (spec: TextSpec, words: string) =>
+          outlineNow(spec, words, fonts.find((f) => f.id === spec.fontId)!),
+      };
+      return (o: DesignObject) => fill(o, filling);
+    },
+    [row, fonts],
+  );
+  const [photosSeen, setPhotosSeen] = useState(0);
   /** The other side of a card is left out: nothing there is seen, chosen or changed. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a photo that was loaded has to be drawn.
   const objects = useMemo(
-    () => (card ? all.filter((o) => (o.cardBack === true) === isCardBack) : all),
-    [all, card, isCardBack],
+    () =>
+      present.card
+        ? present.objects.filter((o) => (o.cardBack === true) === isCardBack).map(seeIn(present))
+        : present.objects,
+    [present, isCardBack, seeIn, photosSeen],
   );
   const [selection, setSelection] = useState({ ids: [] as number[], isNew: false });
-  const [fonts, setFonts] = useState(BUILT_IN_FONTS);
   const lastId = useRef(0);
   const outlined = useRef(new WeakSet<TextSpec | ImageSpec | Art | Uint8Array>());
   const report = useRef(onError);
@@ -422,8 +413,10 @@ export function useDesign(
   );
   const replace = useCallback(
     (changed: DesignObject[], key: string) => {
-      const byId = new Map(changed.map((o) => [o.id, o]));
-      step((c) => ({ ...c, objects: c.objects.map((o) => byId.get(o.id) ?? o) }), key);
+      step((c) => {
+        const byId = new Map(changed.map(layoutIn(c)).map((o) => [o.id, o]));
+        return { ...c, objects: c.objects.map((o) => byId.get(o.id) ?? o) };
+      }, key);
     },
     [step],
   );
@@ -432,6 +425,25 @@ export function useDesign(
       (c) => ({ ...c, objects: c.objects.map((o) => (o.id === id ? { ...o, ...update(o) } : o)) }),
       `${what} ${id}`,
     );
+
+  /** For what is measured on the screen, such as a size or a turn. */
+  const changeSeen: typeof change = (id, what, update) =>
+    step((c) => {
+      const next = (o: DesignObject) => {
+        const seen = seeIn(c)(o);
+        return layoutIn(c)({ ...seen, ...update(seen) });
+      };
+      return { ...c, objects: c.objects.map((o) => (o.id === id ? next(o) : o)) };
+    }, `${what} ${id}`);
+
+  const rowPhoto = data.rows[row]?.photo?.data;
+  useEffect(() => {
+    if (rowPhoto)
+      loadPhoto(rowPhoto, true).then(
+        () => setPhotosSeen((n) => n + 1),
+        (e) => report.current(e),
+      );
+  }, [rowPhoto]);
 
   // Redraws a text or an image after its spec changed, in every step that has this spec. Otherwise undo could bring
   // back a text with the outlines of another one.
@@ -460,7 +472,8 @@ export function useDesign(
             const next = { ...o, ...outlines, box, ...sizeOf(box, o.text?.scale) };
             if (!isOnCard || !o.text) return next;
             const { across, along } = onSameLine(o, next, false, o.text.spec.align);
-            return { ...next, across: Math.max(0, tidy(across)), along: Math.max(0, tidy(along)) };
+            // Not kept above zero: a name can be shorter than the field that stands for it.
+            return { ...next, across: tidy(across), along: tidy(along) };
           };
           amendAll((c) => ({ ...c, objects: c.objects.map((o) => redrawn(o, c.card !== null)) }));
         },
@@ -471,7 +484,7 @@ export function useDesign(
 
   function add(
     outlines: Outlines,
-    content: Pick<DesignObject, 'file' | 'text' | 'image' | 'shape' | 'svg' | 'photo'>,
+    content: Pick<DesignObject, 'file' | 'text' | 'image' | 'shape' | 'svg' | 'photo' | 'fromData' | 'qr'>,
     gap: number,
     availableWidth: number,
   ) {
@@ -496,6 +509,7 @@ export function useDesign(
   const show = (isCard: boolean) => {
     setWorks((w) => bring(w, isCard));
     setSelection({ ids: [], isNew: false });
+    setRow(0);
   };
   const shown = objects.filter((o) => !o.hidden);
   const chosenIn = (all: DesignObject[]) => all.filter((o) => selection.ids.includes(o.id));
@@ -508,18 +522,18 @@ export function useDesign(
   /** Changes the chosen objects together, in one step. */
   const changeChosen = (update: (chosen: DesignObject[]) => DesignObject[]) =>
     step((c) => {
-      const before = c.objects.filter((o) => chosenIds.includes(o.id));
+      const before = c.objects.filter((o) => chosenIds.includes(o.id)).map(seeIn(c));
       const after = update(before);
       const isSame = (['across', 'along', 'rotate', 'group'] as const).every((name) =>
         after.every((o, i) => o[name] === before[i]![name]),
       );
       if (isSame) return c;
-      const changed = new Map(after.map((o) => [o.id, o]));
+      const changed = new Map(after.map(layoutIn(c)).map((o) => [o.id, o]));
       return { ...c, objects: c.objects.map((o) => changed.get(o.id) ?? o) };
     });
   return {
     /** All of it, as it is saved. */
-    content: history.present,
+    content: present,
     /** On both sides of a card. */
     all,
     /** Of a card only those on the side that is on the screen. */
@@ -580,6 +594,43 @@ export function useDesign(
         },
         `card ${Object.keys(to)}`,
       ),
+    data,
+    /** Which card is on the screen, counted from 0. */
+    row,
+    setRow,
+    /** Those of the table, and what the card asks for besides. */
+    columns: columnsOf(data, templatesOf(all)),
+    changeData: (update: (data: CardData) => CardData, key?: string) =>
+      step((c) => {
+        const next = update(c.data);
+        return next === c.data ? c : { ...c, data: next };
+      }, key),
+    /** The card asks for it by its new name too. */
+    renameColumn: (from: string, to: string) =>
+      step((c) => ({
+        ...c,
+        data: { ...c.data, columns: c.data.columns.map((name) => (name === from ? to : name)) },
+        objects: c.objects.map((o) => {
+          const { text, qr } = o;
+          if (qr) return { ...o, qr: { text: renameField(qr.text, from, to) } };
+          const words = text && renameField(text.spec.text, from, to);
+          if (!text || words === text.spec.text) return o;
+          return { ...o, text: { ...text, spec: { ...text.spec, text: words! } } };
+        }),
+      })),
+    /** Everything on both sides, as it is for this row. */
+    checkCard: (at: number) => problemsOf(all.map(seeIn(present, at)), data, at),
+    /** What is printed on this side, for each of the rows. */
+    async cardsFor(rows: number[]): Promise<DesignObject[][]> {
+      const side = all.filter((o) => (o.cardBack === true) === isCardBack && !o.hidden);
+      const used = new Set(side.map((o) => o.text?.spec.fontId));
+      await Promise.all(fonts.filter((f) => used.has(f.id)).map(loadLetters));
+      if (side.some((o) => o.fromData))
+        // One after the other, because each is large while it is read.
+        for (const { photo } of rows.flatMap((at) => data.rows[at] ?? []))
+          if (photo) await loadPhoto(photo.data, true);
+      return rows.map((at) => side.map(seeIn(present, at)));
+    },
     /** Behind everything else. */
     coverCard: (id: number) =>
       step((c) => {
@@ -630,10 +681,25 @@ export function useDesign(
       change(id, `photo ${Object.keys(to)}`, ({ photo }) =>
         photo ? { photo: { ...photo, ...to }, ...(file && { file }) } : {},
       ),
-    async addText(gap: number, availableWidth: number) {
+    /** For the photo of each row. */
+    addPhotoFrame() {
+      const shape: Shape = { kind: 'box', radius: 0, isLocked: false };
+      add({ paths: shapePaths(shape, 30, 40), notes: [] }, { file: '', shape, fromData: true }, 0, 0);
+    },
+    setFromData: (id: number, fromData: boolean) =>
+      change(id, 'from data', () => ({ fromData: fromData || undefined })),
+    /** Only of the row that is on the screen. */
+    changeRow: (to: (row: CardRow) => CardRow, key: string) =>
+      step(
+        (c) => ({ ...c, data: { ...c.data, rows: c.data.rows.map((r, i) => (i === row ? to(r) : r)) } }),
+        `${key} ${row}`,
+      ),
+    addQr: (words: string) => add({ paths: qrFrame(), notes: [] }, { file: '', qr: { text: words } }, 0, 0),
+    changeQr: (id: number, text: string) => change(id, 'qr', () => ({ qr: { text } })),
+    async addText(gap: number, availableWidth: number, words: string = t('Nama')) {
       // Script letters are nice to cut, but a card is read at 5 mm.
       const font = (card && BUILT_IN_FONTS.find((f) => f.id === 'Poppins Bold')) || BUILT_IN_FONTS[0]!;
-      const spec = { ...NEW_TEXT, fontId: font.id, text: t('Nama') };
+      const spec = { ...NEW_TEXT, fontId: font.id, text: words };
       outlined.current.add(spec);
       add(await outline(spec, font), { file: '', text: { spec, scale: 1 } }, gap, availableWidth);
     },
@@ -684,11 +750,13 @@ export function useDesign(
       step((c) => {
         const size = { width: all.w, height: all.h, rotate: 0 as const };
         const spot = c.card ? besideOnCard(from) : findSpot(c.objects, size, gap, availableWidth);
-        const placed = copies.map(({ hidden: _, ...o }) => ({
-          ...o,
-          across: tidy(o.across + spot.across - all.x),
-          along: tidy(o.along + spot.along - all.y),
-        }));
+        const placed = copies
+          .map(({ hidden: _, ...o }) => ({
+            ...o,
+            across: tidy(o.across + spot.across - all.x),
+            along: tidy(o.along + spot.along - all.y),
+          }))
+          .map(layoutIn(c));
         return { ...c, objects: [...c.objects, ...placed] };
       });
       setSelection({ ids: copies.map((o) => o.id), isNew: false });
@@ -732,7 +800,7 @@ export function useDesign(
     },
     ungroup: () => changeChosen((all) => all.map(({ group: _, ...o }) => o)),
     /** The corner nearest to the start of the cut stays, so an object at the margin stays there. */
-    setAngle: (id: number, degrees: number) => change(id, 'rotate', () => ({ rotate: degrees % 360 })),
+    setAngle: (id: number, degrees: number) => changeSeen(id, 'rotate', () => ({ rotate: degrees % 360 })),
     /** Around the middle. `from` and `key` are as for `move`. */
     rotate: useCallback(
       (from: DesignObject[], degrees: number, key: string) => replace(rotateItems(from, degrees), key),
@@ -774,11 +842,14 @@ export function useDesign(
       (from: DesignObject[], to: { across?: number; along?: number }, key?: string) => {
         const all = extent(from);
         const [dx, dy] = [(to.across ?? all.x) - all.x, (to.along ?? all.y) - all.y];
-        const places = new Map(
-          from.map((o) => [o.id, { across: tidy(o.across + dx), along: tidy(o.along + dy) }]),
-        );
         step(
           (c) => {
+            const places = new Map(
+              from
+                .map((o) => ({ ...o, across: tidy(o.across + dx), along: tidy(o.along + dy) }))
+                .map(layoutIn(c))
+                .map(({ id, across, along }) => [id, { across, along }]),
+            );
             const isSame = (o: DesignObject) => {
               const place = places.get(o.id);
               return !place || (place.across === o.across && place.along === o.along);
@@ -786,14 +857,14 @@ export function useDesign(
             if (c.objects.every(isSame)) return c;
             return { ...c, objects: c.objects.map((o) => ({ ...o, ...places.get(o.id) })) };
           },
-          key ?? `move ${[...places.keys()]}`,
+          key ?? `move ${from.map((o) => o.id)}`,
         );
       },
       [step],
     ),
     /** Changes one measure. The other follows, so nothing is stretched, except shapes that may be. */
     resize: (id: number, side: 'width' | 'height', mm: number) =>
-      change(id, 'size', (o) => {
+      changeSeen(id, 'size', (o) => {
         const next =
           o.shape && !o.shape.isLocked
             ? drawn(o.shape, side === 'width' ? mm : o.width, side === 'height' ? mm : o.height)
@@ -867,7 +938,16 @@ export function useDesign(
         ),
       })),
     changeText: (id: number, to: Partial<TextSpec>) =>
-      change(id, 'text', ({ text }) => ({ text: text && { ...text, spec: { ...text.spec, ...to } } })),
+      changeSeen(id, 'text', ({ text }) =>
+        text ? { text: { ...text, spec: { ...text.spec, ...to } } } : {},
+      ),
+    /** Without a width it goes on to the safe line. */
+    setMaxWidth: (id: number, mm: number | undefined) =>
+      change(id, 'max width', ({ text }) => {
+        if (!text) return {};
+        const { maxWidth: _, ...rest } = text;
+        return { text: { ...rest, ...(mm !== undefined && { maxWidth: mm }) } };
+      }),
     changeImage: (id: number, to: Partial<Omit<ImageSpec, 'data' | 'scale'>>) =>
       change(id, 'image', ({ image, box }) => {
         if (!image) return {};

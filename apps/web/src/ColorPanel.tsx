@@ -99,7 +99,7 @@ export function ColorPanel({ design }: { design: Design }) {
         <div className="grid">
           {colored.length > 0 && (
             <ColorField
-              label={colored.some(hasBacking) ? t('Warna huruf') : t('Warna')}
+              label={colored.some((o) => o.text && hasBacking(o)) ? t('Warna huruf') : t('Warna')}
               value={common(colored.map((o) => o.fill))}
               onChange={(fill) => paint({ fill })}
             />
