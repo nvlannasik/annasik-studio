@@ -1174,9 +1174,14 @@ test('objects can be moved in the 3D view of the machine', async ({ page }) => {
   expect(Number(await right.inputValue())).toBeGreaterThan(1);
   expect(Number(await front.inputValue())).toBeGreaterThan(1);
   // The object stays under the pointer, so the way back from the screen to the material is right.
-  const [mx, my] = await middle();
-  expect(Math.abs(mx - (x - 60))).toBeLessThan(8);
-  expect(Math.abs(my - (y - 50))).toBeLessThan(8);
+  // It is drawn in the next frame, which can come late on a slow computer.
+  await expect
+    .poll(async () => {
+      const [mx, my] = await middle();
+      return Math.max(Math.abs(mx - (x - 60)), Math.abs(my - (y - 50)));
+    })
+    .toBeLessThan(8);
+  const [mx] = await middle();
 
   const place = await right.inputValue();
   const area = (await canvas.boundingBox())!;
