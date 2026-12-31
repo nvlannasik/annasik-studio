@@ -154,6 +154,7 @@ test('the frame is the same around every layer', async ({ page }) => {
 });
 
 test('colors can be left out, reordered and joined, and come back with the project', async ({ page }) => {
+  test.slow();
   await openFace(page);
   await split(page);
   await button(page, 'Jangan potong 1 (kuning)').click();
@@ -178,7 +179,8 @@ test('colors can be left out, reordered and joined, and come back with the proje
 
   await button(page, 'Potong kuning').click();
   await page.getByLabel('Jumlah warna').fill('2');
-  await expect(layers(page)).toHaveCount(2);
+  // The colors are worked out anew, which takes over 5 s when all tests run on a busy computer.
+  await expect(layers(page)).toHaveCount(2, { timeout: 20_000 });
 });
 
 test('while the design is edited nothing can be cut, and changes make the layers anew', async ({ page }) => {
