@@ -1,6 +1,6 @@
 # Kartu: ID card dan stiker kartu e-money
 
-Status: menunggu persetujuan Noval, 31 Des 2026.
+Status: disetujui Noval, 31 Des 2026.
 
 ## Tujuan
 Noval mau mencetak ID card dan menghias kartu e-money polosan dengan Epson L8050. Yang ia minta: layout objeknya mudah diedit, hasilnya siap cetak, dan data yang berbeda di tiap kartu mudah ditambahkan.

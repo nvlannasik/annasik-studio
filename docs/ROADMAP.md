@@ -45,7 +45,7 @@ Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerj
 - **Printer:** Noval berencana membeli Epson L8050 (A4, 6 warna). Dengan printer itu, tes Fase 4 dengan lembar cetak asli bisa diselesaikan.
 - **Nama:** kemungkinan menjadi "Annasik Studio". Proyek (`.jinka`), simpanan otomatis, dan setelan yang sudah ada harus tetap terbuka setelah nama berganti.
 - **Pemakaian L8050 (dijawab Noval, 31 Des 2026):** cetak stiker, cetak ID card, dan mencoba kertas transfer. Sublimasi dan DTF tidak disebut.
-- **Kartu lebih dulu:** ID card dan stiker kartu e-money, dibuat di editor yang ada. Rancangannya di `docs/superpowers/specs/2026-12-31-kartu-design.md`, menunggu persetujuan Noval.
+- **Kartu lebih dulu:** ID card dan stiker kartu e-money, dibuat di editor yang ada. Rancangannya di `docs/superpowers/specs/2026-12-31-kartu-design.md`, disetujui 31 Des 2026.
 - **Setelah itu:** transfer paper. Belum dirancang.
 
 ## Utang (ditunda, bukan dibatalkan)
