@@ -231,7 +231,7 @@ Take care with a printer: stickers that are already cut can come off inside it.
 
 ## Cards
 
-For ID cards, blank e-money cards, and anything else of that size that you print and do not cut. The machine is not needed, and nothing on a card can be sent to it.
+For ID cards, blank e-money cards, and anything else of that size. The card itself is only printed, so the machine is not needed. For a card that does not take ink, [make a sticker](#stickers-for-cards), which the machine cuts.
 
 1. Click **Card** at the top. The design that you cut stays as it is: click **Material** to go back to it. Both are kept, and each has its own undo. **New**, **Card to print** starts another card.
 2. Add pictures, text, and shapes, and drag them where you want them. The dashed line is the safe line, 3 mm from the edge: keep text inside it. Objects snap to that line, to the edges, and to the middle.
@@ -259,6 +259,22 @@ Long names are made smaller to stay inside the safe line, down to 60%. If that i
 For a QR code, click **Add shape**, **QR code**. It can hold a column too, such as `{number}`. Read one printed card with your phone before you print them all.
 
 A table can have up to 200 cards. Pasting a longer list again only adds the new rows. The names and photos stay in your browser, and go into the `.annasik` file when you save it, so be careful whom you send that file to.
+
+### Stickers for cards
+
+For cards that do not take ink, such as an ordinary e-money card. The cards are printed on A4 sticker paper, and the machine cuts around them. Only the edge of each sticker is cut, never what is on the card.
+
+![An A4 sheet of card stickers with three marks, fronts and backs, ready to print](images/card-stickers.png)
+
+1. Make the card as above. In the **Print** tab, choose **Sticker for a card** at **What is printed**. The screen now shows the A4 sheet. To change the card, go back to the **Objects** or **Data** tab.
+2. Choose the **Cards to print**, and fill in **Copies of each card** if you want several of the same. Nine stickers of the size of a bank card fit on one sheet. The front and the back are stickers of their own.
+3. When there are more, the app divides them over sheets. Choose one at **A4 sheet**.
+4. Click **Print sheet**, and choose scale 100%. Then load the sheet, record its three marks, and click **Cut now**, as in [Print and cut](#print-and-cut). **Draw with pen** works too.
+5. When the machine is done, click **Open sheet 2**. Print it, load it, and record its own marks. The app never goes on to the next sheet by itself.
+
+**Smaller than the card** is how far the sticker stays inside the edge of the card on every side, 0.5 mm unless you change it. **Bleed** is how far the print goes past the cut line. The blade settings are those of **Printed stickers** in the **Machine** tab, and other materials keep theirs.
+
+A sticker makes the card thicker. That is fine for cards that are held against a reader, but not for machines that take the card in. Do not cover the number of the card. Try one card first: whether 0.5 mm is neat enough, and whether a card still reads with a sticker on it, has not been tested yet.
 
 ### Get the print in the right place
 

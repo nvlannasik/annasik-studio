@@ -47,7 +47,8 @@ Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerj
 - **Pemakaian L8050 (dijawab Noval, 31 Des 2026):** cetak stiker, cetak ID card, dan mencoba kertas transfer. Sublimasi dan DTF tidak disebut.
 - **Kartu lebih dulu:** ID card dan stiker kartu e-money, dibuat di editor yang ada. Rancangannya di `docs/superpowers/specs/2026-12-31-kartu-design.md`, disetujui 31 Des 2026.
 - **Kartu tahap 1, layout dan cetak:** selesai dibuat dan lolos tes otomatis 31 Des 2026. Belum dicetak di printer mana pun.
-- **Kartu tahap 2, data per kartu:** tabel, foto per orang, nomor urut, dan QR selesai dibuat dan lolos tes otomatis 1 Jan 2027. Belum dicetak di printer mana pun. Berikutnya tahap 3 (stiker kartu di A4 yang dipotong mesin), setelah Noval mencoba tahap 2.
+- **Kartu tahap 2, data per kartu:** tabel, foto per orang, nomor urut, dan QR selesai dibuat dan lolos tes otomatis 1 Jan 2027. Belum dicetak di printer mana pun.
+- **Kartu tahap 3, stiker kartu:** kartu disusun di A4 dengan tiga tanda, dibagi per lembar, dicetak atau digambar pulpen, lalu dipotong. Selesai dibuat dan lolos tes otomatis 1 Jan 2027. Belum dicetak, dan belum pernah dikirim ke mesin. Yang perlu dibuktikan: apakah 0,5 mm lebih kecil cukup rapi, dan apakah kartunya masih terbaca setelah ditempeli. "Jumlah tiap kartu" ditambahkan di luar rancangan, supaya satu desain bisa memenuhi satu lembar.
 - **Setelah itu:** transfer paper. Belum dirancang.
 
 ## Utang (ditunda, bukan dibatalkan)

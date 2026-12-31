@@ -166,7 +166,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 ## Kartu
 - `Content.card` adalah ukuran kartu, atau `null` untuk desain yang dipotong. Kartu memakai editor yang sama: objek, daftar, undo, dan simpanan. `card.ts` berisi ukurannya sebagai fungsi murni.
 - Objek diletakkan di halaman sebesar kartu ditambah bleed 2 mm di tiap sisi. Koordinatnya sama dengan bahan: nol di kanan bawah. Panel menampilkannya dari tepi kiri dan atas kartu.
-- Kartu hanya dicetak. Objek barunya `printOnly`, jadi `layout()` tidak pernah membuat garis potong darinya, dan tombol potong serta panel mesin tidak ditampilkan.
+- Kartunya sendiri hanya dicetak. Objek barunya `printOnly`, jadi `layout()` tidak pernah membuat garis potong darinya, dan tombol potong serta panel mesin tidak ditampilkan. Yang bisa dipotong hanya lembar stikernya (lihat "Stiker kartu").
 - Sisi belakang ditandai `cardBack` di objek. `useDesign` memberi `objects` hanya dari sisi yang tampil, dan `all` untuk semuanya. Yang menyimpan atau mengubah seluruh proyek harus memakai `all`, supaya sisi lain tidak hilang.
 - `photo` adalah gambar di dalam bentuk objeknya. Berbeda dari `image`, ia tidak pernah di-trace, jadi foto dengan latar ramai pun diterima. `photoPlace` menghitung letaknya supaya selalu memenuhi bingkai.
 - Desain potong dan kartu berdampingan: `useDesign` menyimpan dua riwayat, yang sedang dibuka dan yang tidak. Keduanya disimpan otomatis.
@@ -182,6 +182,15 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - `PrintSheet` menerima satu daftar objek per halaman. Gambar yang sama di semua kartu hanya dimuat sekali.
 - QR dibuat dengan `uqr`. Tesnya membaca kembali QR dari lembar cetak dengan `jsqr`.
 - `paperOf` memindahkan halaman ke kertas printer yang ukurannya bulat (86 x 54 mm). Arah dan geserannya milik printer, jadi disimpan di setelan, bukan di proyek.
+
+### Stiker kartu
+- Lembar stiker adalah desain sementara yang dibuat dari kartu, tidak disimpan, dan tidak bisa diubah. Tiap stiker adalah satu objek: `paths` hanya tepinya, dan `face` adalah kartu yang dicetak di atasnya. Karena itu isi kartu tidak mungkin menjadi garis potong.
+- Lembarnya memakai jalur yang sudah ada tanpa pengecualian: `buildJob`, encoder, tiga tanda, pulpen, dan `PrintSheet`.
+- `stickers.ts` menyusunnya dengan `pack` dari `core`. Jarak antarstiker dua kali lebihan warna, dan tidak ada yang masuk ke daerah tanda atau 1,5 cm terakhir lembaran. Kartu ukuran bank diputar 90 derajat dan muat 9 di A4.
+- `id` stiker negatif, supaya tidak pernah sama dengan `id` objek di kartunya. Keduanya dicetak di lembar yang sama.
+- Setiap lembar punya `sheetId`. Begitu lembarnya berbeda, catatan tandanya dihapus. Melihat kartunya sebentar tidak menghapusnya.
+- Setelan pisaunya milik jenis bahan "Stiker hasil print" (`changeAs`), jadi setelan vinyl dan polyflex tidak berubah.
+- Di layar, kartunya digambar sebagai kanvas 12 piksel per mm. Di cetakan tetap vektor.
 
 ## Kalibrasi ukuran
 "Tes kotak 15 cm" (`testBox`) dipotong lalu diukur. `calibrate` menghitung unit per mm yang baru untuk tiap sumbu. Ukuran yang meleset lebih dari 1 cm ditolak, karena kemungkinan besar salah baca.
