@@ -169,8 +169,18 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Kartu hanya dicetak. Objek barunya `printOnly`, jadi `layout()` tidak pernah membuat garis potong darinya, dan tombol potong serta panel mesin tidak ditampilkan.
 - Sisi belakang ditandai `cardBack` di objek. `useDesign` memberi `objects` hanya dari sisi yang tampil, dan `all` untuk semuanya. Yang menyimpan atau mengubah seluruh proyek harus memakai `all`, supaya sisi lain tidak hilang.
 - `photo` adalah gambar di dalam bentuk objeknya. Berbeda dari `image`, ia tidak pernah di-trace, jadi foto dengan latar ramai pun diterima. `photoPlace` menghitung letaknya supaya selalu memenuhi bingkai.
-- Teks yang berubah tetap di sisi ratanya (`onSameLine`). Ini juga dasar untuk data per kartu di tahap 2.
-- Berkas kartu memakai `version: 2`, supaya app lama menolaknya, bukan membukanya sebagai desain potong. Desain biasa tetap versi 1.
+- Desain potong dan kartu berdampingan: `useDesign` menyimpan dua riwayat, yang sedang dibuka dan yang tidak. Keduanya disimpan otomatis.
+- Teks yang berubah tetap di sisi ratanya (`onSameLine`). Teks dari tabel memakai aturan yang sama.
+- Berkas kartu memakai `version: 3` (versi 2 sebelum ada tabel, masih bisa dibuka), supaya app lama menolaknya, bukan membukanya sebagai desain potong. Desain biasa tetap versi 1.
+
+### Data per kartu
+- Yang disimpan hanya layout dan tabel (`Content.data`). `table.ts` mengurus tabelnya: membaca tempelan dan CSV, menambah baris, mengganti `{kolom}`, dan mencocokkan foto.
+- `fill()` membuat kartu yang terlihat dan yang dicetak dari satu baris. Hasilnya membawa `filled.layout`, dan `unfill()` mengembalikan perubahan dari layar ke layout. Jadi menggeser teks di kartu mana pun mengubah semua kartu.
+- Nama panjang dikecilkan sampai garis aman, paling kecil 60%. Kalau masih tidak muat, `problemsOf()` menyebutnya. Tidak ada yang dipotong atau diganti diam-diam. Foto yang tidak ada tetap kosong, tidak pernah memakai foto orang lain.
+- Di kartu, koordinat objek boleh negatif: `{alamat_lengkap}` bisa lebih lebar dari isinya. Ini tidak pernah sampai ke mesin, karena objek kartu `printOnly`.
+- Foto dikecilkan sampai 1000 px sebelum disimpan. Diukur 1 Jan 2027 dengan 200 foto buatan: sekitar 40 MB di simpanan browser, dan PDF 200 halaman sekitar 51 MB.
+- `PrintSheet` menerima satu daftar objek per halaman. Gambar yang sama di semua kartu hanya dimuat sekali.
+- QR dibuat dengan `uqr`. Tesnya membaca kembali QR dari lembar cetak dengan `jsqr`.
 - `paperOf` memindahkan halaman ke kertas printer yang ukurannya bulat (86 x 54 mm). Arah dan geserannya milik printer, jadi disimpan di setelan, bukan di proyek.
 
 ## Kalibrasi ukuran

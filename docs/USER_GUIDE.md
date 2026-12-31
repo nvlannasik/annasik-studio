@@ -27,7 +27,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 
 | Place | What is there |
 |---|---|
-| Top | **New**, **Open**, **Save**, undo and redo, the **Material** or **3D machine** view, and **Connect machine**. **New** asks whether you want a design to cut or a [card](#cards) to print |
+| Top | **New**, **Open**, **Save**, undo and redo, the views **Material**, **3D machine**, **Shirt**, and **Card**, and **Connect machine**. **New** asks whether you want a design to cut or a [card](#cards) to print |
 | Left | **Add picture** (also for SVG), **Add text**, **Add shape**, and the list of objects |
 | Middle | The material as seen from the front of the machine. Zero is at the right front corner |
 | Right | Settings in three tabs: **Objects**, **Material**, **Machine** |
@@ -233,7 +233,7 @@ Take care with a printer: stickers that are already cut can come off inside it.
 
 For ID cards, blank e-money cards, and anything else of that size that you print and do not cut. The machine is not needed, and nothing on a card can be sent to it.
 
-1. Click **New**, **Card to print**. On an empty screen, **Make a card** does the same.
+1. Click **Card** at the top. The design that you cut stays as it is: click **Material** to go back to it. Both are kept, and each has its own undo. **New**, **Card to print** starts another card.
 2. Add pictures, text, and shapes, and drag them where you want them. The dashed line is the safe line, 3 mm from the edge: keep text inside it. Objects snap to that line, to the edges, and to the middle.
 3. For a background, choose a picture or a box and click **Cover the card**. It then goes 2 mm past every edge, so no white line is left when the card lies a little off. What goes past the card looks faded.
 4. In the **Print** tab, choose **Landscape** or **Portrait**, and turn on **Has a back** for a second side. **Front** and **Back** at the top switch between them. A new card is 85.6 × 54 mm, the size of ID cards and bank cards.
@@ -242,6 +242,23 @@ For ID cards, blank e-money cards, and anything else of that size that you print
 A picture on a card fills a frame. Any photo works, also one with a busy background. **Enlarge the picture** and the two sliders below it choose which part you see, **Frame** makes the frame a box or an oval, and **Replace picture** keeps the place and the size.
 
 When you change a text, the side that it is aligned to stays where it is: left, center, or right.
+
+### Fill cards from a table
+
+You make the layout once. One row of the table becomes one card.
+
+1. In the **Data** tab, click **Paste table** after copying your rows from Excel or Google Sheets, or click **Open CSV**. If the first row has the names of the columns, it becomes the heading. You can also type: **Add row**, and Enter goes on to the next row.
+2. Under **Not on the card yet**, click a column to put it on the card. In any text you can also write the name of a column between braces, such as `ID {number}`. `{no}` counts the cards: 001, 002, and so on.
+3. Click **Choose photos** and select all photos at once. A photo goes to the person whose name is its file name, such as `Budi Santoso.jpg`, or to the row that has the file name in a column called photo. The app does not guess: photos without a match are listed, and you choose the person.
+4. Go through the cards with the arrows below the card. A change to the layout is for all cards. **Enlarge the picture** and the sliders below it are for the photo of that one person.
+5. **Cards that need a look** lists what is missing or does not fit. Click a name to open that card. A photo that is missing stays empty.
+6. At **Cards to print**, choose the one shown, all, or from one number to another. Then print. With a back, print the fronts first, turn the cards over, and print the backs. Try this with two cards first: the order in which they come out depends on the printer.
+
+Long names are made smaller to stay inside the safe line, down to 60%. If that is not enough, the card is listed. To set the width yourself, turn off **Shrink it to stay within the safe line** and fill in **Maximum width**.
+
+For a QR code, click **Add shape**, **QR code**. It can hold a column too, such as `{number}`. Read one printed card with your phone before you print them all.
+
+A table can have up to 200 cards. Pasting a longer list again only adds the new rows. The names and photos stay in your browser, and go into the `.jinka` file when you save it, so be careful whom you send that file to.
 
 ### Get the print in the right place
 
