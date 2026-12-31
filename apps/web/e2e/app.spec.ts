@@ -2804,7 +2804,7 @@ test('nothing sticks out of the window, large or small', async ({ page }) => {
   await openSample(page);
   // Also just before the places where the layout changes.
   const expectInside = async () => {
-    for (const width of [1440, 1280, 1241, 1181, 1000, 901, 420]) {
+    for (const width of [1440, 1280, 1241, 1181, 1000, 941, 420]) {
       await page.setViewportSize({ width, height: 800 });
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth, `${width} px`).toBeLessThanOrEqual(width);
