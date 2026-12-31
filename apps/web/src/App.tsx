@@ -54,6 +54,7 @@ import {
   Shapes,
   Shirt,
   SlidersHorizontal,
+  Table,
   TriangleAlert,
   Video,
   X,
@@ -61,11 +62,14 @@ import {
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadSaved, saveOpen } from './autosave';
+import { CardFooter } from './CardFooter';
+import { CardPager } from './CardPager';
 import { CardPanel } from './CardPanel';
 import { CardTest } from './CardTest';
 import { CostPanel } from './CostPanel';
 import { cardSnapLines, pageOf, paperOf, safeOf } from './card';
 import { colorName, isPrintable, printBoxOf } from './colors';
+import { DataPanel } from './DataPanel';
 import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
 import { setLanguage, t, tKnown } from './i18n';
@@ -84,8 +88,9 @@ import { Preview } from './Preview';
 import { PrintCut } from './PrintCut';
 import { PrintSheet } from './PrintSheet';
 import { ProcessPanel, type Run } from './ProcessPanel';
-import { artOf, loadPhoto } from './pictures';
+import { artOf, loadPhoto, shrinkPhoto } from './pictures';
 import { type Project, readProject, writeProject } from './project';
+import { QrPanel } from './QrPanel';
 import { Rich } from './Rich';
 import { SvgPanel } from './SvgPanel';
 import {
@@ -133,8 +138,8 @@ const TABS = [
   ['machine', 'Mesin', SlidersHorizontal],
 ] as const;
 const SHIRT_TAB = ['shirt', 'Kaos', Shirt] as const;
-const PRINT_TAB = ['print', 'Cetak', Printer] as const;
-type Tab = (typeof TABS)[number][0] | 'shirt' | 'print';
+const CARD_TABS = [TABS[0], ['data', 'Data', Table], ['print', 'Cetak', Printer]] as const;
+type Tab = (typeof TABS)[number][0] | 'shirt' | 'data' | 'print';
 const ignore = () => {};
 const ORIGIN: Point = [0, 0];
 
@@ -259,13 +264,8 @@ export function App() {
   const { all, card } = design;
   // Undo can lead from a card to a design and back, so what does not fit is left out here.
   const view = card ? 'material' : designView;
-  const tab: Tab = card
-    ? chosenTab === 'print'
-      ? 'print'
-      : 'object'
-    : chosenTab === 'print'
-      ? 'object'
-      : chosenTab;
+  const isCardTab = chosenTab === 'data' || chosenTab === 'print';
+  const tab: Tab = isCardTab === !!card ? chosenTab : 'object';
   const { objects, shown: active, chosen, selected, mirror, copies, pieces, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
@@ -450,7 +450,11 @@ export function App() {
   }, [isLayered, split.layers, copies, roomFor, margin, job, settings.kind, settings.displayUnit]);
   /** The objects are changed in one tab, and what is cut of them is shown in the others. */
   const isShowingLayer = isLayered && tab !== 'object';
-  const [printing, setPrinting] = useState<'design' | 'test' | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
+  /** One list of objects for each card. */
+  /** Photos for the table that are not paired with anybody yet. */
+  const [leftPhotos, setLeftPhotos] = useState<File[]>([]);
+  const [cardPrint, setCardPrint] = useState<{ pages: DesignObject[][]; isTest: boolean } | null>(null);
   /** Also known when nothing is cut. */
   const places = useMemo<Point[]>(() => {
     const visible = active.filter((o) => o.paths.length);
@@ -565,9 +569,14 @@ export function App() {
 
   /** Width left for objects, from the margin to the end of the material or the reach of the head. */
   const room = Math.min(settings.materialWidth, reach - machine.origin[0]) - settings.margin;
-  const addText = () => {
+  const addText = (words?: string) => {
     setTab('object');
-    return design.addText(settings.gap, room).catch(fail);
+    return design.addText(settings.gap, room, words).catch(fail);
+  };
+
+  const addPhotoFrame = () => {
+    setTab('object');
+    design.addPhotoFrame();
   };
 
   const duplicate = (from: DesignObject[]) => {
@@ -619,7 +628,8 @@ export function App() {
       if (!way) return;
       // As seen on the screen. From the front, left and up are away from the start of the cut.
       const mm = (e.shiftKey ? 10 : 1) * (isFromFront ? 1 : -1);
-      const place = (from: number, by: number) => Math.max(0, Math.round((from + by * mm) * 10) / 10);
+      const least = card ? Number.NEGATIVE_INFINITY : 0;
+      const place = (from: number, by: number) => Math.max(least, Math.round((from + by * mm) * 10) / 10);
       const { x, y } = extent(chosen);
       design.move(chosen, { across: place(x, way[0]!), along: place(y, way[1]!) });
     }
@@ -634,6 +644,7 @@ export function App() {
   }, []);
 
   function showCard() {
+    setLeftPhotos([]);
     setView('material');
     setTab('object');
     setIsBack(false);
@@ -641,6 +652,10 @@ export function App() {
   async function replacePhoto(id: number, file: File) {
     try {
       const data = new Uint8Array(await file.arrayBuffer());
+      if (selected?.fromData && design.data.rows.length) {
+        const photo = await shrinkPhoto(data);
+        return design.changeRow((row) => ({ ...row, photo }), 'row photo');
+      }
       await loadPhoto(data);
       design.changePhoto(id, { data, zoom: 1, x: 0.5, y: 0.5 }, file.name);
     } catch (e) {
@@ -1124,7 +1139,13 @@ export function App() {
         }}
         busy={machine.busy}
         onAddImage={() => fileInput.current?.click()}
-        onAddText={addText}
+        onAddText={() => addText()}
+        onAddQr={() => {
+          setTab('object');
+          const { columns } = design;
+          design.addQr(columns.length ? `{${columns[1] ?? columns[0]}}` : t('Isi QR'));
+        }}
+        onAddPhotoFrame={addPhotoFrame}
         onAddShape={(kind, radius) => {
           setTab('object');
           design.addShape(kind, radius, settings.gap, room);
@@ -1216,6 +1237,7 @@ export function App() {
                 marks={marks}
                 card={card}
                 {...(card && {
+                  isEdgeOpen: true,
                   reach: pageOf(card).w,
                   materialWidth: pageOf(card).w,
                   materialLength: pageOf(card).h,
@@ -1223,6 +1245,7 @@ export function App() {
               />
             )}
           </div>
+          {card && <CardPager design={design} />}
           {!objects.length && view === 'material' && !card && (
             <div className="empty">
               <ImageDown size={40} strokeWidth={1.5} aria-hidden="true" />
@@ -1231,7 +1254,7 @@ export function App() {
                 <button type="button" className="strong" onClick={() => fileInput.current?.click()}>
                   {t('Pilih file')}
                 </button>
-                <button type="button" onClick={addText}>
+                <button type="button" onClick={() => addText()}>
                   {t('Mulai dari teks')}
                 </button>
               </div>
@@ -1298,14 +1321,12 @@ export function App() {
           onValueChange={(value) => setTab(value as Tab)}
         >
           <Tabs.List className="tablist" aria-label={t('Setelan')}>
-            {(card ? [TABS[0], PRINT_TAB] : view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(
-              ([id, name, Icon]) => (
-                <Tabs.Trigger key={id} value={id}>
-                  <Icon size={16} aria-hidden="true" />
-                  {t(name)}
-                </Tabs.Trigger>
-              ),
-            )}
+            {(card ? CARD_TABS : view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(([id, name, Icon]) => (
+              <Tabs.Trigger key={id} value={id}>
+                <Icon size={16} aria-hidden="true" />
+                {t(name)}
+              </Tabs.Trigger>
+            ))}
           </Tabs.List>
           <Tabs.Content key={tab} className="settings" value={tab} tabIndex={-1}>
             {tab === 'shirt' && (
@@ -1357,7 +1378,7 @@ export function App() {
                 unit={unit}
               />
             )}
-            {tab === 'object' && !isLocked && selected?.photo && (
+            {tab === 'object' && !isLocked && (selected?.photo || selected?.fromData) && (
               <PhotoPanel
                 key={selected.id}
                 object={selected}
@@ -1371,8 +1392,22 @@ export function App() {
                 onCard={design.changeCard}
                 settings={settings}
                 onSettings={changeSettings}
-                onTest={() => setPrinting('test')}
+                onTest={() => setCardPrint({ pages: [[]], isTest: true })}
               />
+            )}
+            {tab === 'data' && (
+              <DataPanel
+                design={design}
+                onSay={say}
+                onError={fail}
+                onAddText={addText}
+                onAddPhotoFrame={addPhotoFrame}
+                left={leftPhotos}
+                onLeft={setLeftPhotos}
+              />
+            )}
+            {tab === 'object' && !isLocked && selected?.qr && (
+              <QrPanel key={selected.id} id={selected.id} text={selected.qr.text} design={design} />
             )}
             {tab === 'object' && !isLocked && selected?.svg && !card && (
               <SvgPanel
@@ -1385,15 +1420,7 @@ export function App() {
               />
             )}
             {tab === 'object' && !isLocked && selected?.text && (
-              <TextPanel
-                key={selected.id}
-                id={selected.id}
-                spec={selected.text.spec}
-                scale={selected.text.scale}
-                unit={unit}
-                design={design}
-                onError={fail}
-              />
+              <TextPanel key={selected.id} object={selected} unit={unit} design={design} onError={fail} />
             )}
             {tab === 'object' && !isLocked && !card && chosen.some((o) => o.text) && (
               <NameList
@@ -1416,7 +1443,7 @@ export function App() {
                 }}
               />
             )}
-            {tab !== 'shirt' && tab !== 'print' && !(tab === 'object' && isLocked) && (
+            {tab !== 'shirt' && tab !== 'data' && tab !== 'print' && !(tab === 'object' && isLocked) && (
               <Inspector
                 tab={tab}
                 isFromFront={isFromFront}
@@ -1485,7 +1512,7 @@ export function App() {
                     // It is in the printer now, not in the machine.
                     forgetSheet();
                   }
-                  setPrinting('design');
+                  setIsPrinting(true);
                 }}
               />
             )}
@@ -1533,23 +1560,13 @@ export function App() {
           </footer>
         )}
         {card && (
-          <footer>
-            {notes.map(({ key, text }) => (
-              <p key={key} className="note">
-                {text}
-              </p>
-            ))}
-            {!printed.length && <p className="hint">{t('Belum ada yang dicetak di sisi ini.')}</p>}
-            <button
-              type="button"
-              className="strong wide"
-              disabled={!printed.length}
-              onClick={() => setPrinting('design')}
-            >
-              <Printer size={18} aria-hidden="true" />
-              {!card.hasBack ? t('Cetak kartu') : isBack ? t('Cetak sisi belakang') : t('Cetak sisi depan')}
-            </button>
-          </footer>
+          <CardFooter
+            design={design}
+            isBack={isBack}
+            onPrint={(pages) => setCardPrint({ pages, isTest: false })}
+            onSay={say}
+            onError={fail}
+          />
         )}
         <footer hidden={view === 'mockup' || !!card}>
           {job && (
@@ -1783,9 +1800,9 @@ export function App() {
           </div>
         </footer>
       </aside>
-      {printing && card && (
+      {cardPrint && card && (
         <PrintSheet
-          objects={printing === 'test' ? [] : active}
+          pages={cardPrint.pages}
           places={[ORIGIN]}
           bleed={0}
           mirror={false}
@@ -1794,14 +1811,17 @@ export function App() {
           length={pageOf(card).h}
           marks={[]}
           paper={paperOf(card, paperPlaceOf(settings))}
-          onDone={() => setPrinting(null)}
+          onDone={() => {
+            setCardPrint(null);
+            if (cardPrint.pages.length > 1) say(t('Dialog cetak ditutup.'));
+          }}
         >
-          {printing === 'test' && <CardTest card={card} />}
+          {cardPrint.isTest && <CardTest card={card} />}
         </PrintSheet>
       )}
-      {printing && !card && (
+      {isPrinting && !card && (
         <PrintSheet
-          objects={active}
+          pages={[active]}
           places={places}
           bleed={settings.bleed}
           mirror={mirror}
@@ -1809,7 +1829,7 @@ export function App() {
           width={materialWidth}
           length={materialLength}
           marks={isPrinted && hasMarks ? [] : marks}
-          onDone={() => setPrinting(null)}
+          onDone={() => setIsPrinting(false)}
         />
       )}
     </div>

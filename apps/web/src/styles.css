@@ -1011,6 +1011,29 @@ main[data-dragging="true"] .stage {
   background: var(--panel);
   box-shadow: var(--float);
 }
+.pager {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 300px);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--float);
+  white-space: nowrap;
+}
+.pager span {
+  overflow: hidden;
+  padding: 0 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.pager b {
+  margin-left: 8px;
+}
 .camera {
   position: absolute;
   left: 14px;
@@ -1432,13 +1455,133 @@ progress {
   }
   .print-sheet {
     display: block;
+  }
+  .print-sheet .page {
     /* A page is not a whole number of pixels, and anything that sticks out makes a second one. */
     overflow: hidden;
+    break-after: page;
+  }
+  .print-sheet .page:last-child {
     break-after: avoid;
   }
   .print-sheet svg {
     display: block;
   }
+}
+
+/* Table of a card */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  min-height: 30px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.sheet {
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  scrollbar-width: thin;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sheet th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 6px;
+  background: var(--panel);
+  box-shadow: inset 0 -1px var(--line);
+  font-weight: 600;
+  text-align: left;
+}
+.sheet th > div {
+  display: flex;
+}
+.sheet td {
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.sheet input[type="text"] {
+  min-width: 88px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 0;
+  background: none;
+}
+.sheet th input[type="text"] {
+  min-width: 80px;
+  padding: 0;
+  font-weight: 600;
+}
+.sheet td > button,
+.sheet .icon {
+  width: 32px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.sheet [data-missing="true"] .icon {
+  color: var(--clamp);
+}
+.sheet tr[data-selected="true"] td {
+  background: var(--tint);
+}
+.sheet td:last-child .icon:hover {
+  color: var(--bad);
+}
+.unmatched > div {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  margin-top: 8px;
+}
+.unmatched .field {
+  flex: 1;
+  min-width: 0;
+}
+.unmatched .field label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.unmatched .icon {
+  margin: 0;
+}
+.problems ul {
+  max-height: 132px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.problems li button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
 }
 
 /* Cost */

@@ -368,6 +368,7 @@ export function useDesign(
   );
   const { present } = history;
   const { objects: all, mirror, copies, pieces, layers, mockup, card, data } = present;
+  const isCard = card !== null;
   const isCardBack = !!card?.hasBack && isBack;
   const [fonts, setFonts] = useState(BUILT_IN_FONTS);
   const [chosenRow, setRow] = useState(0);
@@ -872,17 +873,18 @@ export function useDesign(
         if (!card) return next;
         // On a card the left upper corner stays, as in other editors.
         const [before, after] = [footprint(o), footprint({ ...o, ...next })];
-        const place = (at: number, by: number) => Math.max(0, tidy(at + by));
         return {
           ...next,
-          across: place(o.across, before.w - after.w),
-          along: place(o.along, before.h - after.h),
+          across: tidy(o.across + before.w - after.w),
+          along: tidy(o.along + before.h - after.h),
         };
       }),
     /** The opposite corner stays where it was. `from` is as for `move`. */
     resizeCorner: useCallback(
       (from: DesignObject[], corner: Corner, scale: number, key: string) => {
         const all = extent(from);
+        // Of a card only what lies on it is printed, so there things may go past the edge.
+        const inside = (mm: number) => (isCard ? mm : Math.max(0, mm));
         const larger = from.map((o) => {
           const side = o.width >= o.height ? 'width' : 'height';
           // Alone it gets a round size. Together that would shift the objects against each other.
@@ -899,13 +901,13 @@ export function useDesign(
             const now = cornerOf(frameAround([{ ...next, across: 0, along: 0 }]), opposite(corner));
             return {
               ...next,
-              across: Math.max(0, tidy(fixed[0] - now[0])),
-              along: Math.max(0, tidy(fixed[1] - now[1])),
+              across: inside(tidy(fixed[0] - now[0])),
+              along: inside(tidy(fixed[1] - now[1])),
             };
           }
           const [old, now] = [footprint(o), footprint(next)];
           const place = (fixed: number, at: number, size: number, newSize: number) =>
-            Math.max(0, tidy(fixed + (at + size / 2 - fixed) * scale - newSize / 2));
+            inside(tidy(fixed + (at + size / 2 - fixed) * scale - newSize / 2));
           return {
             ...next,
             across: place(corner.x ? all.x : all.x + all.w, old.x, old.w, now.w),
@@ -914,7 +916,7 @@ export function useDesign(
         });
         replace(larger, key);
       },
-      [replace],
+      [replace, isCard],
     ),
     changeShape: (id: number, to: Partial<Shape>) =>
       change(id, 'shape', ({ shape, width, height }) =>

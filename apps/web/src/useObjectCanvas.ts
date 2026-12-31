@@ -43,6 +43,8 @@ export interface ObjectViewProps {
   theme: string;
   /** Kept between objects when snapping. */
   gap: number;
+  /** Whether things may go past the edge, as on a card, where only what lies on it is printed. */
+  isEdgeOpen?: boolean;
   /** Of the material, counted from the margin. */
   snapLines: { x: SnapLines | null; y: SnapLines | null };
 }
@@ -236,7 +238,8 @@ export function useObjectCanvas<V>(p: ObjectViewProps, view: CanvasView<V>) {
       p.onResize(objects, held, cornerScale(frame, held, [x + dx, y + dy]), key);
       return;
     }
-    const place = (start: number, by: number) => Math.max(0, Math.round((start + by) * 10) / 10);
+    const least = p.isEdgeOpen ? Number.NEGATIVE_INFINITY : 0;
+    const place = (start: number, by: number) => Math.max(least, Math.round((start + by) * 10) / 10);
     const moved = { ...box, x: place(box.x, dx), y: place(box.y, dy) };
     const others = p.objects.filter((o) => !objects.some((moving) => moving.id === o.id)).map(footprint);
     const to = e.altKey

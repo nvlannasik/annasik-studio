@@ -1,11 +1,13 @@
 import { bounds, simplify, unitsOf } from '@jinka/core';
 import {
   Circle,
+  Contact,
   Copy,
   Eye,
   EyeOff,
   Group,
   ImagePlus,
+  QrCode,
   RectangleHorizontal,
   Shapes,
   Square,
@@ -31,6 +33,8 @@ interface ObjectListProps {
   onAddImage: () => void;
   onAddText: () => void;
   onAddShape: (kind: Shape['kind'], radius: number) => void;
+  onAddQr: () => void;
+  onAddPhotoFrame: () => void;
   onSelect: (ids: number[]) => void;
   onDuplicate: (from: DesignObject[]) => void;
   onHide: (id: number) => void;
@@ -85,6 +89,8 @@ export function ObjectList({
   onAddImage,
   onAddText,
   onAddShape,
+  onAddQr,
+  onAddPhotoFrame,
   onSelect,
   onDuplicate,
   onHide,
@@ -163,6 +169,18 @@ export function ObjectList({
                   {t(name)}
                 </DropdownMenu.Item>
               ))}
+              {card && (
+                <>
+                  <DropdownMenu.Item onSelect={onAddQr}>
+                    <QrCode size={18} aria-hidden="true" />
+                    {t('Kode QR')}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item onSelect={onAddPhotoFrame}>
+                    <Contact size={18} aria-hidden="true" />
+                    {t('Foto dari data')}
+                  </DropdownMenu.Item>
+                </>
+              )}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>

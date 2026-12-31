@@ -1,4 +1,5 @@
 import { type Box, extent, footprint, type SnapLines, shapePaths, tidy } from '@jinka/core';
+import { hasFields } from './table';
 import type { DesignObject, Photo } from './useDesign';
 
 /** The size as it is shown, so a card that stands upright is higher than wide. All lengths are in mm. */
@@ -53,13 +54,16 @@ export function resizeCard(objects: DesignObject[], from: Card, to: Card): Desig
       Math.max(Math.abs(x), Math.abs(y), Math.abs(w - before.w), Math.abs(h - before.h)) < 0.05
     );
   };
+  /** A field can be longer than what comes in its place, so its own edge says nothing. */
+  const place = ({ text }: DesignObject, mm: number) =>
+    tidy(text && hasFields(text.spec.text) ? mm : Math.max(0, mm));
   return objects.map((o) =>
     covers(o)
       ? cover(o, to)
       : {
           ...o,
-          across: tidy(Math.max(0, o.across + (after.w - before.w) / 2)),
-          along: tidy(Math.max(0, o.along + (after.h - before.h) / 2)),
+          across: place(o, o.across + (after.w - before.w) / 2),
+          along: place(o, o.along + (after.h - before.h) / 2),
         },
   );
 }

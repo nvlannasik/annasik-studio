@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
+import { FieldButtons } from './FieldButtons';
 import { CheckField, LengthField, NumberField, SelectField } from './fields';
+import { roomFor } from './fill';
 import { canReadLocalFonts, type FontChoice, readLocalFonts, readUploadedFont } from './fonts';
 import { Info } from './Info';
 import { t } from './i18n';
 import type { LengthUnit } from './settings';
-import type { Design, TextSpec } from './useDesign';
+import { hasFields } from './table';
+import type { Design, DesignObject, TextSpec } from './useDesign';
 
 interface TextPanelProps {
-  id: number;
-  spec: TextSpec;
-  /** From the size it is made at to its real size. */
-  scale: number;
+  object: DesignObject;
   unit: LengthUnit;
   design: Design;
   onError: (e: unknown) => void;
@@ -24,13 +24,21 @@ const ALIGN = [
   ['right', 'Kanan'],
 ] as const;
 
-export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelProps) {
+export function TextPanel({ object, unit, design, onError }: TextPanelProps) {
+  const { id } = object;
+  /** `scale` is from the size it is made at to its real size. */
+  const { spec, scale } = object.text!;
   const { fonts, addFonts, isNew, card } = design;
   const change = (to: Partial<TextSpec>) => design.changeText(id, to);
   const text = useRef<HTMLTextAreaElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const hasLocal = fonts.some((f) => f.group === 'Di komputer ini');
   const isMultiLine = spec.text.includes('\n');
+  // On a card, words from the table may be longer than there is room for.
+  const layout = object.filled?.layout ?? object;
+  const room = card && hasFields(spec.text) ? Math.round(roomFor(layout, card) * 10) / 10 : null;
+  const { maxWidth } = layout.text!;
+  const share = Math.round((scale / layout.text!.scale) * 100);
 
   useEffect(() => {
     if (isNew) text.current?.select();
@@ -87,6 +95,7 @@ export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelP
           onChange={(e) => change({ text: e.target.value })}
         />
       </div>
+      {card && <FieldButtons columns={design.columns} input={text} onChange={(text) => change({ text })} />}
       <div className="field">
         <label htmlFor="font">Font</label>
         <select id="font" value={spec.fontId} onChange={(e) => change({ fontId: e.target.value })}>
@@ -193,6 +202,33 @@ export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelP
             ))}
           </div>
         </fieldset>
+      )}
+      {room !== null && (
+        <>
+          <CheckField
+            checked={maxWidth === undefined}
+            onChange={(isAuto) => design.setMaxWidth(id, isAuto ? undefined : Math.max(1, room))}
+          >
+            {t('Kecilkan supaya tidak melewati garis aman')}
+          </CheckField>
+          {maxWidth !== undefined && (
+            <div className="grid">
+              <LengthField
+                unit={unit}
+                label={t('Lebar maksimal')}
+                value={maxWidth}
+                min={1}
+                max={300}
+                onChange={(mm) => design.setMaxWidth(id, mm)}
+              />
+            </div>
+          )}
+          {share < 100 && (
+            <p className="hint">
+              {t('Di kartu ini hurufnya dikecilkan menjadi {n}%, supaya muat.', { n: share })}
+            </p>
+          )}
+        </>
       )}
     </section>
   );

@@ -84,8 +84,7 @@ export function Inspector({
   const resizeAll = (scale: number) =>
     design.resizeCorner(chosen, { x: 1, y: 1 }, scale, `size ${chosen.map((o) => o.id)}`);
   /** A card counts from its left upper corner. */
-  const fromLeftTop = (side: 'across' | 'along', mm: number) =>
-    design.move(chosen, { [side]: Math.max(0, mm) });
+  const fromLeftTop = (side: 'across' | 'along', mm: number) => design.move(chosen, { [side]: mm });
   const align = (axis: 'x' | 'y', side: 'start' | 'center' | 'end') => {
     // Left and up are away from the start of the cut when seen from the front.
     const edge = side === 'center' ? 'center' : (side === 'start') === isFromFront ? 'max' : 'min';
@@ -227,7 +226,7 @@ export function Inspector({
               onChange={(mm) => (p ? design.resize(id, 'height', mm) : resizeAll(mm / all.h))}
             />
           </div>
-          {card && p?.shape?.kind === 'box' && !p.photo && (
+          {card && p?.shape?.kind === 'box' && !p.photo && !p.fromData && (
             <button type="button" onClick={() => design.coverCard(id)}>
               {t('Penuhi kartu')}
             </button>

@@ -241,4 +241,43 @@ test('a card is in English too', async ({ page }) => {
   await expectEnglishHelp(page);
   await button(page, 'New').click();
   await expectEnglish(page);
+  await page.keyboard.press('Escape');
+
+  // The table, before and after there is something in it, with everything that can be wrong.
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await expectEnglishHelp(page);
+  await page.getByTestId('csv-file').setInputFiles({
+    name: 'a.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('name;city\nAnn;London\nBob;'),
+  });
+  await expect(page.getByRole('status')).toHaveText('Rows added: 2.');
+  await page
+    .getByTestId('photo-files')
+    .setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.getByText('Photos without a match: 1')).toBeVisible();
+  await expectEnglish(page);
+  await button(page, '{city}').click();
+  await page
+    .getByLabel('Text', { exact: true })
+    .fill('{city} {no} and a very long line of words, which does not fit on any card of this size');
+  await expect(page.locator('.problems')).toContainText('too long');
+  await expectEnglishHelp(page);
+  await button(page, 'Add shape').click();
+  await page.getByRole('menuitem', { name: 'Photo from the data' }).click();
+  await expect(page.getByText('There is no photo of Ann yet.')).toBeVisible();
+  await expectEnglishHelp(page);
+  await button(page, 'Add shape').click();
+  await page.getByRole('menuitem', { name: 'QR code' }).click();
+  await expect(page.getByLabel('QR content')).toBeVisible();
+  await expectEnglishHelp(page);
+  // What is wrong is told again in the language that is chosen.
+  await page.getByLabel('Language', { exact: true }).selectOption('id');
+  await expect(page.locator('.problems')).toContainText('terlalu panjang');
+  await chooseEnglish(page);
+  await expect(page.locator('.problems')).toContainText('too long');
+  await page.getByLabel('Cards to print').selectOption('From one number to another');
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await expect(page.getByLabel('First number')).toBeVisible();
+  await expectEnglish(page);
 });

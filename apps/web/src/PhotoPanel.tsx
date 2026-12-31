@@ -1,8 +1,9 @@
 import { ImageUp, Maximize2 } from 'lucide-react';
 import { useRef } from 'react';
-import { RangeField } from './fields';
+import { CheckField, RangeField } from './fields';
 import { t } from './i18n';
-import type { Design, DesignObject } from './useDesign';
+import { rowName } from './table';
+import type { Design, DesignObject, Photo } from './useDesign';
 
 /** The picture inside its frame, on a card. */
 export function PhotoPanel({
@@ -14,9 +15,20 @@ export function PhotoPanel({
   design: Design;
   onReplace: (file: File) => void;
 }) {
-  const { id, photo, shape } = object;
+  const { id, photo, shape, fromData } = object;
+  const { data, row } = design;
   const input = useRef<HTMLInputElement>(null);
-  if (!photo || !shape) return null;
+  if (!shape) return null;
+  /** The photo of a person is moved in its own row, so the others stay as they are. */
+  const isOfRow = fromData && data.rows.length > 0;
+  const name = rowName(data, row) || t('Kartu {n}', { n: row + 1 });
+  const change = (to: Partial<Photo>) =>
+    isOfRow
+      ? design.changeRow(
+          (r) => (r.photo ? { ...r, photo: { ...r.photo, ...to } } : r),
+          `row photo ${Object.keys(to)}`,
+        )
+      : design.changePhoto(id, to);
   return (
     <section>
       <div className="heading">
@@ -25,7 +37,13 @@ export function PhotoPanel({
       <div className="pair">
         <button type="button" onClick={() => input.current?.click()}>
           <ImageUp size={17} aria-hidden="true" />
-          {t('Ganti gambar')}
+          {isOfRow
+            ? photo
+              ? t('Ganti foto')
+              : t('Pilih foto')
+            : photo
+              ? t('Ganti gambar')
+              : t('Pilih gambar')}
         </button>
         <button type="button" onClick={() => design.coverCard(id)}>
           <Maximize2 size={17} aria-hidden="true" />
@@ -44,6 +62,13 @@ export function PhotoPanel({
           }}
         />
       </div>
+      <CheckField checked={fromData === true} onChange={(isOn) => design.setFromData(id, isOn)}>
+        {t('Foto dari data, berbeda di setiap kartu')}
+      </CheckField>
+      {fromData && !isOfRow && (
+        <p className="hint">{t('Isi tabelnya di tab Data, lalu pilih fotonya di sana.')}</p>
+      )}
+      {isOfRow && !photo && <p className="note">{t('Foto untuk {name} belum ada.', { name })}</p>}
       <fieldset>
         <legend>{t('Bingkai')}</legend>
         <div className="segments two">
@@ -65,32 +90,37 @@ export function PhotoPanel({
           ))}
         </div>
       </fieldset>
-      <RangeField
-        label={t('Perbesar gambar')}
-        value={photo.zoom}
-        min={1}
-        max={5}
-        onChange={(zoom) => design.changePhoto(id, { zoom })}
-      />
-      <RangeField
-        label={t('Geser gambar kiri-kanan')}
-        value={photo.x}
-        min={0}
-        max={1}
-        onChange={(x) => design.changePhoto(id, { x })}
-      />
-      <RangeField
-        label={t('Geser gambar atas-bawah')}
-        value={photo.y}
-        min={0}
-        max={1}
-        onChange={(y) => design.changePhoto(id, { y })}
-      />
-      <p className="hint">
-        {t(
-          'Gambar selalu memenuhi bingkainya. Sisi yang pas dengan bingkai baru bisa digeser setelah diperbesar.',
-        )}
-      </p>
+      {photo && (
+        <>
+          <RangeField
+            label={t('Perbesar gambar')}
+            value={photo.zoom}
+            min={1}
+            max={5}
+            onChange={(zoom) => change({ zoom })}
+          />
+          <RangeField
+            label={t('Geser gambar kiri-kanan')}
+            value={photo.x}
+            min={0}
+            max={1}
+            onChange={(x) => change({ x })}
+          />
+          <RangeField
+            label={t('Geser gambar atas-bawah')}
+            value={photo.y}
+            min={0}
+            max={1}
+            onChange={(y) => change({ y })}
+          />
+          <p className="hint">
+            {t(
+              'Gambar selalu memenuhi bingkainya. Sisi yang pas dengan bingkai baru bisa digeser setelah diperbesar.',
+            )}
+            {isOfRow && ` ${t('Letak ini hanya berlaku untuk {name}.', { name })}`}
+          </p>
+        </>
+      )}
     </section>
   );
 }
