@@ -115,7 +115,7 @@ export function TopBar(p: TopBarProps) {
         <fieldset className="segments views">
           <legend className="hidden">{t('Tampilan')}</legend>
           {VIEWS.map(([id, name, Icon]) => (
-            <label key={id}>
+            <label key={id} title={t(name)}>
               <input
                 type="radio"
                 name="view"

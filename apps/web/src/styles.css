@@ -1402,15 +1402,22 @@ progress {
   color: var(--bad);
 }
 
-@media (max-width: 1180px) {
-  .app {
-    grid-template-columns: 228px minmax(0, 1fr) 312px;
-  }
+@media (max-width: 1240px) {
   .connection {
     display: none;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 228px minmax(0, 1fr) 312px;
+  }
+  /* Only the pictures. The words are still read aloud, and shown when pointed at. */
+  .views:not(.two) span {
+    gap: 0;
+    font-size: 0;
+  }
+}
+@media (max-width: 900px) {
   .app {
     display: block;
     height: auto;

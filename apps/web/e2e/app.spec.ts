@@ -2802,12 +2802,24 @@ test('the settings of an object show up when it is added or picked', async ({ pa
 
 test('nothing sticks out of the window, large or small', async ({ page }) => {
   await openSample(page);
-  for (const width of [1440, 1280, 1000, 420]) {
-    await page.setViewportSize({ width, height: 800 });
-    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollWidth, `${width} px`).toBeLessThanOrEqual(width);
-    await expect(button(page, 'Urungkan')).toBeInViewport({ ratio: 1 });
-  }
+  // Also just before the places where the layout changes.
+  const expectInside = async () => {
+    for (const width of [1440, 1280, 1241, 1181, 1000, 901, 420]) {
+      await page.setViewportSize({ width, height: 800 });
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, `${width} px`).toBeLessThanOrEqual(width);
+      await expect(button(page, 'Urungkan')).toBeInViewport({ ratio: 1 });
+    }
+  };
+  await expectInside();
+  // The most that the top has to hold: a card with a back, and a machine that is still connected.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await button(page, 'Hubungkan mesin').click();
+  await expect(button(page, 'Putuskan')).toBeVisible();
+  await page.getByRole('radio', { name: 'Kartu' }).check();
+  await page.getByRole('tab', { name: 'Cetak', exact: true }).click();
+  await page.getByLabel('Ada sisi belakang').check();
+  await expectInside();
 });
 
 test('explains files it cannot use', async ({ page }) => {
