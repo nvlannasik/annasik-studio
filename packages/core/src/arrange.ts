@@ -57,6 +57,8 @@ export function cornerScale(frame: Frame, corner: Corner, to: Point): number {
 export interface SnapLines {
   end: number;
   center: number;
+  /** Either edge of an object can go here too. */
+  more?: number[];
 }
 export interface Snapped {
   x: number;
@@ -83,6 +85,10 @@ export function snap(
         ? [
             { at: line.end - size, guide: line.end },
             { at: line.center - size / 2, guide: line.center },
+            ...(line.more ?? []).flatMap((guide) => [
+              { at: guide, guide },
+              { at: guide - size, guide },
+            ]),
           ]
         : []),
       ...ranges.flatMap(([a, b]) => [

@@ -48,6 +48,12 @@ describe('snapping', () => {
     expect(to(62, 70)).toEqual({ x: 63, y: 70, guides: { x: 63 } });
     expect(to(140, 34)).toEqual({ x: 140, y: 33, guides: { y: 33 } });
   });
+  test('either edge goes to a line of its own, such as the edge of a card', () => {
+    const more = { x: { ...lines.x, more: [5, 180] }, y: null };
+    const on = (x: number) => snap({ x, y: 70, w: 30, h: 8 }, [], more, 0, 2);
+    expect(on(6)).toEqual({ x: 5, y: 70, guides: { x: 5 } });
+    expect(on(149)).toEqual({ x: 150, y: 70, guides: { x: 180 } });
+  });
   test('the nearest one wins, and never before the start of the material', () => {
     expect(to(19.5, 70).x).toBe(20);
     expect(snap({ x: 0.5, y: 70, w: 30, h: 8 }, [{ x: 12, y: 0, w: 5, h: 5 }], lines, 3, 5).x).toBe(0);
