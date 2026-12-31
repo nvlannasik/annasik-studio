@@ -44,7 +44,8 @@ Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerj
 - **Tujuan:** app menjadi editor yang memudahkan pekerjaan cetak dan sablon Noval, bukan hanya pengendali mesin cutting.
 - **Printer:** Noval berencana membeli Epson L8050 (A4, 6 warna). Dengan printer itu, tes Fase 4 dengan lembar cetak asli bisa diselesaikan.
 - **Nama:** kemungkinan menjadi "Annasik Studio". Proyek (`.jinka`), simpanan otomatis, dan setelan yang sudah ada harus tetap terbuka setelah nama berganti.
-- **Belum diputuskan:** cara cetak ke kaos (stiker saja, kertas transfer, sublimasi, atau DTF). Ini menentukan tinta, bahan, dan fitur yang dibutuhkan.
+- **Pemakaian L8050 (dijawab Noval, 31 Des 2026):** cetak stiker, cetak ID card, dan mencoba kertas transfer. Sublimasi dan DTF tidak disebut.
+- **Belum diputuskan:** urutan pengerjaannya, dan ID card seperti apa yang mau dibuat.
 
 ## Utang (ditunda, bukan dibatalkan)
 - **Tes dengan printer asli (Fase 4).** Mencatat tanda dan memotong mengikutinya sudah terbukti di mesin pada 25 Des 2026, dengan lembar yang digambar pulpen (lihat HARDWARE.md). Yang belum: lembar dari printer, karena printer Noval bermasalah. Sampai dites, jangan sebut Fase 4 selesai. Yang dibutuhkan: selisih garis potong terhadap cetakan di sisi kiri, kanan, atas, dan bawah dalam mm.
