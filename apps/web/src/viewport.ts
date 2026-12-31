@@ -18,8 +18,14 @@ export function zoomAt({ s, start, from }: Viewport, at: Point, factor: number):
   return { s: next, start: start + at[0] * by, from: from + at[1] * by };
 }
 
-/** Shows no empty space beyond 0 and `end`, in mm. `size` is the room for the picture, in pixels. */
-export function keepInside(v: Viewport, size: Point, end: Point): Viewport {
-  const keep = (mm: number, i: 0 | 1) => Math.max(0, Math.min(mm, end[i] - size[i] / v.s));
+/**
+ * Shows no empty space beyond 0 and `end`, in mm. `size` is the room for the picture, in pixels. What is smaller than
+ * that room lies at 0, or with `isCentered` in the middle.
+ */
+export function keepInside(v: Viewport, size: Point, end: Point, isCentered = false): Viewport {
+  const keep = (mm: number, i: 0 | 1) => {
+    const left = end[i] - size[i] / v.s;
+    return isCentered && left < 0 ? left / 2 : Math.max(0, Math.min(mm, left));
+  };
   return { ...v, start: keep(v.start, 0), from: keep(v.from, 1) };
 }

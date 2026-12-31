@@ -42,7 +42,7 @@ function ColorField({ label, value, onChange, original }: ColorFieldProps) {
 
 /** How the chosen objects are printed. */
 export function ColorPanel({ design }: { design: Design }) {
-  const { chosen, objects, paint } = design;
+  const { chosen, objects, paint, card } = design;
   const colored = chosen.filter((o) => !isPicture(o));
   const backed = chosen.filter(hasBacking);
   const svgs = chosen.filter((o) => o.svg);
@@ -67,12 +67,20 @@ export function ColorPanel({ design }: { design: Design }) {
       <div className="heading">
         <h2>{t('Warna dan cetak')}</h2>
         <Info topic={t('Warna dan cetak')}>
-          <p>{t('Warna ini hanya untuk printer. Tanpa warna, objek hanya dipotong dan tidak dicetak.')}</p>
-          <p>
-            {t(
-              '“Hanya dicetak” cocok untuk tulisan di dalam label: tulisannya dicetak, dan pisau hanya memotong tepi label.',
-            )}
-          </p>
+          {card ? (
+            <p>{t('Objek tanpa warna tidak dicetak, dan tampil sebagai garis putus-putus.')}</p>
+          ) : (
+            <>
+              <p>
+                {t('Warna ini hanya untuk printer. Tanpa warna, objek hanya dipotong dan tidak dicetak.')}
+              </p>
+              <p>
+                {t(
+                  '“Hanya dicetak” cocok untuk tulisan di dalam label: tulisannya dicetak, dan pisau hanya memotong tepi label.',
+                )}
+              </p>
+            </>
+          )}
           <p>{t('Warna asli SVG mencetak SVG seperti di berkasnya, termasuk gradasi.')}</p>
           <p>
             {t(
@@ -121,12 +129,14 @@ export function ColorPanel({ design }: { design: Design }) {
           </div>
         </fieldset>
       )}
-      <CheckField
-        checked={chosen.every((o) => o.printOnly)}
-        onChange={(printOnly) => paint({ printOnly: printOnly || undefined })}
-      >
-        {t('Hanya dicetak, tidak dipotong')}
-      </CheckField>
+      {!card && (
+        <CheckField
+          checked={chosen.every((o) => o.printOnly)}
+          onChange={(printOnly) => paint({ printOnly: printOnly || undefined })}
+        >
+          {t('Hanya dicetak, tidak dipotong')}
+        </CheckField>
+      )}
       {objects.length > chosen.length && (
         <div className="pair">
           <button type="button" onClick={() => design.stack('front')}>

@@ -24,4 +24,6 @@ test('the picture cannot be pushed away from the material', () => {
   expect(keepInside({ s: 4, start: 900, from: 900 }, size, end)).toEqual({ s: 4, start: 110, from: 247 });
   // Everything fits.
   expect(keepInside({ s: 1, start: 30, from: 0 }, size, end).start).toBe(0);
+  // 400 pixels are 400 mm, 190 more than there is.
+  expect(keepInside({ s: 1, start: 30, from: 0 }, size, end, true)).toEqual({ s: 1, start: -95, from: 0 });
 });

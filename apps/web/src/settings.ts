@@ -107,6 +107,10 @@ export const DEFAULT_SETTINGS = {
   speedUnit: 1,
   /** The cut of the shirt that the design is shown on. */
   isOversize: false,
+  /** How a card lies on the paper of the printer. Belongs to that printer, so not to the project. In mm. */
+  cardTurned: false,
+  cardRight: 0,
+  cardDown: 0,
   jogStep: 10,
   /** Only for display. Every stored length is in mm. */
   displayUnit: 'cm' as LengthUnit,
@@ -200,6 +204,12 @@ export function saveSettings(settings: Settings) {
     // Private mode or full storage: settings then last until the page closes.
   }
 }
+
+/** Kept in mm. Also limited here, because the settings can come from anywhere. */
+export const paperPlaceOf = (s: Settings) => {
+  const near = (mm: number) => Math.min(5, Math.max(-5, mm));
+  return { isTurned: s.cardTurned, x: near(s.cardRight), y: near(s.cardDown) };
+};
 
 /** The part of a sheet that the rollers hold while it is cut. */
 export const heldLengthOf = (s: Settings) => s.materialLength - LOOSE_MM;

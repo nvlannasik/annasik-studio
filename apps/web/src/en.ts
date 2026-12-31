@@ -837,4 +837,61 @@ export const en = {
   'Potong 2 kali': 'Cut twice',
   'Potong 2 kali melewati setiap garis dua kali, untuk bahan yang tidak tembus sekali potong. Waktunya juga dua kali. Coba dulu dengan Tes huruf F, supaya alasnya tidak ikut terpotong.':
     'Cut twice goes over every line two times, for material that one cut does not go through. It also takes twice as long. Try it with Test letter F first, so the backing is not cut too.',
+  'Desain untuk dipotong': 'Design to cut',
+  'Kartu untuk dicetak': 'Card to print',
+  'Sisi kartu': 'Side of the card',
+  Kartu: 'Card',
+  'Buat kartu': 'Make a card',
+  'Cetak kartu': 'Print card',
+  'Cetak sisi depan': 'Print the front',
+  'Cetak sisi belakang': 'Print the back',
+  'Belum ada yang dicetak di sisi ini.': 'There is nothing to print on this side yet.',
+  'Gambar ditambahkan ke kartu.': 'Picture added to the card.',
+  'Kartu baru. Tambah gambar, teks, atau bentuk. Ukurannya ada di tab Cetak.':
+    'New card. Add a picture, text or a shape. Its size is in the Print tab.',
+  'Ganti gambar': 'Replace picture',
+  'Penuhi kartu': 'Cover the card',
+  Bingkai: 'Frame',
+  'Perbesar gambar': 'Enlarge the picture',
+  'Geser gambar kiri-kanan': 'Move the picture sideways',
+  'Geser gambar atas-bawah': 'Move the picture up or down',
+  'Gambar selalu memenuhi bingkainya. Sisi yang pas dengan bingkai baru bisa digeser setelah diperbesar.':
+    'The picture always fills its frame. Where it just fits, it can only be moved after it is enlarged.',
+  'Ukuran kartu': 'Size of the card',
+  'ID card, kartu ATM, dan kartu e-money semuanya 85,6 x 54 mm.':
+    'ID cards, bank cards and e-money cards are all 85.6 x 54 mm.',
+  'Garis putus-putus di gambar adalah garis aman, 3 mm dari tepi. Letakkan teks di dalamnya. Latar sebaiknya melewati tepi kartu 2 mm, dengan Penuhi kartu.':
+    'The dashed line in the picture is the safe line, 3 mm from the edge. Keep text inside it. A background should go 2 mm past the edge of the card: use Cover the card.',
+  'Arah kartu': 'Direction of the card',
+  Rebah: 'Landscape',
+  Tegak: 'Portrait',
+  'Lebar kartu': 'Card width',
+  'Tinggi kartu': 'Card height',
+  'Pakai ukuran ID card': 'Use the size of an ID card',
+  'Ada sisi belakang': 'Has a back',
+  'Letak di printer': 'Place in the printer',
+  'Di dialog cetak, pilih skala 100%, margin “Tidak ada”, dan ukuran kertas yang sama dengan kartunya. Kalau ukuran atau baki kartu tidak ada di sana, simpan sebagai PDF, lalu cetak dari app Epson.':
+    'In the print dialog choose scale 100%, margins “None”, and a paper size equal to the card. If the size or the card tray is not there, save it as a PDF and print that from the Epson app.',
+  'Baki printer dan kartu tidak pernah tepat sama. Cetak kartu uji di kertas biasa dulu, lalu di satu kartu. Baca angka di tepi kartu yang sebenarnya: 1 mm di tepi kiri berarti geser 1 mm ke kanan, dan 1 mm di tepi kanan berarti geser 1 mm ke kiri. Atas dan bawah sama.':
+    'No printer tray and card are exactly alike. Print the test card on plain paper first, then on one card. Read the scales at the edges of the real card: 1 mm at the left edge means move 1 mm to the right, and 1 mm at the right edge means move 1 mm to the left. Top and bottom work the same way.',
+  'Depan dan belakang dicetak terpisah. Balik kartunya sendiri setelah tintanya kering.':
+    'Front and back are printed separately. Turn the card over yourself once the ink is dry.',
+  'Putar 90° di kertas': 'Turn 90° on the paper',
+  'Cetak kartu uji': 'Print test card',
+  'Ukuran kertasnya {width} x {height} mm. Angka minus menggeser ke kiri atau ke atas.':
+    'The paper size is {width} x {height} mm. A minus moves to the left or up.',
+  'Objek yang lebih bawah di daftar ini dicetak di atas yang lain. Pilih lewat daftar ini, atau klik dan geser langsung di kartu.':
+    'What is lower in this list is printed over the rest. Choose from this list, or click and drag on the card itself.',
+  'Objek tanpa warna tidak dicetak, dan tampil sebagai garis putus-putus.':
+    'An object without a color is not printed, and shows as a dashed line.',
+  'Rata menentukan sisi yang tetap saat tulisannya berubah: kiri, tengah, atau kanan.':
+    'Alignment decides which side stays when the words change: left, center or right.',
+  'Satu objek atau satu grup diratakan terhadap garis aman kartu. Beberapa objek diratakan satu sama lain.':
+    'One object or one group is aligned to the safe line of the card. Several objects are aligned to each other.',
+  'Posisi dihitung dari tepi kartu. Angka minus berarti objeknya melewati tepi.':
+    'The place is counted from the edges of the card. A minus means that the object goes past the edge.',
+  'Tarik sudut untuk mengubah ukuran, dan klik tombol bulat untuk memutar 90°.':
+    'Drag a corner to resize, and click the round button to turn by 90°.',
+  'Jarak dari kiri': 'From the left',
+  'Jarak dari atas': 'From the top',
 } as const;

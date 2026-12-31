@@ -196,6 +196,31 @@ export function SelectField<T extends string | number>({
   );
 }
 
+interface RangeFieldProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}
+
+/** For what is judged by eye, so the number itself does not matter. */
+export function RangeField({ label, onChange, ...range }: RangeFieldProps) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="range"
+        step={(range.max - range.min) / 100}
+        {...range}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
 interface CheckFieldProps {
   checked: boolean;
   onChange: (checked: boolean) => void;

@@ -215,3 +215,30 @@ test('nothing stays in Indonesian on the shirt', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('saved to the downloads folder');
   await expectEnglish(page);
 });
+
+test('a card is in English too', async ({ page }) => {
+  await chooseEnglish(page);
+  await button(page, 'Make a card').click();
+  await expectEnglishHelp(page);
+  await button(page, 'Add text').click();
+  // Its font is loaded first. What is added last is chosen.
+  await expect(page.locator('.objects li')).toHaveCount(1);
+  await expectEnglishHelp(page);
+  // A picture has a panel of its own.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [20, 10];
+    canvas.getContext('2d')!.fillRect(0, 0, 20, 10);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page
+    .getByTestId('file')
+    .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(button(page, 'Cover the card')).toBeVisible();
+  await expectEnglishHelp(page);
+  await page.getByRole('tab', { name: 'Print', exact: true }).click();
+  await page.getByLabel('Has a back').check();
+  await expectEnglishHelp(page);
+  await button(page, 'New').click();
+  await expectEnglish(page);
+});

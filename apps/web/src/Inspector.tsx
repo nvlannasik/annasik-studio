@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from 'react';
 import { Calibration } from './Calibration';
 import { ColorPanel } from './ColorPanel';
+import { CARD_BLEED_MM, pageOf } from './card';
 import { CheckField, LengthField, NumberField, SelectField } from './fields';
 import { IconButton, shortcut } from './IconButton';
 import { Info } from './Info';
@@ -75,13 +76,16 @@ export function Inspector({
   children,
   laser,
 }: InspectorProps) {
-  const { chosen, selected: p } = design;
+  const { chosen, selected: p, card } = design;
   const id = p?.id ?? 0;
   const all = chosen.length ? extent(chosen) : { x: 0, y: 0, w: 0, h: 0 };
   const units = unitsOf(chosen).length;
   /** The width or height of several objects together. */
   const resizeAll = (scale: number) =>
     design.resizeCorner(chosen, { x: 1, y: 1 }, scale, `size ${chosen.map((o) => o.id)}`);
+  /** A card counts from its left upper corner. */
+  const fromLeftTop = (side: 'across' | 'along', mm: number) =>
+    design.move(chosen, { [side]: Math.max(0, mm) });
   const align = (axis: 'x' | 'y', side: 'start' | 'center' | 'end') => {
     // Left and up are away from the start of the cut when seen from the front.
     const edge = side === 'center' ? 'center' : (side === 'start') === isFromFront ? 'max' : 'min';
@@ -113,9 +117,13 @@ export function Inspector({
                 )}
               </p>
               <p>
-                {t(
-                  'Satu objek atau satu grup diratakan terhadap bahan. Beberapa objek diratakan satu sama lain.',
-                )}
+                {card
+                  ? t(
+                      'Satu objek atau satu grup diratakan terhadap garis aman kartu. Beberapa objek diratakan satu sama lain.',
+                    )
+                  : t(
+                      'Satu objek atau satu grup diratakan terhadap bahan. Beberapa objek diratakan satu sama lain.',
+                    )}
               </p>
               <p>
                 {t(
@@ -193,9 +201,11 @@ export function Inspector({
                 )}
               </p>
               <p>
-                {t(
-                  'Posisi dihitung dari pojok kanan depan bahan ke tepi objek. Objek juga bisa digeser langsung di pratinjau.',
-                )}
+                {card
+                  ? t('Posisi dihitung dari tepi kartu. Angka minus berarti objeknya melewati tepi.')
+                  : t(
+                      'Posisi dihitung dari pojok kanan depan bahan ke tepi objek. Objek juga bisa digeser langsung di pratinjau.',
+                    )}
               </p>
             </Info>
           </div>
@@ -217,6 +227,11 @@ export function Inspector({
               onChange={(mm) => (p ? design.resize(id, 'height', mm) : resizeAll(mm / all.h))}
             />
           </div>
+          {card && p?.shape?.kind === 'box' && !p.photo && (
+            <button type="button" onClick={() => design.coverCard(id)}>
+              {t('Penuhi kartu')}
+            </button>
+          )}
           {p?.shape && (
             <>
               <CheckField
@@ -269,24 +284,46 @@ export function Inspector({
               />
             </div>
           )}
-          <div className="grid">
-            <LengthField
-              unit={s.displayUnit}
-              label={t('Dari tepi kanan')}
-              value={hundredth(s.margin + all.x)}
-              min={s.margin}
-              max={5000}
-              onChange={(mm) => design.move(chosen, { across: mm - s.margin })}
-            />
-            <LengthField
-              unit={s.displayUnit}
-              label={t('Dari tepi depan')}
-              value={hundredth(s.margin + all.y)}
-              min={s.margin}
-              max={5000}
-              onChange={(mm) => design.move(chosen, { along: mm - s.margin })}
-            />
-          </div>
+          {card && (
+            <div className="grid">
+              <LengthField
+                unit={s.displayUnit}
+                label={t('Jarak dari kiri')}
+                value={hundredth(pageOf(card).w - CARD_BLEED_MM - all.x - all.w)}
+                min={-CARD_BLEED_MM}
+                max={card.width}
+                onChange={(mm) => fromLeftTop('across', pageOf(card).w - CARD_BLEED_MM - mm - all.w)}
+              />
+              <LengthField
+                unit={s.displayUnit}
+                label={t('Jarak dari atas')}
+                value={hundredth(pageOf(card).h - CARD_BLEED_MM - all.y - all.h)}
+                min={-CARD_BLEED_MM}
+                max={card.height}
+                onChange={(mm) => fromLeftTop('along', pageOf(card).h - CARD_BLEED_MM - mm - all.h)}
+              />
+            </div>
+          )}
+          {!card && (
+            <div className="grid">
+              <LengthField
+                unit={s.displayUnit}
+                label={t('Dari tepi kanan')}
+                value={hundredth(s.margin + all.x)}
+                min={s.margin}
+                max={5000}
+                onChange={(mm) => design.move(chosen, { across: mm - s.margin })}
+              />
+              <LengthField
+                unit={s.displayUnit}
+                label={t('Dari tepi depan')}
+                value={hundredth(s.margin + all.y)}
+                min={s.margin}
+                max={5000}
+                onChange={(mm) => design.move(chosen, { along: mm - s.margin })}
+              />
+            </div>
+          )}
         </section>
       )}
 

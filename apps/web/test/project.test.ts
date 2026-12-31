@@ -117,6 +117,7 @@ const project: Project = {
     skipped: ['#ffffff'],
     joined: [{ color: '#ffb84d', into: '#fac81e' }],
   },
+  card: null,
   mockup: {
     color: '#fafafa',
     chest: 520,
@@ -144,6 +145,30 @@ const project: Project = {
 
 test('a saved project comes back exactly', () => {
   expect(readProject(writeProject(project))).toEqual(project);
+});
+test('a card has a version of its own, so an older app refuses it instead of losing the card', () => {
+  const photo = { data: Uint8Array.of(255, 216, 255), zoom: 1.5, x: 0.25, y: 1 };
+  const card: Project = {
+    ...project,
+    objects: [{ ...project.objects[3]!, photo, cardBack: true }],
+    card: { width: 85.6, height: 54, radius: 3, hasBack: true },
+  };
+  const text = writeProject(card);
+  expect(JSON.parse(text).version).toBe(2);
+  expect(readProject(text)).toEqual(card);
+  expect(parseProject(structuredClone(card))).toEqual(card);
+  expect(JSON.parse(writeProject(project)).version).toBe(1);
+  for (const wrong of [{ width: 0 }, { radius: -1 }, { hasBack: 1 }])
+    expect(() => parseProject({ ...card, card: { ...card.card, ...wrong } })).toThrow('rusak');
+  for (const wrong of [{ zoom: 0.5 }, { x: 2 }, { data: 5 }])
+    expect(() =>
+      parseProject({ ...card, objects: [{ ...card.objects[0], photo: { ...photo, ...wrong } }] }),
+    ).toThrow('rusak');
+});
+test('a project from before there were cards is a design', () => {
+  const old = JSON.parse(writeProject(project));
+  delete old.card;
+  expect(readProject(JSON.stringify(old)).card).toBeNull();
 });
 test('a project from before the weeding box and printing still opens', () => {
   const old = JSON.parse(writeProject(project));

@@ -1,4 +1,5 @@
 import { type JoinedColor, MAX_LAYERS, type Path, type Point } from '@jinka/core';
+import type { Card } from './card';
 import { BUILT_IN_FONTS } from './fonts';
 import { t } from './i18n';
 import type { Settings } from './settings';
@@ -10,6 +11,7 @@ import {
   type MockupSpec,
   NO_LAYERS,
   NO_MOCKUP,
+  type Photo,
   type Shape,
   type ShirtPlace,
   type SvgSpec,
@@ -27,17 +29,27 @@ export interface Project extends Content {
   fonts: { id: string; name: string; data: Uint8Array }[];
 }
 
-const VERSION = 1;
+/** Older versions of the app know only the first one. They would open a card as a design, without its size and sides. */
+const VERSION = { design: 1, card: 2 };
 
 export function writeProject(project: Project): string {
   const fonts = project.fonts.map((font) => ({ ...font, data: toBase64(font.data) }));
-  const objects = project.objects.map((o) =>
-    o.image ? { ...o, image: { ...o.image, data: toBase64(o.image.data) } } : o,
-  );
+  const objects = project.objects.map(({ image, photo, ...o }) => ({
+    ...o,
+    ...(image && { image: { ...image, data: toBase64(image.data) } }),
+    ...(photo && { photo: { ...photo, data: toBase64(photo.data) } }),
+  }));
   const place = <T extends ShirtPlace>({ photo, ...rest }: T) =>
     photo ? { ...rest, photo: { ...photo, data: toBase64(photo.data) } } : rest;
   const mockup = { ...place(project.mockup), back: place(project.mockup.back) };
-  return JSON.stringify({ app: 'jinka-studio', version: VERSION, ...project, objects, mockup, fonts });
+  return JSON.stringify({
+    app: 'jinka-studio',
+    version: project.card ? VERSION.card : VERSION.design,
+    ...project,
+    objects,
+    mockup,
+    fonts,
+  });
 }
 
 export function readProject(text: string): Project {
@@ -48,7 +60,7 @@ export function readProject(text: string): Project {
     // Refused below, like any other file that is not a project.
   }
   if (file.app !== 'jinka-studio') throw new Error(t('File ini bukan proyek Jinka Studio.'));
-  if (Number(file.version) > VERSION)
+  if (Number(file.version) > VERSION.card)
     throw new Error(t('Proyek ini dibuat dengan versi app yang lebih baru. Perbarui app, lalu buka lagi.'));
   return parseProject(file);
 }
@@ -72,6 +84,8 @@ export function parseProject(raw: unknown): Project {
     pieces: check(number(p.pieces ?? 1, 1, 500), Number.isInteger),
     layers: p.layers === undefined ? NO_LAYERS : parseLayers(object(p.layers)),
     mockup: p.mockup === undefined ? NO_MOCKUP : parseMockup(object(p.mockup)),
+    // Not in projects from before this existed.
+    card: p.card === undefined || p.card === null ? null : parseCard(object(p.card)),
     material: {
       materialWidth: number(m.materialWidth, 10, 5000),
       isSheet: boolean(m.isSheet),
@@ -86,6 +100,13 @@ export function parseProject(raw: unknown): Project {
     fonts,
   };
 }
+
+const parseCard = (c: Raw): Card => ({
+  width: number(c.width, 20, 300),
+  height: number(c.height, 20, 300),
+  radius: number(c.radius, 0, 50),
+  hasBack: boolean(c.hasBack),
+});
 
 const parseLayers = (l: Raw): LayerSpec => ({
   isOn: boolean(l.isOn),
@@ -136,6 +157,7 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     ...(o.group !== undefined && { group: number(o.group) }),
     ...(o.printOnly !== undefined && { printOnly: boolean(o.printOnly) }),
     ...(o.onBack !== undefined && { onBack: boolean(o.onBack) }),
+    ...(o.cardBack !== undefined && { cardBack: boolean(o.cardBack) }),
     ...(o.hidden !== undefined && { hidden: boolean(o.hidden) }),
     ...(o.fill !== undefined && { fill: color(o.fill) }),
     ...(o.backing !== undefined && { backing: color(o.backing) }),
@@ -145,6 +167,7 @@ function parseObject(o: Raw, fontIds: Set<string>): DesignObject {
     ...(o.svg !== undefined && { svg: parseSvg(object(o.svg)) }),
     ...(o.shape !== undefined && { shape: parseShape(object(o.shape)) }),
     ...(o.image !== undefined && { image: parseImage(object(o.image)) }),
+    ...(o.photo !== undefined && { photo: parsePhoto(object(o.photo)) }),
   };
 }
 
@@ -200,6 +223,13 @@ const parseImage = (image: Raw): ImageSpec => ({
   distance: number(image.distance, 0, 50),
   speck: number(image.speck, 0, 50),
   fillHoles: boolean(image.fillHoles),
+});
+
+const parsePhoto = (photo: Raw): Photo => ({
+  data: bytes(photo.data),
+  zoom: number(photo.zoom, 1, 5),
+  x: number(photo.x, 0, 1),
+  y: number(photo.y, 0, 1),
 });
 
 function parsePath(value: unknown): Path {

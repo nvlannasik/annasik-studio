@@ -36,8 +36,12 @@ interface ObjectListProps {
   onHide: (id: number) => void;
 }
 
-/** The cut lines, small. Detail that cannot be seen is left out. */
-const Thumbnail = memo(function Thumbnail({ paths }: Pick<DesignObject, 'paths'>) {
+/** The cut lines, small, or on a card the shape in its color. Detail that cannot be seen is left out. */
+const Thumbnail = memo(function Thumbnail({
+  paths,
+  fill,
+  isOnCard,
+}: Pick<DesignObject, 'paths' | 'fill'> & { isOnCard: boolean }) {
   if (!paths.length) return <span className="thumbnail" aria-hidden="true" />;
   const { x, y, w, h } = bounds(paths);
   const size = Math.max(w, h, 0.1);
@@ -45,16 +49,17 @@ const Thumbnail = memo(function Thumbnail({ paths }: Pick<DesignObject, 'paths'>
   return (
     <svg
       className="thumbnail"
+      data-card={isOnCard}
       aria-hidden="true"
       viewBox={`${x - (size - w) / 2} ${y - (size - h) / 2} ${size} ${size}`}
     >
-      <path d={d} vectorEffect="non-scaling-stroke" />
+      <path d={d} fill={(isOnCard && fill) || 'none'} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 });
 
 const typeOf = (o: DesignObject) =>
-  o.text ? t('Teks') : o.image ? t('Gambar') : o.shape ? t('Bentuk') : 'SVG';
+  o.text ? t('Teks') : o.image || o.photo ? t('Gambar') : o.shape ? t('Bentuk') : 'SVG';
 
 const SHAPES = [
   ['Kotak', Square, 'box', 0],
@@ -76,7 +81,7 @@ export function ObjectList({
   onDuplicate,
   onHide,
 }: ObjectListProps) {
-  const { objects, chosen, remove, show } = design;
+  const { objects, chosen, remove, show, card } = design;
   const chosenIds = chosen.map((o) => o.id);
   /** With Shift or Cmd it is added, or taken away again. */
   function pick(e: MouseEvent, ids: number[]) {
@@ -93,7 +98,7 @@ export function ObjectList({
           aria-pressed={isChosen}
           onClick={(e) => pick(e, e.shiftKey || e.metaKey || e.ctrlKey ? unitOf(objects, o) : [o.id])}
         >
-          <Thumbnail paths={o.paths} />
+          <Thumbnail paths={o.paths} fill={o.fill} isOnCard={!!card} />
           <span className="name">{nameOf(o)}</span>
           <span className="type" aria-hidden="true">
             {typeOf(o)}
@@ -158,14 +163,20 @@ export function ObjectList({
         <h2 id="objects">{t('Objek')}</h2>
         <Info topic={t('Objek')}>
           <p>
-            {t(
-              'Semua objek dipotong sekaligus. Pilih lewat daftar ini, atau klik dan geser langsung di pratinjau.',
-            )}
+            {card
+              ? t(
+                  'Objek yang lebih bawah di daftar ini dicetak di atas yang lain. Pilih lewat daftar ini, atau klik dan geser langsung di kartu.',
+                )
+              : t(
+                  'Semua objek dipotong sekaligus. Pilih lewat daftar ini, atau klik dan geser langsung di pratinjau.',
+                )}
           </p>
           <p>
-            {t(
-              'Di tampilan Bahan, tarik sudut untuk mengubah ukuran dan klik tombol bulat untuk memutar 90°.',
-            )}
+            {card
+              ? t('Tarik sudut untuk mengubah ukuran, dan klik tombol bulat untuk memutar 90°.')
+              : t(
+                  'Di tampilan Bahan, tarik sudut untuk mengubah ukuran dan klik tombol bulat untuk memutar 90°.',
+                )}
           </p>
           <p>
             {t(
@@ -178,22 +189,26 @@ export function ObjectList({
               group: shortcut('G'),
             })}
           </p>
-          <p>
-            {t(
-              'Ikon mata menyembunyikan objek, misalnya yang sudah dipotong dari lembar ini. Objek itu tidak dicetak dan tidak dipotong. Bayangannya tetap terlihat, supaya tempatnya tidak terpakai lagi.',
-            )}
-          </p>
+          {!card && (
+            <p>
+              {t(
+                'Ikon mata menyembunyikan objek, misalnya yang sudah dipotong dari lembar ini. Objek itu tidak dicetak dan tidak dipotong. Bayangannya tetap terlihat, supaya tempatnya tidak terpakai lagi.',
+              )}
+            </p>
+          )}
           <p>
             {t(
               'Tombol panah menggeser objek terpilih 1 mm, dengan Shift 10 mm. {copy} menduplikat, Delete menghapus.',
               { copy: shortcut('D') },
             )}
           </p>
-          <p>
-            {t(
-              'Jangan sampai garis dua objek bersilangan. Pisau memotong keduanya, dan stiker terpotong di persilangan itu.',
-            )}
-          </p>
+          {!card && (
+            <p>
+              {t(
+                'Jangan sampai garis dua objek bersilangan. Pisau memotong keduanya, dan stiker terpotong di persilangan itu.',
+              )}
+            </p>
+          )}
         </Info>
       </div>
       {!objects.length && (

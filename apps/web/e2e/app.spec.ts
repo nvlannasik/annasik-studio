@@ -15,6 +15,10 @@ async function openSample(page: Page) {
   await expect(page.getByLabel('Lebar', { exact: true })).toHaveValue('9.22');
   await expect(page.getByLabel('Tinggi', { exact: true })).toHaveValue('4.5');
 }
+async function startAnew(page: Page) {
+  await button(page, 'Baru').click();
+  await page.getByRole('menuitem', { name: 'Desain untuk dipotong' }).click();
+}
 async function connect(page: Page) {
   await button(page, 'Hubungkan mesin').click();
   await expect(button(page, 'Putuskan')).toBeVisible();
@@ -670,7 +674,7 @@ test('a group is chosen with one click, kept in the project, and taken apart aga
   const download = page.waitForEvent('download');
   await button(page, 'Simpan').click();
   const saved = readFileSync(await (await download).path());
-  await button(page, 'Baru').click();
+  await startAnew(page);
   await page
     .getByTestId('project-file')
     .setInputFiles({ name: 'a.jinka', mimeType: 'application/json', buffer: saved });
@@ -1307,7 +1311,7 @@ test('an image is kept in a project and can still be adjusted', async ({ page })
   const download = page.waitForEvent('download');
   await button(page, 'Simpan').click();
   const saved = readFileSync(await (await download).path());
-  await button(page, 'Baru').click();
+  await startAnew(page);
   await page.getByTestId('project-file').setInputFiles({ name: 'a.jinka', mimeType: '', buffer: saved });
   await expect.poll(() => plt(page)).toBe(before);
   await page.waitForTimeout(600);
@@ -1386,7 +1390,7 @@ test('a traced image can be saved as an SVG of the same size and shape', async (
   await button(page, 'Unduh sebagai SVG').click();
   const saved = await download;
   expect(saved.suggestedFilename()).toBe('logo.svg');
-  await button(page, 'Baru').click();
+  await startAnew(page);
   await page.getByTestId('file').setInputFiles({
     name: 'logo.svg',
     mimeType: 'image/svg+xml',
@@ -1430,7 +1434,7 @@ test('corners of a large image stay sharp, and a small image gets a warning', as
   const xs = [...svg.matchAll(/[ML](\S+) /g)].map((m) => Number(m[1]));
   expect(Math.max(...xs)).toBeGreaterThan(63.95);
   await expect(warning).toBeHidden();
-  await button(page, 'Baru').click();
+  await startAnew(page);
   await add(200);
   await expect(warning).toBeVisible();
   await page.getByLabel('Lebar', { exact: true }).fill('3');
@@ -2684,7 +2688,7 @@ test('a project is saved to a file and opened again', async ({ page }) => {
   expect(saved.suggestedFilename()).toBe('contoh.jinka');
   const path = await saved.path();
 
-  await button(page, 'Baru').click();
+  await startAnew(page);
   await expect(page.getByText('Jatuhkan SVG, PNG, atau JPG di sini')).toBeVisible();
   await tab(page, 'Bahan');
   await page.getByLabel('Ukuran bahan').selectOption('Gulungan selebar mesin');

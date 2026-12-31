@@ -7,10 +7,12 @@ import {
   type Point,
   paletteOf,
   recolor,
+  shapePaths,
   smoothField,
   type TraceMode,
   traceField,
 } from '@jinka/core';
+import { photoPlace } from './card';
 import { type Text, t } from './i18n';
 import { loadedArt } from './svgPicture';
 import type { DesignObject, ImageSpec } from './useDesign';
@@ -42,7 +44,8 @@ const loading = new WeakMap<Uint8Array, Promise<Picture>>();
 const loaded = new WeakMap<Uint8Array, Picture>();
 
 /** Has colors of its own, instead of the ones that were picked for it. */
-export const isPicture = ({ image, svg }: DesignObject) => image !== undefined || svg?.isColored === true;
+export const isPicture = ({ image, svg, photo }: DesignObject) =>
+  image !== undefined || photo !== undefined || svg?.isColored === true;
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 const pixelsOf = (canvas: Canvas) =>
@@ -56,6 +59,7 @@ function paletteIn(canvas: Canvas): string[] {
 }
 /** The colors that a picture has in its file, once it is loaded. */
 export function colorsIn({ image, svg }: DesignObject): string[] {
+  // Not of a photo: there are too many colors in it to replace one.
   const canvas = svg?.isColored ? loadedArt(svg.art)?.canvas : image && loaded.get(image.data)?.canvas;
   return canvas ? paletteIn(canvas) : [];
 }
@@ -85,7 +89,7 @@ function urlOf(picture: Canvas): string {
 }
 
 /** What to draw below the cut lines, once it is loaded. Its place is in the same units as the lines. */
-export function pictureIn({ image, svg, box, recolored: changes }: DesignObject) {
+export function pictureIn({ image, svg, photo, box, paths, recolored: changes }: DesignObject) {
   const art = svg?.isColored ? loadedArt(svg.art) : undefined;
   if (svg && art) {
     const canvas = recolored(art.canvas, changes);
@@ -93,6 +97,12 @@ export function pictureIn({ image, svg, box, recolored: changes }: DesignObject)
     // itself if that is not sharp enough.
     const toUrl = () => (changes ? urlOf(canvas) : art.url);
     return { canvas, place: svg.art.region, clip: null, toUrl };
+  }
+  if (photo) {
+    const canvas = loaded.get(photo.data)?.canvas;
+    return (
+      canvas && { canvas, place: photoPlace(photo, canvas, box), clip: paths, toUrl: () => urlOf(canvas) }
+    );
   }
   const picture = image && loaded.get(image.data);
   if (!picture) return;
@@ -104,7 +114,10 @@ export function pictureIn({ image, svg, box, recolored: changes }: DesignObject)
     // The lines count from the middle of the first pixel.
     place: { x: -scale / 2, y: -scale / 2, w: width * scale, h: height * scale },
     // The background of an image would cover other objects.
-    clip: box,
+    clip: shapePaths({ kind: 'box', radius: 0 }, box.w, box.h).map(({ closed, pts }) => ({
+      closed,
+      pts: pts.map(([x, y]): Point => [x + box.x, y + box.y]),
+    })),
     /** The same pixels that were traced, so the print cannot differ from the cut line. */
     toUrl: () => urlOf(canvas),
   };
@@ -128,15 +141,14 @@ export function drawPicture(
   g.rotate(((rotate + turn) * Math.PI) / 180);
   g.scale(((mirror ? -1 : 1) * scale * width) / box.w, (scale * height) / box.h);
   g.translate(-box.x - box.w / 2, -box.y - box.h / 2);
-  if (clip || picture.clip) {
+  const inside = clip ?? picture.clip;
+  if (inside) {
     g.beginPath();
-    if (clip)
-      for (const { pts } of clip) {
-        g.moveTo(...pts[0]!);
-        for (const q of pts) g.lineTo(...q);
-        g.closePath();
-      }
-    else if (picture.clip) g.rect(picture.clip.x, picture.clip.y, picture.clip.w, picture.clip.h);
+    for (const { pts } of inside) {
+      g.moveTo(...pts[0]!);
+      for (const q of pts) g.lineTo(...q);
+      g.closePath();
+    }
     g.clip();
   }
   g.drawImage(canvas, place.x, place.y, place.w, place.h);
@@ -173,6 +185,9 @@ function load(data: Uint8Array): Promise<Picture> {
   loading.set(data, known);
   return known;
 }
+
+/** For a picture that is only shown and printed, never traced. */
+export const loadPhoto = async (data: Uint8Array) => (await load(data)).canvas;
 
 // ponytail: on the main thread, about 0.5 s for a noisy photo of 2400 pixels. Use a worker if that hurts.
 export async function outlineImage(spec: ImageSpec): Promise<{ paths: Path[]; notes: string[] }> {

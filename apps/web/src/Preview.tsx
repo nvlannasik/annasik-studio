@@ -1,6 +1,7 @@
 import { type Box, dist, frameAround, MARK_ARM_MM, type Point, rotatePoint } from '@jinka/core';
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import { memo, useState } from 'react';
+import { CARD_BLEED_MM, type Card, safeOf } from './card';
 import { paint, placesOf } from './colors';
 import { IconButton } from './IconButton';
 import { t } from './i18n';
@@ -33,6 +34,8 @@ interface PreviewProps extends ObjectViewProps {
   frontView: boolean;
   /** To be printed on the sheet, in mm from its right front corner. */
   marks: Point[];
+  /** Drawn in place of the material, which is then as large as the page of the card. */
+  card: Card | null;
 }
 
 const RULER = 28;
@@ -56,7 +59,7 @@ export const Preview = memo(function Preview(props: PreviewProps) {
     const whole = fit(props, w, h);
     const at: Point = props.frontView ? [w - RULER - x, h - RULER - y] : [x - RULER, y - RULER];
     setSeen((now) => {
-      const next = keepInside(zoomAt(now ?? whole, at, factor), sizeOf(w, h), whole.end);
+      const next = keepInside(zoomAt(now ?? whole, at, factor), sizeOf(w, h), whole.end, !!props.card);
       return next.s > whole.s * 1.001 ? next : null;
     });
   };
@@ -76,6 +79,7 @@ export const Preview = memo(function Preview(props: PreviewProps) {
           { ...v, start: v.start + (k * dx) / v.s, from: v.from + (k * dy) / v.s },
           sizeOf(width, height),
           end,
+          !!props.card,
         ),
     );
   }
@@ -83,7 +87,7 @@ export const Preview = memo(function Preview(props: PreviewProps) {
   const canvas = useObjectCanvas<View>(props, {
     fit(w, h) {
       const whole = fit(props, w, h);
-      return seen ? { ...whole, ...keepInside(seen, sizeOf(w, h), whole.end) } : whole;
+      return seen ? { ...whole, ...keepInside(seen, sizeOf(w, h), whole.end, !!props.card) } : whole;
     },
     onZoom: zoom,
     hasMarquee: true,
@@ -110,7 +114,12 @@ export const Preview = memo(function Preview(props: PreviewProps) {
   });
   return (
     <>
-      <canvas {...canvas} className="preview" role="img" aria-label={t('Pratinjau jalur potong di bahan')} />
+      <canvas
+        {...canvas}
+        className="preview"
+        role="img"
+        aria-label={props.card ? t('Kartu') : t('Pratinjau jalur potong di bahan')}
+      />
       <div className="zoom">
         <IconButton
           icon={ZoomOut}
@@ -191,6 +200,12 @@ interface View extends Viewport {
 function fit(p: PreviewProps, w: number, h: number): View {
   const usableW = w - RULER - EDGE;
   const usableH = h - RULER - TOP;
+  if (p.card) {
+    const end: Point = [p.materialWidth, p.materialLength ?? 0];
+    const s = Math.min(usableW / end[0], usableH / end[1]);
+    const middle = keepInside({ s, start: 0, from: 0 }, [usableW, usableH], end, true);
+    return { ...middle, materialEnd: end[0], end };
+  }
   const materialEnd = Math.min(p.reach, p.origin[0] + p.materialWidth);
   let [viewW, viewH] = [p.reach, 0];
   const from = Math.max(0, Math.min(p.origin[1], p.head?.[1] ?? 0) - 20);
@@ -253,8 +268,9 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
     g.clip();
   };
   clip();
-  grid('--desk-grid');
-  g.fillStyle = color('--mat');
+  if (!p.card) grid('--desk-grid');
+  // Of a card it is what will be printed, so it is white in a dark theme too.
+  g.fillStyle = p.card ? '#fff' : color('--mat');
   g.fillRect(
     Math.min(matFrom, matTo),
     Math.min(matBottom, matTop),
@@ -262,7 +278,7 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
     Math.abs(matTop - matBottom),
   );
 
-  if (p.materialLength !== null) {
+  if (p.materialLength !== null && !p.card) {
     // The end of a sheet that the rollers no longer hold.
     const held = toY(p.origin[1] + Math.max(0, p.materialLength - LOOSE_MM));
     g.fillStyle = color('--loose');
@@ -295,15 +311,16 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
     Math.abs(matTop - matBottom),
   );
   g.clip();
-  grid('--mat-grid');
+  if (!p.card) grid('--mat-grid');
   g.restore();
   g.strokeStyle = color('--travel');
-  g.strokeRect(
-    Math.min(matFrom, matTo),
-    Math.min(matBottom, matTop),
-    Math.abs(matTo - matFrom),
-    Math.abs(matTop - matBottom),
-  );
+  if (!p.card)
+    g.strokeRect(
+      Math.min(matFrom, matTo),
+      Math.min(matBottom, matTop),
+      Math.abs(matTo - matFrom),
+      Math.abs(matTop - matBottom),
+    );
 
   // Once it is about printing, images look as they will come out.
   const isPrint = p.marks.length > 0 || p.objects.some((o) => o.fill || o.backing || o.printOnly);
@@ -315,22 +332,45 @@ function draw({ g, w, h, font, color, guides, marquee, angle }: Pen, p: PreviewP
       ]);
       if (!object.hidden) showPicture(object, place);
     }
+  if (p.card) {
+    // What goes past the card stays visible, but fades.
+    const [left, top] = [toX(p.materialWidth), matTop];
+    const [x, y] = [left + CARD_BLEED_MM * s, top + CARD_BLEED_MM * s];
+    const edge = () => g.roundRect(x, y, p.card!.width * s, p.card!.height * s, p.card!.radius * s);
+    g.beginPath();
+    g.rect(0, 0, w, h);
+    edge();
+    g.fillStyle = color('--desk');
+    g.globalAlpha = 0.75;
+    g.fill('evenodd');
+    g.globalAlpha = 1;
+    g.beginPath();
+    edge();
+    g.stroke();
+    const safe = safeOf(p.card);
+    g.setLineDash([3, 4]);
+    g.strokeRect(left + safe.x * s, top + safe.y * s, safe.w * s, safe.h * s);
+    g.setLineDash([]);
+  }
   g.restore();
 
   g.font = `500 11px ${font}`;
   g.textBaseline = 'middle';
   g.textAlign = 'center';
   g.fillStyle = color('--desk-ink');
-  for (let u = Math.ceil(start / step) * step; u <= edge; u += step)
-    if (u > start || !u) g.fillText(formatLength(u, p.unit), toX(u), p.frontView ? h - RULER / 2 : RULER / 2);
-  for (let v = Math.ceil(from / step) * step; RULER + (v - from) * s <= h; v += step)
-    if (v > from) g.fillText(formatLength(v, p.unit), p.frontView ? w - RULER / 2 : RULER / 2, toY(v));
-  g.fillText(
-    p.unit,
-    p.frontView ? w - RULER / 2 + 2 : RULER / 2 - 2,
-    p.frontView ? h - RULER / 2 : RULER / 2,
-  );
-  if (edge === p.reach) {
+  if (!p.card) {
+    for (let u = Math.ceil(start / step) * step; u <= edge; u += step)
+      if (u > start || !u)
+        g.fillText(formatLength(u, p.unit), toX(u), p.frontView ? h - RULER / 2 : RULER / 2);
+    for (let v = Math.ceil(from / step) * step; RULER + (v - from) * s <= h; v += step)
+      if (v > from) g.fillText(formatLength(v, p.unit), p.frontView ? w - RULER / 2 : RULER / 2, toY(v));
+    g.fillText(
+      p.unit,
+      p.frontView ? w - RULER / 2 + 2 : RULER / 2 - 2,
+      p.frontView ? h - RULER / 2 : RULER / 2,
+    );
+  }
+  if (edge === p.reach && !p.card) {
     g.strokeStyle = color('--desk-ink');
     g.beginPath();
     line(toX(edge), toY(from), toX(edge), farY);

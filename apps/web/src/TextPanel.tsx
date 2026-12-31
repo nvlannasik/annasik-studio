@@ -25,7 +25,7 @@ const ALIGN = [
 ] as const;
 
 export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelProps) {
-  const { fonts, addFonts, isNew } = design;
+  const { fonts, addFonts, isNew, card } = design;
   const change = (to: Partial<TextSpec>) => design.changeText(id, to);
   const text = useRef<HTMLTextAreaElement>(null);
   const upload = useRef<HTMLInputElement>(null);
@@ -52,17 +52,24 @@ export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelP
       <div className="heading">
         <h2>{t('Teks')}</h2>
         <Info topic={t('Teks')}>
+          {card && (
+            <p>{t('Rata menentukan sisi yang tetap saat tulisannya berubah: kiri, tengah, atau kanan.')}</p>
+          )}
           <p>{t('Tekan Enter untuk baris baru. Ukuran huruf diatur lewat Tinggi atau Lebar di bawah.')}</p>
-          <p>
-            {t(
-              'Gabungkan huruf untuk font sambung, supaya pisau tidak memotong di pertemuan huruf dan nama terkelupas utuh. Matikan kalau tiap huruf ingin terpisah.',
-            )}
-          </p>
-          <p>
-            {t(
-              'Garis tepi mengelilingi seluruh teks, misalnya untuk alas stiker nama. Jaraknya ikut membesar saat teksnya diperbesar.',
-            )}
-          </p>
+          {!card && (
+            <p>
+              {t(
+                'Gabungkan huruf untuk font sambung, supaya pisau tidak memotong di pertemuan huruf dan nama terkelupas utuh. Matikan kalau tiap huruf ingin terpisah.',
+              )}
+            </p>
+          )}
+          {!card && (
+            <p>
+              {t(
+                'Garis tepi mengelilingi seluruh teks, misalnya untuk alas stiker nama. Jaraknya ikut membesar saat teksnya diperbesar.',
+              )}
+            </p>
+          )}
           <p>
             {t(
               'Font sendiri harus berupa file TTF atau OTF. Font unggahan perlu dibuka lagi setelah halaman dimuat ulang.',
@@ -120,19 +127,24 @@ export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelP
           }}
         />
       </div>
-      <CheckField checked={spec.weld} onChange={(weld) => change({ weld })}>
-        {t('Gabungkan huruf yang bersentuhan')}
-      </CheckField>
-      <SelectField
-        label={t('Garis yang dipotong')}
-        value={spec.cut}
-        onChange={(cut) => change({ cut, outline: spec.outline || OUTLINE_MM / scale })}
-        options={[
-          ['text', t('Huruf saja')],
-          ['both', t('Huruf dan garis tepi')],
-          ['outline', t('Garis tepi saja')],
-        ]}
-      />
+      {/* Nothing of a card is cut. */}
+      {!card && (
+        <>
+          <CheckField checked={spec.weld} onChange={(weld) => change({ weld })}>
+            {t('Gabungkan huruf yang bersentuhan')}
+          </CheckField>
+          <SelectField
+            label={t('Garis yang dipotong')}
+            value={spec.cut}
+            onChange={(cut) => change({ cut, outline: spec.outline || OUTLINE_MM / scale })}
+            options={[
+              ['text', t('Huruf saja')],
+              ['both', t('Huruf dan garis tepi')],
+              ['outline', t('Garis tepi saja')],
+            ]}
+          />
+        </>
+      )}
       <div className="grid">
         {spec.cut !== 'text' && (
           <LengthField
@@ -164,7 +176,7 @@ export function TextPanel({ id, spec, scale, unit, design, onError }: TextPanelP
           />
         )}
       </div>
-      {isMultiLine && (
+      {(isMultiLine || card) && (
         <fieldset>
           <legend>{t('Rata')}</legend>
           <div className="segments three">

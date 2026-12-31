@@ -3,9 +3,11 @@ import {
   Box,
   FilePlus2,
   FolderOpen,
+  IdCard,
   Moon,
   Redo2,
   Save,
+  Shapes,
   Shirt,
   SquareDashed,
   Sun,
@@ -13,6 +15,7 @@ import {
   Unplug,
   Usb,
 } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
 import { IconButton, shortcut } from './IconButton';
 import { t } from './i18n';
 
@@ -21,6 +24,10 @@ const VIEWS = [
   ['material', 'Bahan', SquareDashed],
   ['machine', 'Mesin 3D', Box],
   ['mockup', 'Kaos', Shirt],
+] as const;
+const SIDES = [
+  ['Depan', false],
+  ['Belakang', true],
 ] as const;
 
 interface TopBarProps {
@@ -32,6 +39,9 @@ interface TopBarProps {
   isSimulator: boolean;
   isDark: boolean;
   onNew: () => void;
+  onNewCard: () => void;
+  /** null for a design, which is seen in the `view`. */
+  cardSide: { hasBack: boolean; isBack: boolean; onSide: (isBack: boolean) => void } | null;
   onOpen: () => void;
   onSave: () => void;
   /** Absent when there is nothing to undo or redo. */
@@ -54,10 +64,26 @@ export function TopBar(p: TopBarProps) {
           Jinka Studio
         </h1>
         <div className="tools">
-          <button type="button" className="quiet" disabled={p.busy || p.isEmpty} onClick={p.onNew}>
-            <FilePlus2 size={17} aria-hidden="true" />
-            {t('Baru')}
-          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" className="quiet" disabled={p.busy}>
+                <FilePlus2 size={17} aria-hidden="true" />
+                {t('Baru')}
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="menu" sideOffset={6} align="start">
+                <DropdownMenu.Item onSelect={p.onNew}>
+                  <Shapes size={18} aria-hidden="true" />
+                  {t('Desain untuk dipotong')}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={p.onNewCard}>
+                  <IdCard size={18} aria-hidden="true" />
+                  {t('Kartu untuk dicetak')}
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
           <button type="button" className="quiet" disabled={p.busy} onClick={p.onOpen}>
             <FolderOpen size={17} aria-hidden="true" />
             {t('Buka')}
@@ -83,18 +109,38 @@ export function TopBar(p: TopBarProps) {
           />
         </div>
       </div>
-      <fieldset className="segments views">
-        <legend className="hidden">{t('Tampilan')}</legend>
-        {VIEWS.map(([id, name, Icon]) => (
-          <label key={id}>
-            <input type="radio" name="view" checked={p.view === id} onChange={() => p.onView(id)} />
-            <span>
-              <Icon size={16} aria-hidden="true" />
-              {t(name)}
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      {!p.cardSide ? (
+        <fieldset className="segments views">
+          <legend className="hidden">{t('Tampilan')}</legend>
+          {VIEWS.map(([id, name, Icon]) => (
+            <label key={id}>
+              <input type="radio" name="view" checked={p.view === id} onChange={() => p.onView(id)} />
+              <span>
+                <Icon size={16} aria-hidden="true" />
+                {t(name)}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : p.cardSide.hasBack ? (
+        <fieldset className="segments views two">
+          <legend className="hidden">{t('Sisi kartu')}</legend>
+          {SIDES.map(([name, isBack]) => (
+            <label key={name}>
+              <input
+                type="radio"
+                name="side"
+                checked={p.cardSide!.isBack === isBack}
+                onChange={() => p.cardSide!.onSide(isBack)}
+              />
+              <span>{t(name)}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        // Keeps its place between the others.
+        <span />
+      )}
       <div className="tools end">
         {p.onUpdate && <IconButton icon={ArrowUpCircle} label={t('Versi baru siap')} onClick={p.onUpdate} />}
         <IconButton
@@ -102,13 +148,23 @@ export function TopBar(p: TopBarProps) {
           label={p.isDark ? t('Tema terang') : t('Tema gelap')}
           onClick={p.onTheme}
         />
-        <span className="connection" data-on={p.connected}>
-          {!p.connected ? t('Belum terhubung') : p.isSimulator ? t('Simulasi') : t('Mesin terhubung')}
-        </span>
-        <button type="button" className={p.connected ? '' : 'strong'} disabled={p.busy} onClick={p.onConnect}>
-          {p.connected ? <Unplug size={17} aria-hidden="true" /> : <Usb size={17} aria-hidden="true" />}
-          {p.connected ? t('Putuskan') : t('Hubungkan mesin')}
-        </button>
+        {/* A card is not cut. A machine that is still connected can be let go. */}
+        {(!p.cardSide || p.connected) && (
+          <>
+            <span className="connection" data-on={p.connected}>
+              {!p.connected ? t('Belum terhubung') : p.isSimulator ? t('Simulasi') : t('Mesin terhubung')}
+            </span>
+            <button
+              type="button"
+              className={p.connected ? '' : 'strong'}
+              disabled={p.busy}
+              onClick={p.onConnect}
+            >
+              {p.connected ? <Unplug size={17} aria-hidden="true" /> : <Usb size={17} aria-hidden="true" />}
+              {p.connected ? t('Putuskan') : t('Hubungkan mesin')}
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

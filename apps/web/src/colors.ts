@@ -14,8 +14,8 @@ export interface Layer {
 
 /** What is printed in a color that was picked, the lowest first. */
 export function layersOf(object: DesignObject, mirror: boolean): Layer[] {
-  const { fill, backing, letters, paths, image, text, svg, printOnly } = object;
-  if (image) return [];
+  const { fill, backing, letters, paths, image, photo, text, svg, printOnly } = object;
+  if (image || photo) return [];
   const isCut = !printOnly;
   const layer = (all: Path[], color: string | undefined, isCut: boolean): Layer[] => {
     const closed = all.filter((p) => p.closed);

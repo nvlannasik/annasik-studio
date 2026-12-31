@@ -1,5 +1,5 @@
 import { MARK_ARM_MM, type Path, type Point, placePaths } from '@jinka/core';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { layersOf } from './colors';
 import { t } from './i18n';
@@ -18,7 +18,11 @@ interface PrintSheetProps {
   /** None when the print is not going to be cut. */
   marks: Point[];
   bleed: number;
+  /** Another paper than the sheet itself, and how the sheet is moved onto it. */
+  paper?: { width: number; height: number; transform: string };
   onDone: () => void;
+  /** Drawn over everything, on the sheet. */
+  children?: ReactNode;
 }
 
 type Decodable = SVGImageElement & Partial<Pick<HTMLImageElement, 'decode'>>;
@@ -31,6 +35,7 @@ const toData = (paths: Path[]) =>
 /** The colors, the images and the marks on a page of real size. Opens the print dialog as soon as the images are loaded. */
 export function PrintSheet(p: PrintSheetProps) {
   const { objects, places, mirror, margin, width, length, marks, bleed, onDone } = p;
+  const paper = p.paper ?? { width, height: length, transform: undefined };
   const [pictures] = useState(
     () =>
       new Map(
@@ -101,72 +106,75 @@ export function PrintSheet(p: PrintSheetProps) {
       });
   return createPortal(
     <div className="print-sheet">
-      <style>{`@page { size: ${width}mm ${length}mm; margin: 0; }`}</style>
+      <style>{`@page { size: ${paper.width}mm ${paper.height}mm; margin: 0; }`}</style>
       <svg
         ref={page}
         role="img"
         aria-label={t('Lembar cetak')}
-        width={`${width}mm`}
-        height={`${length}mm`}
-        viewBox={`0 0 ${width} ${length}`}
+        width={`${paper.width}mm`}
+        height={`${paper.height}mm`}
+        viewBox={`0 0 ${paper.width} ${paper.height}`}
       >
-        <defs>
-          {objects.map(({ id, box, rotate, width: w, height: h }) => {
-            const picture = pictures.get(id);
-            if (!picture) return null;
-            const { place, clip, url } = picture;
-            return (
-              <g
-                key={id}
-                id={`picture-${id}`}
-                transform={`rotate(${rotate}) scale(${((mirror ? -1 : 1) * w) / box.w} ${h / box.h}) translate(${-box.x - box.w / 2} ${-box.y - box.h / 2})`}
-              >
-                {clip && (
-                  <clipPath id={`clip-${id}`}>
-                    <rect x={clip.x} y={clip.y} width={clip.w} height={clip.h} />
-                  </clipPath>
-                )}
-                <image
-                  href={url}
-                  {...(clip && { clipPath: `url(#clip-${id})` })}
-                  x={place.x}
-                  y={place.y}
-                  width={place.w}
-                  height={place.h}
-                  preserveAspectRatio="none"
-                />
-              </g>
-            );
-          })}
-        </defs>
-        {bleed > 0 &&
-          objects.map((object) => (
+        <g transform={paper.transform}>
+          <defs>
+            {objects.map(({ id, box, rotate, width: w, height: h }) => {
+              const picture = pictures.get(id);
+              if (!picture) return null;
+              const { place, clip, url } = picture;
+              return (
+                <g
+                  key={id}
+                  id={`picture-${id}`}
+                  transform={`rotate(${rotate}) scale(${((mirror ? -1 : 1) * w) / box.w} ${h / box.h}) translate(${-box.x - box.w / 2} ${-box.y - box.h / 2})`}
+                >
+                  {clip && (
+                    <clipPath id={`clip-${id}`}>
+                      <path d={toData(clip)} />
+                    </clipPath>
+                  )}
+                  <image
+                    href={url}
+                    {...(clip && { clipPath: `url(#clip-${id})` })}
+                    x={place.x}
+                    y={place.y}
+                    width={place.w}
+                    height={place.h}
+                    preserveAspectRatio="none"
+                  />
+                </g>
+              );
+            })}
+          </defs>
+          {bleed > 0 &&
+            objects.map((object) => (
+              <Fragment key={object.id}>
+                {colorsOf(object, true)}
+                {bleedOf(object)}
+              </Fragment>
+            ))}
+          {objects.map((object) => (
             <Fragment key={object.id}>
-              {colorsOf(object, true)}
-              {bleedOf(object)}
+              {colorsOf(object, false)}
+              {pictures.has(object.id) &&
+                placesOf(object).map(([x, y]) => (
+                  <use key={`${x} ${y}`} href={`#picture-${object.id}`} x={x} y={y} />
+                ))}
             </Fragment>
           ))}
-        {objects.map((object) => (
-          <Fragment key={object.id}>
-            {colorsOf(object, false)}
-            {pictures.has(object.id) &&
-              placesOf(object).map(([x, y]) => (
-                <use key={`${x} ${y}`} href={`#picture-${object.id}`} x={x} y={y} />
-              ))}
-          </Fragment>
-        ))}
-        {marks.map((mark) => {
-          const [x, y] = at(mark);
-          return (
-            <path
-              key={`${x} ${y}`}
-              className="mark"
-              d={`M${x - MARK_ARM_MM} ${y}h${2 * MARK_ARM_MM}M${x} ${y - MARK_ARM_MM}v${2 * MARK_ARM_MM}`}
-              stroke="#000"
-              strokeWidth={0.2}
-            />
-          );
-        })}
+          {marks.map((mark) => {
+            const [x, y] = at(mark);
+            return (
+              <path
+                key={`${x} ${y}`}
+                className="mark"
+                d={`M${x - MARK_ARM_MM} ${y}h${2 * MARK_ARM_MM}M${x} ${y - MARK_ARM_MM}v${2 * MARK_ARM_MM}`}
+                stroke="#000"
+                strokeWidth={0.2}
+              />
+            );
+          })}
+          {p.children}
+        </g>
       </svg>
     </div>,
     document.body,

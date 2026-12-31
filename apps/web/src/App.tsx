@@ -45,9 +45,11 @@ import {
   SLOWDOWN,
 } from '@jinka/transport';
 import {
+  IdCard,
   ImageDown,
   Info as InfoIcon,
   Layers,
+  Printer,
   Scissors,
   Shapes,
   Shirt,
@@ -59,7 +61,10 @@ import {
 import { Tabs } from 'radix-ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadCurrent, saveCurrent } from './autosave';
+import { CardPanel } from './CardPanel';
+import { CardTest } from './CardTest';
 import { CostPanel } from './CostPanel';
+import { cardSnapLines, pageOf, paperOf, safeOf } from './card';
 import { colorName, isPrintable, printBoxOf } from './colors';
 import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
@@ -74,11 +79,12 @@ import { MockupView } from './MockupView';
 import { coversMark, MARK_PLACES, marksOn, REGISTER_PROBLEMS } from './marks';
 import { NameList } from './NameList';
 import { ObjectList } from './ObjectList';
+import { PhotoPanel } from './PhotoPanel';
 import { Preview } from './Preview';
 import { PrintCut } from './PrintCut';
 import { PrintSheet } from './PrintSheet';
 import { ProcessPanel, type Run } from './ProcessPanel';
-import { artOf } from './pictures';
+import { artOf, loadPhoto } from './pictures';
 import { type Project, readProject, writeProject } from './project';
 import { Rich } from './Rich';
 import { SvgPanel } from './SvgPanel';
@@ -92,6 +98,7 @@ import {
   LOOSE_MM,
   loadSettings,
   originOnRuler,
+  paperPlaceOf,
   reachOf,
   roomToPack,
   type Settings,
@@ -118,8 +125,10 @@ const TABS = [
   ['machine', 'Mesin', SlidersHorizontal],
 ] as const;
 const SHIRT_TAB = ['shirt', 'Kaos', Shirt] as const;
-type Tab = (typeof TABS)[number][0] | 'shirt';
+const PRINT_TAB = ['print', 'Cetak', Printer] as const;
+type Tab = (typeof TABS)[number][0] | 'shirt' | 'print';
 const ignore = () => {};
+const ORIGIN: Point = [0, 0];
 
 /** Whether a print of one is also right for the other. */
 const looksSame = (a: DesignObject, b: DesignObject) =>
@@ -135,12 +144,12 @@ export function App() {
     text: t('Tambah gambar, teks, atau bentuk, atau hubungkan mesin lalu tes huruf F.'),
     bad: false,
   });
-  const [view, setView] = useState<View>('material');
-  const [tab, setTab] = useState<Tab>('object');
+  const [designView, setView] = useState<View>('material');
+  const [chosenTab, setTab] = useState<Tab>('object');
   const changeView = (to: View) => {
     setView(to);
     if (to === 'mockup') setTab('shirt');
-    else if (tab === 'shirt') setTab('object');
+    else if (chosenTab === 'shirt') setTab('object');
   };
   const shirtCanvas = useRef<HTMLCanvasElement>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
@@ -148,7 +157,7 @@ export function App() {
   const [hasWindow, setHasWindow] = useState(true);
   /** While a film of the turning shirt is made. */
   const [filming, setFilming] = useState<AbortController | null>(null);
-  /** Which side of the shirt is on the screen. */
+  /** Which side of the shirt or the card is on the screen. */
   const [isBack, setIsBack] = useState(false);
   /** What the machine is doing. Stays until the user has seen how it ended. */
   const [run, setRun] = useState<Run | null>(null);
@@ -243,7 +252,17 @@ export function App() {
   }, [session]);
 
   const fail = (e: unknown) => say(messageOf(e), true);
-  const design = useDesign(fail, view === 'mockup' && isBack);
+  const design = useDesign(fail, isBack, designView === 'mockup');
+  const { all, card } = design;
+  // Undo can lead from a card to a design and back, so what does not fit is left out here.
+  const view = card ? 'material' : designView;
+  const tab: Tab = card
+    ? chosenTab === 'print'
+      ? 'print'
+      : 'object'
+    : chosenTab === 'print'
+      ? 'object'
+      : chosenTab;
   const { objects, shown: active, chosen, selected, mirror, copies, pieces, layers, mockup, fonts } = design;
 
   const { undo, redo } = design;
@@ -255,36 +274,41 @@ export function App() {
   const { hasFrame } = layers;
   const settings = useMemo<Settings>(
     () =>
-      isLayered
-        ? // Nothing is printed on it, and the frame already does what the weeding box is for.
-          { ...stored, printCut: false, printMarks: false, weedBox: stored.weedBox && !hasFrame }
-        : stored,
-    [stored, isLayered, hasFrame],
+      card
+        ? // Its page has the bleed instead of a margin, and objects may touch each other.
+          { ...stored, margin: 0, gap: 0, printCut: false, printMarks: false }
+        : isLayered
+          ? // Nothing is printed on it, and the frame already does what the weeding box is for.
+            { ...stored, printCut: false, printMarks: false, weedBox: stored.weedBox && !hasFrame }
+          : stored,
+    [stored, card, isLayered, hasFrame],
   );
 
   const { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks } = stored;
   const snapshot = useMemo(
     () => async (): Promise<Project> => {
-      const used = new Set(objects.map((o) => o.text?.spec.fontId));
+      const used = new Set(all.map((o) => o.text?.spec.fontId));
       const own = fonts.filter((f) => f.group !== 'Bawaan' && used.has(f.id));
       return {
-        objects,
+        objects: all,
         mirror,
         copies,
         pieces,
         layers,
         mockup,
+        card,
         material: { materialWidth, isSheet, materialLength, margin, gap, weedBox, printCut, hasMarks },
         fonts: await Promise.all(own.map(async ({ id, name, load }) => ({ id, name, data: await load() }))),
       };
     },
     [
-      objects,
+      all,
       mirror,
       copies,
       pieces,
       layers,
       mockup,
+      card,
       fonts,
       materialWidth,
       isSheet,
@@ -298,8 +322,8 @@ export function App() {
   );
   function openProject(project: Project, isRestore = false) {
     design.addFonts(project.fonts.map((f) => ({ ...f, group: 'Unggahan', load: async () => f.data })));
-    const { objects, mirror, copies, pieces, layers, mockup } = project;
-    design.load({ objects, mirror, copies, pieces, layers, mockup }, isRestore);
+    const { objects, mirror, copies, pieces, layers, mockup, card } = project;
+    design.load({ objects, mirror, copies, pieces, layers, mockup, card }, isRestore);
   }
 
   // Nothing is saved before the last design is back, so an empty start cannot overwrite it.
@@ -419,7 +443,7 @@ export function App() {
   }, [isLayered, split.layers, copies, roomFor, margin, job, settings.kind, settings.displayUnit]);
   /** The objects are changed in one tab, and what is cut of them is shown in the others. */
   const isShowingLayer = isLayered && tab !== 'object';
-  const [isPrinting, setIsPrinting] = useState(false);
+  const [printing, setPrinting] = useState<'design' | 'test' | null>(null);
   /** Also known when nothing is cut. */
   const places = useMemo<Point[]>(() => {
     const visible = active.filter((o) => o.paths.length);
@@ -474,6 +498,7 @@ export function App() {
   const clamps = useMemo(() => clampsFor(settings, machine.origin), [settings, machine.origin]);
   /** The middle of the material, and its other edge with the same margin. */
   const snapLines = useMemo(() => {
+    if (card) return cardSnapLines(card);
     const width = Math.min(materialWidth, reachOf(settings) - machine.origin[0]);
     return {
       x: { end: width - 2 * margin, center: width / 2 - margin },
@@ -481,7 +506,7 @@ export function App() {
         ? { end: materialLength - LOOSE_MM - 2 * margin, center: materialLength / 2 - margin }
         : null,
     };
-  }, [settings, machine.origin, materialWidth, isSheet, materialLength, margin]);
+  }, [card, settings, machine.origin, materialWidth, isSheet, materialLength, margin]);
   /** What is hidden lies where it was cut, so it can only be shown again or removed. */
   const isLocked = chosen.some((o) => o.hidden);
   /** How far the design on the screen is cut. */
@@ -510,12 +535,14 @@ export function App() {
     gap: settings.gap,
     snapLines,
     theme,
-    origin: machine.origin,
-    head: live
-      ? ([machine.origin[0] + live.at[0], machine.origin[1] + live.at[1]] as Point)
-      : machine.connected
-        ? machine.head
-        : null,
+    origin: card ? ORIGIN : machine.origin,
+    head: card
+      ? null
+      : live
+        ? ([machine.origin[0] + live.at[0], machine.origin[1] + live.at[1]] as Point)
+        : machine.connected
+          ? machine.head
+          : null,
   };
   const heldLength = heldLengthOf(settings);
   const ready = job && !job.problem && isShowingLayer === isLayered;
@@ -542,7 +569,7 @@ export function App() {
     setTab('object');
   };
 
-  const isFromFront = view === 'machine' || settings.frontView;
+  const isFromFront = !!card || view === 'machine' || settings.frontView;
   function onKey(e: KeyboardEvent) {
     if (e.defaultPrevented || e.altKey || machine.busy) return;
     const key = e.key.toLowerCase();
@@ -599,20 +626,41 @@ export function App() {
     return () => window.removeEventListener('keydown', listen);
   }, []);
 
+  function showCard() {
+    setView('material');
+    setTab('object');
+    setIsBack(false);
+  }
+  async function replacePhoto(id: number, file: File) {
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      await loadPhoto(data);
+      design.changePhoto(id, { data, zoom: 1, x: 0.5, y: 0.5 }, file.name);
+    } catch (e) {
+      fail(e);
+    }
+  }
   async function openFile(file: File | undefined) {
     if (!file || machine.busy) return;
     try {
       if (file.name.toLowerCase().endsWith('.jinka')) {
         const project = readProject(await file.text());
         openProject(project);
-        changeSettings({
-          ...project.material,
-          ...(project.layers.isOn && settings.kind !== 'polyflex' && changeKind(settings, 'polyflex')),
-        });
+        if (project.card) showCard();
+        // A card is not made of any material.
+        else
+          changeSettings({
+            ...project.material,
+            ...(project.layers.isOn && settings.kind !== 'polyflex' && changeKind(settings, 'polyflex')),
+          });
         return say(t('Proyek dibuka. Klik Urungkan untuk kembali ke desain sebelumnya.'));
       }
       if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name)) {
         setTab('object');
+        if (card) {
+          await design.addPhoto(file.name, new Uint8Array(await file.arrayBuffer()));
+          return say(t('Gambar ditambahkan ke kartu.'));
+        }
         await design.addImage(file.name, new Uint8Array(await file.arrayBuffer()), settings.gap, room);
         return say(t('Gambar ditambahkan. Periksa garis potong dan ukurannya sebelum memotong.'));
       }
@@ -624,10 +672,12 @@ export function App() {
       if (box.w <= 0 && box.h <= 0) throw new Error(t('Desain kosong.'));
       const { art, isColorful } = await readArt(text, view);
       await loadArt(art);
-      const svg = { art, lines: paths, cut: 'all' as const, distance: 0, isColored: isColorful };
+      const svg = { art, lines: paths, cut: 'all' as const, distance: 0, isColored: isColorful || !!card };
       setTab('object');
       design.addSvg(file.name, { paths, notes }, svg, settings.gap, room);
-      say(t('SVG ditambahkan. Periksa ukurannya sebelum memotong.'));
+      say(
+        card ? t('Gambar ditambahkan ke kartu.') : t('SVG ditambahkan. Periksa ukurannya sebelum memotong.'),
+      );
     } catch (e) {
       say(messageOf(e), true);
     }
@@ -952,6 +1002,11 @@ export function App() {
     }
   }
 
+  function newCard() {
+    design.newCard();
+    showCard();
+    say(t('Kartu baru. Tambah gambar, teks, atau bentuk. Ukurannya ada di tab Cetak.'));
+  }
   const unseen = active.filter((o) => (o.onBack === true) === isBack && isUnpainted(o));
   function saveFilm(made: Blob | Error) {
     const isCancelled = filming?.signal.aborted;
@@ -1008,7 +1063,7 @@ export function App() {
         }
         view={view}
         onView={changeView}
-        isEmpty={!objects.length}
+        isEmpty={!all.length && !card}
         busy={machine.busy}
         connected={machine.connected}
         isSimulator={settings.link === 'simulator'}
@@ -1018,6 +1073,8 @@ export function App() {
           changeSettings({ hasMarks: false });
           say(t('Desain dikosongkan. Klik Urungkan untuk mengembalikannya.'));
         }}
+        onNewCard={newCard}
+        cardSide={card && { hasBack: card.hasBack, isBack, onSide: setIsBack }}
         onOpen={() => projectInput.current?.click()}
         onSave={save}
         onUndo={design.canUndo && !machine.busy ? undo : undefined}
@@ -1147,13 +1204,19 @@ export function App() {
                 reach={reach}
                 materialWidth={settings.materialWidth}
                 materialLength={settings.isSheet ? settings.materialLength : null}
-                frontView={settings.frontView}
+                frontView={isFromFront}
                 mirror={mirror}
                 marks={marks}
+                card={card}
+                {...(card && {
+                  reach: pageOf(card).w,
+                  materialWidth: pageOf(card).w,
+                  materialLength: pageOf(card).h,
+                })}
               />
             )}
           </div>
-          {!objects.length && view === 'material' && (
+          {!objects.length && view === 'material' && !card && (
             <div className="empty">
               <ImageDown size={40} strokeWidth={1.5} aria-hidden="true" />
               <p>{t('Jatuhkan SVG, PNG, atau JPG di sini')}</p>
@@ -1165,6 +1228,10 @@ export function App() {
                   {t('Mulai dari teks')}
                 </button>
               </div>
+              <button type="button" className="quiet" onClick={newCard}>
+                <IdCard size={17} aria-hidden="true" />
+                {t('Buat kartu')}
+              </button>
             </div>
           )}
           <p role="status" data-bad={status.bad}>
@@ -1190,7 +1257,7 @@ export function App() {
             onClose={() => setRun(null)}
           />
         )}
-        {machine.connected && !machine.busy && (
+        {machine.connected && !machine.busy && !card && (
           <MachinePanel
             unit={unit}
             state={machine}
@@ -1224,12 +1291,14 @@ export function App() {
           onValueChange={(value) => setTab(value as Tab)}
         >
           <Tabs.List className="tablist" aria-label={t('Setelan')}>
-            {(view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(([id, name, Icon]) => (
-              <Tabs.Trigger key={id} value={id}>
-                <Icon size={16} aria-hidden="true" />
-                {t(name)}
-              </Tabs.Trigger>
-            ))}
+            {(card ? [TABS[0], PRINT_TAB] : view === 'mockup' ? [SHIRT_TAB, ...TABS] : TABS).map(
+              ([id, name, Icon]) => (
+                <Tabs.Trigger key={id} value={id}>
+                  <Icon size={16} aria-hidden="true" />
+                  {t(name)}
+                </Tabs.Trigger>
+              ),
+            )}
           </Tabs.List>
           <Tabs.Content key={tab} className="settings" value={tab} tabIndex={-1}>
             {tab === 'shirt' && (
@@ -1281,7 +1350,24 @@ export function App() {
                 unit={unit}
               />
             )}
-            {tab === 'object' && !isLocked && selected?.svg && (
+            {tab === 'object' && !isLocked && selected?.photo && (
+              <PhotoPanel
+                key={selected.id}
+                object={selected}
+                design={design}
+                onReplace={(file) => replacePhoto(selected.id, file)}
+              />
+            )}
+            {tab === 'print' && card && (
+              <CardPanel
+                card={card}
+                onCard={design.changeCard}
+                settings={settings}
+                onSettings={changeSettings}
+                onTest={() => setPrinting('test')}
+              />
+            )}
+            {tab === 'object' && !isLocked && selected?.svg && !card && (
               <SvgPanel
                 key={selected.id}
                 id={selected.id}
@@ -1302,7 +1388,7 @@ export function App() {
                 onError={fail}
               />
             )}
-            {tab === 'object' && !isLocked && chosen.some((o) => o.text) && (
+            {tab === 'object' && !isLocked && !card && chosen.some((o) => o.text) && (
               <NameList
                 key={`names ${names.key}`}
                 texts={chosen.filter((o) => o.text)}
@@ -1323,11 +1409,11 @@ export function App() {
                 }}
               />
             )}
-            {tab !== 'shirt' && !(tab === 'object' && isLocked) && (
+            {tab !== 'shirt' && tab !== 'print' && !(tab === 'object' && isLocked) && (
               <Inspector
                 tab={tab}
                 isFromFront={isFromFront}
-                within={{ x: 0, y: 0, w: snapLines.x.end, h: snapLines.y?.end ?? null }}
+                within={card ? safeOf(card) : { x: 0, y: 0, w: snapLines.x.end, h: snapLines.y?.end ?? null }}
                 settings={settings}
                 onSettings={changeSettings}
                 design={design}
@@ -1392,7 +1478,7 @@ export function App() {
                     // It is in the printer now, not in the machine.
                     forgetSheet();
                   }
-                  setIsPrinting(true);
+                  setPrinting('design');
                 }}
               />
             )}
@@ -1439,7 +1525,26 @@ export function App() {
             )}
           </footer>
         )}
-        <footer hidden={view === 'mockup'}>
+        {card && (
+          <footer>
+            {notes.map(({ key, text }) => (
+              <p key={key} className="note">
+                {text}
+              </p>
+            ))}
+            {!printed.length && <p className="hint">{t('Belum ada yang dicetak di sisi ini.')}</p>}
+            <button
+              type="button"
+              className="strong wide"
+              disabled={!printed.length}
+              onClick={() => setPrinting('design')}
+            >
+              <Printer size={18} aria-hidden="true" />
+              {!card.hasBack ? t('Cetak kartu') : isBack ? t('Cetak sisi belakang') : t('Cetak sisi depan')}
+            </button>
+          </footer>
+        )}
+        <footer hidden={view === 'mockup' || !!card}>
           {job && (
             <dl className="stats">
               <div>
@@ -1671,7 +1776,23 @@ export function App() {
           </div>
         </footer>
       </aside>
-      {isPrinting && (
+      {printing && card && (
+        <PrintSheet
+          objects={printing === 'test' ? [] : active}
+          places={[ORIGIN]}
+          bleed={0}
+          mirror={false}
+          margin={0}
+          width={pageOf(card).w}
+          length={pageOf(card).h}
+          marks={[]}
+          paper={paperOf(card, paperPlaceOf(settings))}
+          onDone={() => setPrinting(null)}
+        >
+          {printing === 'test' && <CardTest card={card} />}
+        </PrintSheet>
+      )}
+      {printing && !card && (
         <PrintSheet
           objects={active}
           places={places}
@@ -1681,7 +1802,7 @@ export function App() {
           width={materialWidth}
           length={materialLength}
           marks={isPrinted && hasMarks ? [] : marks}
-          onDone={() => setIsPrinting(false)}
+          onDone={() => setPrinting(null)}
         />
       )}
     </div>

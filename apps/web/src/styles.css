@@ -511,6 +511,9 @@ h1 {
 .segments.views {
   grid-template-columns: repeat(3, auto);
 }
+.segments.views.two {
+  grid-template-columns: repeat(2, 1fr);
+}
 .views span {
   padding: 0 14px;
   white-space: nowrap;
@@ -630,9 +633,16 @@ h1 {
   background: var(--mat);
 }
 .thumbnail path {
-  fill: none;
   stroke: var(--blade);
   stroke-width: 1.25;
+}
+/* Paper is white in a dark theme too, and nothing of a card is cut. */
+.thumbnail[data-card="true"] {
+  background: #fff;
+}
+.thumbnail[data-card="true"] path {
+  stroke: #8a8f9a;
+  stroke-width: 0.75;
 }
 .name {
   align-self: end;
@@ -1238,6 +1248,11 @@ summary {
 }
 .settings details > * + * {
   margin-top: 12px;
+}
+input[type="range"] {
+  width: 100%;
+  margin: 6px 0;
+  accent-color: var(--strong);
 }
 fieldset {
   margin: 0;
