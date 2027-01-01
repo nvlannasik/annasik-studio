@@ -16,7 +16,8 @@ export const start = <T>(present: T): History<T> => ({ past: [], present, future
 
 export function commit<T>(h: History<T>, next: T, key: string | undefined, now: number): History<T> {
   if (next === h.present) return h;
-  const isSameStep = key !== undefined && key === h.key && now - h.at < PAUSE_MS;
+  // Every drag has a key of its own, so there a pause is only somebody looking.
+  const isSameStep = key !== undefined && key === h.key && (key.startsWith('drag ') || now - h.at < PAUSE_MS);
   const past = isSameStep ? h.past : [...h.past, h.present].slice(-MAX_STEPS);
   return { past, present: next, future: [], key, at: now };
 }

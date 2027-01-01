@@ -27,6 +27,12 @@ test('quick changes of the same thing are one step', () => {
   // Also right after an undo.
   expect(undo(commit(undo(h), 'x', 'text 1', 1300)).present).toBe('');
 });
+test('one drag is one step, however long it is held still', () => {
+  let h = commit(start(0), 1, 'drag 7', 0);
+  h = commit(h, 2, 'drag 7', 5000);
+  expect(undo(h).present).toBe(0);
+  expect(undo(commit(h, 3, 'drag 8', 5100)).present).toBe(2);
+});
 test('nothing changed is not a step', () => {
   const h = start('a');
   expect(commit(h, 'a', undefined, 0)).toBe(h);
