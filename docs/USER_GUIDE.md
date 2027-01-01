@@ -99,7 +99,7 @@ For a customer who has only a photo of the old sticker, or a drawing on paper. I
 3. Fill in the **Real width**. The height is guessed from the photo, and the guess is less good the more aslant the photo is, so measure the real one if you can.
 4. Click **Next**, and set the **Number of colors** that the original has, with its background.
 5. Turn off the colors you do not need, such as the paper, and pick clean ones for the others. White and black are made clean by themselves.
-6. Move **Compare with the photo** to see whether the shapes are right. If something is rough, click **Edit** and change it by hand, as described below.
+6. Move **Compare with the photo** to see whether the shapes are right. If something is rough, click **Edit**. There you can replace the letters with real text, and change the other shapes by hand. Both are described below.
 7. Click **Add to the design**.
 
 | Setting | Meaning |
@@ -110,7 +110,24 @@ For a customer who has only a photo of the old sticker, or a drawing on paper. I
 
 A drawing of one color is cut along all its lines, and one of several colors only around its outside. Change that at **Lines to cut**. **Download SVG** saves it with its colors, for another program.
 
-The result is only as good as the photo. Come close, hold the phone straight in front of it, and avoid a flash that shines back. Small letters come out a bit rough: write those again with **Add text**. Photos of people or with soft shades are not for this; add them as a picture.
+The result is only as good as the photo. Come close, hold the phone straight in front of it, and avoid a flash that shines back. Small letters come out a bit rough, so replace those with text. Photos of people or with soft shades are not for this; add them as a picture.
+
+#### Replace letters with text
+
+![An invented sign of which every line is text again, with the five fonts that look most like the selected line](images/trace-words.png)
+
+Traced letters are only shapes. As text they are sharp again, and you can change what they say.
+
+1. Click **Edit** while you trace a photo. For one that is in the design already, select it and click **Edit nodes**.
+2. With the **Select** tool, drag a box around all letters of one line.
+3. Under **Replace with text**, type what the line says, exactly as in the photo, and click **Find similar fonts**. Chrome and Edge ask whether the app may see the fonts on your computer. If you allow it, those are compared too. They do not leave your computer.
+4. The letters are replaced with the font that looks most like them, in the same size, width, place and color. Four other fonts are below it. Click one to see it in the same place.
+5. Check the words against the photo, above all phone numbers. The app does not read them, it only draws what you typed.
+
+- Do this for every line. Then click **Add to the design**, or **Save changes**. The shapes and the texts are one group, and each text can be changed like any other.
+- A line must be straight. If it is slanted or bent, first make the photo straight, with the round points in the middle of the sides. Words that go around a circle are not for this.
+- The app looks at the shape of the letters, so a font that is not on the computer is not found. It then shows the nearest ones. Install the font, or upload it in the **Text** panel, and try again.
+- On a sticker of several colors the text is printed and not cut. In a drawing of one color, its letters are cut.
 
 #### Change the shapes by hand
 
@@ -134,7 +151,7 @@ With nodes selected:
 | **Delete nodes** | The line stays about as it was, with fewer nodes |
 
 - Scroll to zoom in. Hold Space and drag to move the view.
-- Shift adds to what is selected. While you drag, it keeps the direction straight.
+- Shift adds to what is selected. While you drag, it keeps the direction straight. Dragging with Shift from a shape that is not selected draws a box around others that lie on it.
 - The arrow keys move what is selected by 0.1 mm, and with Shift by 1 mm.
 - **Undo** works for every step. If you go back and change the colors, all shapes are made again, and Undo brings yours back.
 - Two letters that grew together are one shape. Draw a thin shape in the color of the background over the place where they touch.
@@ -142,7 +159,7 @@ With nodes selected:
 
 ### Text
 
-Choose a bundled font, upload a TTF or OTF file, or use one from the computer. **Lines to cut** sets what is cut: the letters, the letters and an outline, or only the outline.
+Choose a bundled font, upload a TTF or OTF file, or use one from the computer. **Lines to cut** sets what is cut: the letters, the letters and an outline, or only the outline. **Letter width** makes the letters narrower or wider and leaves their height as it is.
 
 ### A list of names
 

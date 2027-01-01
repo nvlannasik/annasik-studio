@@ -82,9 +82,11 @@ Semua di `core` fungsi murni dengan unit test. Yang berat berjalan di Web Worker
 Tiap tahap bisa dipakai sendiri, dan ditunjukkan dulu sebelum lanjut.
 - [x] **Tahap 1, jiplak:** luruskan, warna, garis halus, masuk ke desain.
 - [x] **Tahap 2, edit titik:** pilih, titik, haluskan, luruskan garis, gambar (alatnya bernama Pena).
-- [ ] **Tahap 3, ganti tulisan:** lebar huruf, pencocokan font, ganti jadi teks.
+- [x] **Tahap 3, ganti tulisan:** lebar huruf, pencocokan font, ganti jadi teks.
 
 ## Belum terbukti
 - Foto dengan bayangan tajam di atas warna yang sama, dan foto dengan lebih dari dua warna.
-- Kecepatan mencocokkan ratusan font di browser. Percobaannya di Python.
 - Foto sangat buram dan tulisan sangat kecil: diperkirakan harus digambar ulang.
+- Font pada tulisan yang kecil dan buram: garisnya menebal di foto, jadi font yang lebih tebal bisa berada di urutan pertama.
+
+Sudah terbukti 1 Jan 2027: mencocokkan 540 font di Chrome butuh 5 sampai 10 detik di Mac Apple Silicon.
