@@ -90,7 +90,8 @@ export function layout(items: LayoutItem[], o: LayoutOptions, availableWidth: nu
     .filter((item) => !item.printOnly && !item.hidden)
     .flatMap((item) => placePaths(item, item.paths, o.mirror))
     // Small shapes (holes) are cut before what surrounds them, while the material is still held.
-    .map((path) => ({ path, area: areaOf(path) }))
+    // Rounded, or the noise of adding up would shuffle shapes of the same size: those keep the order of the objects.
+    .map((path) => ({ path, area: Math.round(areaOf(path) * 1e3) }))
     .sort((a, b) => a.area - b.area)
     .map((sorted) => sorted.path);
 

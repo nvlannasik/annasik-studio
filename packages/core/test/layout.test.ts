@@ -46,6 +46,32 @@ test('each object has its own place, size and turn', () => {
   expect(bounds([large!])).toEqual({ x: 5, y: 5, w: 20, h: 40 });
 });
 
+test('shapes of the same size are cut in the order of the objects, each hole still before its outline', () => {
+  const round = (r: number): Path => ({
+    closed: true,
+    pts: Array.from({ length: 40 }, (_, i) => {
+      const a = (i / 20) * Math.PI;
+      return [30 + r * Math.cos(a), 20 + 0.6 * r * Math.sin(a)] as [number, number];
+    }),
+  });
+  // Nine stickers in rows of two, at places where adding them up leaves noise in the area.
+  const places = Array.from({ length: 9 }, (_, i) => ({
+    across: 15.3 + (i % 2) * 89.1,
+    along: 20.7 + Math.floor(i / 2) * 57.3,
+  }));
+  const stickers = places.map((place) =>
+    item({ paths: [round(20), round(5)], width: 53.5, height: 85.1, rotate: 90, ...place }),
+  );
+  const middles = layout(stickers, { ...plain, margin: 0 }, 500).map((path) => {
+    const { x, y, w, h } = bounds([path]);
+    return [x + w / 2, y + h / 2];
+  });
+  const wanted = places.map(({ across, along }) =>
+    [across + 85.1 / 2, along + 53.5 / 2].map((mm) => expect.closeTo(mm, 3)),
+  );
+  expect(middles).toEqual([...wanted, ...wanted]);
+});
+
 test('copies repeat all objects together', () => {
   const items = [item(), item({ across: 15 })];
   const paths = layout(items, { ...plain, copies: 3 }, 65);
