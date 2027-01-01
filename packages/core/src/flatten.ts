@@ -85,17 +85,24 @@ export function flatten({ data, width, height }: Pixels, frame: PhotoFrame, w: n
 
 /** The light is measured in this many places along the longest side... */
 const PLACES = 100;
-/** ...and is that of the lightest place within so many of them. Ink can be twice as wide before it counts as shadow. */
+/** ...and is that of the lightest place within so many of them. So thin lines are no shadow, whatever their color. */
 const REACH = 4;
 /** The lightest part of a place, because there may be ink in the rest. */
 const LIGHTEST = 0.25;
+/**
+ * A shadow leaves at least this share of the light, and takes about as much of every color. All else is ink.
+ * ponytail: so a wide area of gray ink counts as shadow and gets hollow. Then the user can turn this off.
+ */
+const SHADOW = { light: 0.35, tint: 0.2 };
+/** This share of the places is lighter than what paper is compared with. */
+const BEST = 0.1;
 
-/** Takes the shadows off light paper, and its tint. Large dark areas become light too, so this is only for paper. */
+/** Takes the shadows off light paper, and its tint. Gray areas become light too, so this is only for paper. */
 export function evenLight({ data, width, height }: Pixels): Pixels {
   const size = Math.max(2, Math.ceil(Math.max(width, height) / PLACES));
   const [w, h] = [Math.ceil(width / size), Math.ceil(height / size)];
-  const light = [0, 1, 2].map((channel) => {
-    let places: Float32Array = new Float32Array(w * h);
+  const lightest = [0, 1, 2].map((channel) => {
+    const places: Float32Array = new Float32Array(w * h);
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const values: number[] = [];
@@ -103,9 +110,13 @@ export function evenLight({ data, width, height }: Pixels): Pixels {
           for (let x = i * size; x < Math.min(width, (i + 1) * size); x++)
             values.push(data[(y * width + x) * 4 + channel]!);
         values.sort((a, b) => b - a);
-        const lightest = values.slice(0, Math.ceil(values.length * LIGHTEST));
-        places[j * w + i] = lightest.reduce((a, b) => a + b, 0) / lightest.length;
+        places[j * w + i] = mean(...values.slice(0, Math.ceil(values.length * LIGHTEST)));
       }
+    return places;
+  });
+  const isInk = inkOf(lightest, w, h);
+  const light = lightest.map((found) => {
+    let places = filledIn(found, isInk, w, h);
     for (const [reach, join] of [
       [REACH, Math.max],
       [REACH, Math.min],
@@ -136,6 +147,34 @@ export function evenLight({ data, width, height }: Pixels): Pixels {
   return { data: out, width, height };
 }
 const mean = (...values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+/** 1 for every place where ink covers the paper, or comes so near that it makes it darker. */
+function inkOf(channels: Float32Array[], w: number, h: number): Float32Array {
+  const paper = channels.map((places) => places.toSorted()[Math.floor(places.length * (1 - BEST))] || 1);
+  const isInk = channels[0]!.map((_, i) => {
+    const shares = channels.map((places, channel) => places[i]! / paper[channel]!);
+    const least = Math.min(...shares);
+    return Number(least < SHADOW.light || Math.max(...shares) - least > SHADOW.tint);
+  });
+  const wider = around(isInk, w, h, 1, Math.max);
+  return wider.includes(0) ? wider : isInk;
+}
+
+/** Under ink the light is like that around it. */
+function filledIn(places: Float32Array, isInk: Float32Array, w: number, h: number): Float32Array {
+  let known = isInk.map((ink) => 1 - ink);
+  let sums = places.map((value, i) => value * known[i]!);
+  while (known.includes(0)) {
+    const [total, count] = [sums, known].map((of) => around(of, w, h, 1, mean)) as [
+      Float32Array,
+      Float32Array,
+    ];
+    if (!count.some(Boolean)) return places;
+    sums = sums.map((value, i) => (known[i] ? value : count[i] ? total[i]! / count[i]! : 0));
+    known = known.map((is, i) => is || Number(count[i]! > 0));
+  }
+  return sums;
+}
 
 /** Every value joined with those around it, first along the rows and then along the columns. */
 function around(

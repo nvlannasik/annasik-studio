@@ -108,13 +108,21 @@ describe('the light on a sheet of paper', () => {
   const [width, height] = [600, 400];
   const isLine = (x: number, y: number) => Math.abs(Math.hypot(x - 300, y - 200) - 120) < 9;
   const isRed = (x: number, y: number) => x > 380 && x < 560 && Math.abs(y - 60) < 9;
+  const isFilled = (x: number, y: number) => Math.abs(x - 300) < 90 && Math.abs(y - 200) < 60;
   /** Ink on yellowish paper. The right side lies in the shadow of a hand. */
-  function drawing(paper = [236, 232, 222]) {
+  function drawing(paper = [236, 232, 222], filled?: number[]) {
     const data = new Uint8ClampedArray(width * height * 4).fill(255);
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++) {
         const shade = 1 - 0.55 / (1 + Math.exp(-(x - 330) / 12));
-        const color = isLine(x, y) ? [35, 35, 42] : isRed(x, y) ? [190, 40, 35] : paper;
+        const color =
+          filled && isFilled(x, y)
+            ? filled
+            : isLine(x, y)
+              ? [35, 35, 42]
+              : isRed(x, y)
+                ? [190, 40, 35]
+                : paper;
         color.forEach((c, i) => {
           data[(y * width + x) * 4 + i] = c * shade + ((x * 7 + y * 13 + i * 5) % 9) - 4;
         });
@@ -133,6 +141,25 @@ describe('the light on a sheet of paper', () => {
         if (labels[y * width + x] !== expected) wrong++;
       }
     expect(wrong / labels.length).toBeLessThan(0.01);
+  });
+  test.each([
+    ['black', [35, 35, 42]],
+    ['red', [190, 40, 35]],
+    ['light blue', [110, 170, 225]],
+    ['yellow', [240, 205, 60]],
+  ])('a large area of %s ink stays full', (_, ink) => {
+    const { palette, labels } = separate(softened(evenLight(drawing(undefined, ink))), {
+      count: 4,
+      scale: 0.25,
+    });
+    const middle = labels[200 * width + 300];
+    expect(palette[middle! - 1]).not.toBe(palette[0]);
+    let hollow = 0;
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) if (isFilled(x, y) && labels[y * width + x] === 1) hollow++;
+    expect(hollow / (179 * 119)).toBeLessThan(0.02);
+    // And the shadow beside it is still gone.
+    expect(labels[200 * width + 560]).toBe(1);
   });
   test('only matters for what is drawn on paper', () => {
     expect(isOnPaper(drawing())).toBe(true);
