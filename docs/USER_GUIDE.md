@@ -150,7 +150,8 @@ With nodes selected:
 | **Make straight** | Makes one straight line between the first and the last node that you selected |
 | **Delete nodes** | The line stays about as it was, with fewer nodes |
 
-- Scroll to zoom in. Hold Space and drag to move the view.
+- Double-click a node to make it smooth, and again to make it sharp.
+- Scroll to move the view up, down, left, and right, or hold Space and drag. To zoom, pinch on the trackpad, scroll while you hold Cmd (Ctrl on Windows), or use the buttons at the bottom left.
 - Shift adds to what is selected. While you drag, it keeps the direction straight. Dragging with Shift from a shape that is not selected draws a box around others that lie on it.
 - The arrow keys move what is selected by 0.1 mm, and with Shift by 1 mm.
 - **Undo** works for every step. If you go back and change the colors, all shapes are made again, and Undo brings yours back.

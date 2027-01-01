@@ -1135,12 +1135,14 @@ export const en = {
     'Click a shape to select it, or drag a box around several.',
   'Klik bentuk yang mau dirapikan. Titiknya lalu terlihat.':
     'Click the shape that you want to change. Then its nodes appear.',
-  'Klik titik, atau tarik kotak di sekeliling beberapa titik. Klik garisnya untuk menambah titik.':
-    'Click a node, or drag a box around several. Click the line to add one.',
+  'Klik titik untuk memilihnya, atau tarik kotak di sekeliling beberapa titik. Klik dua kali pada titik mengubahnya jadi halus atau lancip. Klik garisnya untuk menambah titik.':
+    'Click a node to select it, or drag a box around several. A double click on a node makes it smooth or sharp. Click the line to add one.',
   'Klik untuk titik lancip, tarik untuk titik halus. Klik titik pertama, atau tekan Enter, untuk menutup bentuknya. Esc membatalkannya.':
     'Click for a sharp node, drag for a smooth one. Click the first node, or press Enter, to close the shape. Esc gives it up.',
-  'Gulir untuk memperbesar. Tahan Spasi lalu tarik untuk menggeser pandangan. Tombol panah menggeser yang dipilih 0,1 mm, dengan Shift 1 mm.':
-    'Scroll to zoom. Hold Space and drag to move the view. The arrow keys move what is selected by 0.1 mm, with Shift by 1 mm.',
+  'Gulir untuk menggeser pandangan ke atas, bawah, kiri, dan kanan, atau tahan Spasi lalu tarik. Untuk memperbesar, cubit trackpad atau gulir sambil menahan {key}.':
+    'Scroll to move the view up, down, left and right, or hold Space and drag. To zoom, pinch on the trackpad, or scroll while you hold {key}.',
+  'Tombol panah menggeser yang dipilih 0,1 mm, dengan Shift 1 mm.':
+    'The arrow keys move what is selected by 0.1 mm, with Shift by 1 mm.',
   'Titik kotak adalah sudut lancip, titik bulat halus. Gagang di kiri dan kanan titik mengatur lengkungannya.':
     'A square node is a sharp corner, a round one is smooth. The handles on both sides of a node set how the line bends.',
   'Tombol cepat: V untuk Pilih, A untuk Titik, P untuk Pena.':

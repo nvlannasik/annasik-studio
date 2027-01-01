@@ -225,6 +225,45 @@ test('a rough line is made straight, and a whole shape smooth', async ({ page })
   await expect(page.getByText('Tidak ada lagi yang bisa dihaluskan di sini.')).toBeHidden();
 });
 
+test('a double click makes a node smooth, and the next one makes it sharp again', async ({ page }) => {
+  await openEditor(page, await signPhoto(page));
+  await tool(page, 'Titik');
+  await click(page, 75, 40);
+  const bar = shapes(page).nth(2);
+  const box = await bar.getAttribute('d');
+  const dot = nodes(page).filter({ has: page.locator('circle:not(.touch)') });
+  await expect(dot).toHaveCount(0);
+  const twice = async (x: number, y: number) => page.mouse.dblclick(...(await spot(page, x, y)));
+  await twice(60, 30);
+  await expect(dot).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: 'Halus' })).toBeChecked();
+  await expect(bar).not.toHaveAttribute('d', box!);
+  await twice(60, 30);
+  await expect(dot).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Lancip' })).toBeChecked();
+  // Each is one step.
+  await undo(page);
+  await expect(dot).toHaveCount(1);
+  await undo(page);
+  await expect(bar).toHaveAttribute('d', box!);
+
+  // Of several nodes only the one that is clicked. The others stay picked.
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(page.getByText('Titik yang dipilih: 4.')).toBeVisible();
+  await twice(90, 50);
+  await expect(dot).toHaveCount(1);
+  await expect(page.getByText('Titik yang dipilih: 4.')).toBeVisible();
+  await undo(page);
+
+  // On the line it adds one node, as a single click does. Moving a node twice in a row changes only its place.
+  await twice(75, 30);
+  await expect(nodes(page)).toHaveCount(5);
+  await expect(dot).toHaveCount(0);
+  await drag(page, [60, 30], [62, 32]);
+  await drag(page, [62, 32], [60, 30]);
+  await expect(dot).toHaveCount(0);
+});
+
 test('a new shape is drawn node by node', async ({ page }) => {
   await openEditor(page, await signPhoto(page));
   await tool(page, 'Pena');
@@ -299,11 +338,47 @@ test('the keyboard alone can pick and move a node', async ({ page }) => {
   await expect(nodes(page).first()).not.toHaveAttribute('transform', before!);
 });
 
+test('scrolling moves the view every way, and with a key or a pinch it zooms', async ({ page }) => {
+  await openEditor(page, await signPhoto(page));
+  const whole = await spot(page, 50, 30);
+  await page.mouse.move(...whole);
+  // Everything is in view, so there is nothing to scroll to.
+  await page.mouse.wheel(80, 80);
+  await page.waitForTimeout(200);
+  expect(await spot(page, 50, 30)).toEqual(whole);
+
+  await button(page, 'Perbesar').click();
+  await button(page, 'Perbesar').click();
+  await page.mouse.move(...whole);
+  const size = async () => (await spot(page, 60, 30))[0] - (await spot(page, 50, 30))[0];
+  const [start, large] = [await spot(page, 50, 30), await size()];
+  const place = async () => (await spot(page, 50, 30)).map((n, i) => Math.round(n - start[i]!));
+  await page.mouse.wheel(0, 90);
+  await expect.poll(place).toEqual([0, -90]);
+  await page.mouse.wheel(70, -130);
+  await expect.poll(place).toEqual([-70, 40]);
+  expect(await size()).toBeCloseTo(large, 1);
+  // Not past the edge of the drawing, and from there straight back.
+  await page.mouse.wheel(-5000, -5000);
+  await expect.poll(async () => (await place())[1]!).toBeGreaterThan(100);
+  await page.waitForTimeout(200);
+  const [x, y] = await place();
+  await page.mouse.wheel(60, 50);
+  await expect.poll(place).toEqual([x! - 60, y! - 50]);
+
+  await page.keyboard.down('ControlOrMeta');
+  await page.mouse.wheel(0, -20);
+  await page.keyboard.up('ControlOrMeta');
+  await expect.poll(size).toBeGreaterThan(large * 1.02);
+});
+
 test('zooming in keeps the place under the pointer, and the view can be moved', async ({ page }) => {
   await openEditor(page, await signPhoto(page));
   const at = await spot(page, 75, 40);
   await page.mouse.move(...at);
+  await page.keyboard.down('Meta');
   await page.mouse.wheel(0, -600);
+  await page.keyboard.up('Meta');
   // The browser tells the place of a wheel in whole pixels.
   await expect.poll(async () => Math.abs((await spot(page, 75, 40))[0] - at[0])).toBeLessThan(3);
   const far = await spot(page, 90, 50);

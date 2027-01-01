@@ -31,7 +31,7 @@ import {
   withHoles,
 } from './edits';
 import { RangeField } from './fields';
-import { IconButton } from './IconButton';
+import { IconButton, shortcut } from './IconButton';
 import { Info } from './Info';
 import { type Text, t } from './i18n';
 import type { Edited, TracedText } from './traced';
@@ -139,6 +139,8 @@ export function ShapeEditor({
   const held = useRef<Held | null>(null);
   /** Tells one drag from the next. */
   const drags = useRef(0);
+  /** The nodes of the last two presses. The browser only tells that there was a double click, not on what. */
+  const presses = useRef<(NodeKey | undefined)[]>([]);
 
   // ---- Shapes and nodes are known by their numbers, which are others after an undo. ----
   const own = useRef(edited);
@@ -184,16 +186,25 @@ export function ShapeEditor({
   };
   const zoomNow = useRef(zoom);
   zoomNow.current = zoom;
+  /** In pixels. Where everything is in view there is nowhere to go. */
+  const pan = ([dx, dy]: Point) =>
+    setSeen(
+      (v) => v && keepInside({ ...v, start: v.start + dx / v.s, from: v.from + dy / v.s }, room, end, true),
+    );
+  const panNow = useRef(pan);
+  panNow.current = pan;
   // Not onWheel: React listens passively.
   useEffect(() => {
     const board = svg.current!;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      // What is held would jump.
+      if (held.current) return;
+      if (!e.ctrlKey && !e.metaKey) return panNow.current([e.deltaX, e.deltaY]);
       const box = board.getBoundingClientRect();
-      zoomNow.current(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), [
-        e.clientX - box.left,
-        e.clientY - box.top,
-      ]);
+      // Pinching on a trackpad arrives as a wheel with ctrlKey, in small steps. A real wheel has large ones.
+      const by = e.ctrlKey ? Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : e.deltaY * 0.0015;
+      zoomNow.current(Math.exp(-by), [e.clientX - box.left, e.clientY - box.top]);
     };
     board.addEventListener('wheel', onWheel, { passive: false });
     return () => board.removeEventListener('wheel', onWheel);
@@ -376,6 +387,7 @@ export function ShapeEditor({
       '[data-node], [data-handle], [data-line], [data-shape], [data-text]',
     );
     const { node, handle, line, shape, text } = part?.dataset ?? {};
+    presses.current = [presses.current.at(-1), e.shiftKey ? undefined : node];
     if (handle !== undefined) {
       const which = part!.dataset.which === 'before' ? 'before' : 'after';
       held.current = { what: 'handle', start, key, from: shapes, node: handle, which };
@@ -442,11 +454,13 @@ export function ShapeEditor({
     } else if (h.what === 'shapes') {
       if (!isClick || shapes !== h.from) put(moveShapes(h.from, h.picked, by), h.key);
     } else if (h.what === 'nodes') {
-      if (!isClick || shapes !== h.from)
-        put(
-          changeCurves(h.from, h.picked, (curve, picked) => moveNodes(curve, picked, by)),
-          h.key,
-        );
+      if (isClick && shapes === h.from) return;
+      // Two drags right after each other are no double click.
+      presses.current = [];
+      put(
+        changeCurves(h.from, h.picked, (curve, picked) => moveNodes(curve, picked, by)),
+        h.key,
+      );
     } else {
       const [s, c, n] = placesIn(h.node);
       const from = h.from[s]!.curves[c]![n]![h.which];
@@ -457,6 +471,14 @@ export function ShapeEditor({
         h.key,
       );
     }
+  }
+  /** From sharp to smooth and back, without going to the buttons. */
+  function onDoubleClick() {
+    const [first, second] = presses.current;
+    if (tool !== 'node' || second === undefined || first !== second) return;
+    const turn = (curve: Curve, picked: ReadonlySet<number>) =>
+      setSmooth(curve, picked, !curve[placesIn(second)[2]]!.isSmooth);
+    put(changeCurves(shapes, [second], turn));
   }
   function onPointerUp(e: PointerEvent) {
     const h = held.current;
@@ -520,6 +542,7 @@ export function ShapeEditor({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
+          onDoubleClick={onDoubleClick}
           onPointerCancel={() => {
             held.current = null;
             setMarquee(null);
@@ -674,9 +697,11 @@ export function ShapeEditor({
             <Info topic={t('Rapikan')}>
               <p>
                 {t(
-                  'Gulir untuk memperbesar. Tahan Spasi lalu tarik untuk menggeser pandangan. Tombol panah menggeser yang dipilih 0,1 mm, dengan Shift 1 mm.',
+                  'Gulir untuk menggeser pandangan ke atas, bawah, kiri, dan kanan, atau tahan Spasi lalu tarik. Untuk memperbesar, cubit trackpad atau gulir sambil menahan {key}.',
+                  { key: shortcut('').trim() },
                 )}
               </p>
+              <p>{t('Tombol panah menggeser yang dipilih 0,1 mm, dengan Shift 1 mm.')}</p>
               <p>
                 {t(
                   'Titik kotak adalah sudut lancip, titik bulat halus. Gagang di kiri dan kanan titik mengatur lengkungannya.',
@@ -741,7 +766,7 @@ export function ShapeEditor({
             ) : !nodes.length ? (
               <p className="hint">
                 {t(
-                  'Klik titik, atau tarik kotak di sekeliling beberapa titik. Klik garisnya untuk menambah titik.',
+                  'Klik titik untuk memilihnya, atau tarik kotak di sekeliling beberapa titik. Klik dua kali pada titik mengubahnya jadi halus atau lancip. Klik garisnya untuk menambah titik.',
                 )}
               </p>
             ) : (
