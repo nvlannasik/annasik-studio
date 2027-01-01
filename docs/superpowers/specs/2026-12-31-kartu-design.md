@@ -93,10 +93,21 @@ Untuk kartu yang permukaannya tidak bisa menerima tinta inkjet, misalnya kartu e
 - Semua teks baru dalam Bahasa Indonesia dan Inggris. `USER_GUIDE.md` dan `ARCHITECTURE.md` diperbarui di setiap tahap.
 
 ## Belum terbukti
-Printernya belum ada, dan manual Epson belum terbaca langsung (situsnya menolak dibuka otomatis). Dari ringkasan pencarian: kartu PVC 54 x 86 mm setebal 0,76 mm, baki dua slot, tepi kosong 3 mm kecuali borderless, dan borderless bisa mengotori baki.
+Printernya belum dibeli. Dari panduan Epson L8050 (NPD7047-04 EN, PDF dari Noval, dibaca 1 Jan 2027):
+
+- Kartu PVC 54 x 86 mm setebal 0,76 mm (hal. 32 dan 33). Bakinya punya dua slot bersebelahan, dan kedua kartu berdiri tegak. Kartu dipasang di slot 1, slot 2, atau keduanya, "according to the print data" (hal. 34).
+- Dari program lain: Paper Source "Disc/ID Card Tray", Paper Type "PVC ID Card (Borders)" atau "PVC ID Card (Borderless)" (hal. 55). Dengan Borders ada tepi kosong 3 mm di semua sisi (hal. 152). Borderless bisa mengotori baki (hal. 33).
+- Baki baru dimasukkan setelah data dikirim dan lampunya menyala, dan harus dikeluarkan setelah selesai. Kalau tertinggal, baki bisa menabrak kepala cetak (hal. 33 sampai 36).
+- Kartu dikeringkan paling sedikit 24 jam (hal. 33).
+- Di Mac, menu Print Settings hanya ada kalau driver Epson terpasang benar (hal. 140).
+- Kertas A4: tepi kosong 3 mm, dan mutunya bisa turun di sekitar 4 cm pertama dan terakhir (hal. 151). Tanda cetak app mulai 5 mm dari tepi, jadi muat, tetapi semuanya ada di daerah itu.
+- Kertas stiker tidak ada di daftar kertas yang didukung, dan "papers that have stickers" termasuk yang dilarang (hal. 145). Kertas transfer Epson Iron-On Cool Peel didukung, satu lembar sekali muat, dengan jenis Plain paper (hal. 26 dan 144).
+
+Panduan itu tidak menyebut ukuran kertas yang dipilih untuk dua kartu, cara dua halaman dibagi ke dua slot, maupun ukuran bakinya.
 
 - Apakah Chrome di Mac bisa memilih ukuran kartu dan baki lewat dialog cetak, dan ke arah mana kartunya. Kalau tidak, jalannya lewat PDF.
-- Apakah beberapa halaman bisa dicetak berurutan, padahal bakinya hanya memuat dua kartu.
+- Apakah dua halaman seukuran kartu mengisi slot 1 dan 2 dalam satu kali masuk, dan apakah halaman berikutnya meminta baki diisi lagi. Kalau driver meminta satu halaman berisi dua kartu, app butuh susunan "2 kartu per baki" dengan ukuran baki yang diukur dulu.
+- Apakah kertas stiker A4 masuk dengan lancar.
 - Apakah kartu e-money yang dibeli Noval menerima tinta inkjet.
 - Apakah stiker 0,5 mm lebih kecil cukup rapi, dan apakah kartunya masih terbaca setelah ditempeli.
 
