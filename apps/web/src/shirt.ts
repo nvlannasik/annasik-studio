@@ -16,6 +16,8 @@ export interface Art {
   /** In mm. */
   width: number;
   height: number;
+  /** The shirt shows through it, so white is the color of the shirt. */
+  isClear: boolean;
 }
 /** Of each side of the shirt. null where there is nothing in color. */
 export interface Arts {
@@ -197,14 +199,19 @@ export function jpgOf(picture: HTMLCanvasElement): Uint8Array {
 
 const rgbOf = (color: string) =>
   [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
+/** From 0 for black to 1 for white. */
+export const lightnessOf = (color: string) => {
+  const [r, g, b] = rgbOf(color);
+  return (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+};
 
 /** `scale` is the size of a pixel in mm. Without the empty space around it, or its size and place would be wrong. */
-function artFrom(image: ImageData, scale: number): Art | null {
+function artFrom(image: ImageData, scale: number, isClear = false): Art | null {
   const box = visibleBox(image);
   if (!box) return null;
   const { canvas, g } = canvasOf(box.w, box.h);
   g.putImageData(image, -box.x, -box.y);
-  return { picture: canvas, width: box.w * scale, height: box.h * scale };
+  return { picture: canvas, width: box.w * scale, height: box.h * scale, isClear };
 }
 
 /** The colors that are cut, on one side. The others are left out, so the shirt shows there. */
@@ -229,6 +236,7 @@ export function useArts(
   { shown, mirror, layers: { skipped } }: Pick<Design, 'shown' | 'mirror' | 'layers'>,
   isOn: boolean,
   split: ColorLayers['picture'] | undefined,
+  isClear: boolean,
   onError: (e: unknown) => void,
 ): Arts {
   const report = useRef(onError);
@@ -249,7 +257,7 @@ export function useArts(
               objects.filter((o) => (o.onBack === true) === isBack),
               mirror,
             );
-            return design && artFrom(design.pixels, design.scale);
+            return design && artFrom(design.pixels, design.scale, isClear);
           }),
         );
         if (!isGone) setDrawn({ front: front!, back: back! });
@@ -261,7 +269,7 @@ export function useArts(
       isGone = true;
       clearTimeout(timer);
     };
-  }, [isOn, isSplit, objects, mirror]);
+  }, [isOn, isSplit, objects, mirror, isClear]);
   const layered = useMemo(
     () =>
       isOn && split
@@ -355,9 +363,12 @@ export function drawPrint(
   normal: number,
   art: ImageData,
   at: Point,
+  isClear: boolean,
 ) {
-  const print = printOn(cloth, normal, art, at);
+  const print = printOn(cloth, normal, art, at, isClear);
   const { canvas, g: own } = canvasOf(print.pixels.width, print.pixels.height);
   own.putImageData(imageOf(print.pixels), 0, 0);
+  g.globalCompositeOperation = isClear ? 'multiply' : 'source-over';
   g.drawImage(canvas, ...print.at);
+  g.globalCompositeOperation = 'source-over';
 }

@@ -3,7 +3,7 @@ import { PenLine, Printer } from 'lucide-react';
 import { CheckField, LengthField } from './fields';
 import { Info } from './Info';
 import { t } from './i18n';
-import { type Change, canPrintCut, isPrintCut, type Settings } from './settings';
+import { type Change, canPrintCut, isPrintCut, isTransfer, type Settings } from './settings';
 
 interface PrintCutProps {
   settings: Settings;
@@ -63,6 +63,11 @@ export function PrintCut({
             )}
           </p>
           <p>{t('Beri garis tepi 2 mm pada gambar, supaya selisih kecil tidak terlihat.')}</p>
+          <p>
+            {t(
+              'Kertas transfer ada dua macam. Yang untuk kain terang ditempel dengan gambar menghadap ke bawah, jadi dicerminkan. Yang untuk kain gelap ditempel menghadap ke atas, jadi tidak. Ikuti suhu dan waktu press di kemasannya.',
+            )}
+          </p>
         </Info>
       </div>
       <fieldset disabled={!canPrintCut(s)}>
@@ -122,11 +127,18 @@ export function PrintCut({
                   ? t(
                       'Dicetak tanpa tanda, karena tanda lama yang dipakai. Ketepatannya bergantung pada cara printer menarik kertas.',
                     )
-                  : t('Cetak dengan skala 100%, di kertas stiker yang akan dipotong.')
+                  : t('Cetak dengan skala 100%, di lembar yang akan dipotong.')
                 : s.printMarks
                   ? t('Tanda + ikut dicetak, jadi lembar ini bisa dipotong nanti. Pilih skala 100%.')
                   : t('Tanpa tanda, jadi tidak bisa dipotong mengikuti cetakan. Pilih skala 100%.'))}
           </p>
+          {isTransfer(s.kind) && (
+            <p className="hint">
+              {t(
+                'Jangan nyalakan Flip Horizontal di printer. Cermin diatur di app ini, supaya tanda dan garis potongnya tetap cocok. Masukkan kertas transfer satu per satu.',
+              )}
+            </p>
+          )}
         </>
       )}
       {isPrintCut(s) && (

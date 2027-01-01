@@ -5,7 +5,7 @@ import { CheckField, LengthField, NumberField } from './fields';
 import { Info } from './Info';
 import { t } from './i18n';
 import type { LengthUnit } from './settings';
-import { type Art, readShirtPhoto } from './shirt';
+import { type Art, lightnessOf, readShirtPhoto } from './shirt';
 import { withUnit } from './text';
 import type { Design, ShirtSide } from './useDesign';
 
@@ -17,6 +17,8 @@ interface MockupPanelProps {
   isBack: boolean;
   onSide: (isBack: boolean) => void;
   art: Art | null;
+  /** The shirt shows through what is printed. */
+  isClear: boolean;
   unit: LengthUnit;
   is3d: boolean;
   on3d: (is3d: boolean) => void;
@@ -32,6 +34,8 @@ interface MockupPanelProps {
 }
 
 const COLORS = ['#1b1b1e', '#f2f2ef', '#8d9094', '#1f2f4f', '#a3202c', '#2f5d4f', '#d9b98c'];
+/** What is darker dulls the colors of a clear print. Gray is, tan is not. */
+const LIGHT = 0.6;
 const percent = (part: number) => Math.round(part * 1000) / 10;
 
 export function MockupPanel({
@@ -41,6 +45,7 @@ export function MockupPanel({
   isBack,
   onSide,
   art,
+  isClear,
   unit,
   is3d,
   on3d,
@@ -279,6 +284,16 @@ export function MockupPanel({
                   })
                 : t('Beri warna pada objek di tab Objek, atau tambahkan gambar.')}
         </p>
+        {isClear && (
+          <p className="hint">
+            {t('Kertas ini hampir bening. Putih di desain terlihat sebagai warna kaos.')}
+          </p>
+        )}
+        {isClear && !photo && lightnessOf(color) < LIGHT && (
+          <p className="problem">
+            {t('Di kaos ini warnanya akan kusam. Pakai kertas transfer untuk kain gelap.')}
+          </p>
+        )}
         {art && unpainted && (
           <p className="hint">
             {t('{name} belum diberi warna, jadi tidak terlihat di kaos.', { name: unpainted })}

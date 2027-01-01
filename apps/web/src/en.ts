@@ -42,6 +42,10 @@ export const en = {
     'Measure your shirt from side to side just below the sleeves, and enter it at Shirt width. Sizes S, M, and L differ between brands.',
   'Warna di layar tidak sama persis dengan warna kaos dan polyflex.':
     'Colors on the screen are not exactly those of the shirt and the vinyl.',
+  'Kertas ini hampir bening. Putih di desain terlihat sebagai warna kaos.':
+    'This paper is nearly clear. White in the design looks like the color of the shirt.',
+  'Di kaos ini warnanya akan kusam. Pakai kertas transfer untuk kain gelap.':
+    'With this paper, the colors will look dull on this shirt. Use transfer paper for dark fabric.',
   'Warna kaos': 'Shirt color',
   'Warna lain': 'Another color',
   'Lebar kaos': 'Shirt width',
@@ -279,6 +283,8 @@ export const en = {
   Vinyl: 'Vinyl',
   'Stiker hasil print': 'Printed stickers',
   Polyflex: 'Heat transfer vinyl (polyflex)',
+  'Kertas transfer, kain terang': 'Transfer paper, light fabric',
+  'Kertas transfer, kain gelap': 'Transfer paper, dark fabric',
   'Ukuran bahan': 'Material size',
   'Ukuran sendiri': 'Custom size',
   Lembaran: 'Sheets',
@@ -323,16 +329,16 @@ export const en = {
     'Fill the sheet makes as many copies as fit on the sheet.',
   'Kotak weeding memudahkan mengupas sisa vinyl. Kotaknya dipotong paling akhir.':
     'A weeding box makes it easier to peel off the waste vinyl. It is cut last.',
-  'Cermin membalik seluruh desain kiri-kanan. Nyalakan untuk polyflex, karena dipotong dari sisi belakang.':
-    'Mirror swaps left and right of the whole design. Turn it on for heat transfer vinyl, because that is cut from the back.',
+  'Cermin membalik seluruh desain kiri-kanan. Nyalakan untuk polyflex, yang dipotong dari sisi belakang, dan untuk kertas transfer kain terang, yang ditempel dengan gambar menghadap ke bawah.':
+    'Mirror swaps left and right of the whole design. Turn it on for heat transfer vinyl, which is cut from the back, and for transfer paper for light fabric, which is pressed face down.',
   Jumlah: 'Copies',
   buah: 'pcs',
   'Jarak antar-stiker': 'Sticker gap',
   'Susun hemat': 'Pack tightly',
   'Penuhi lembar': 'Fill the sheet',
   'Hanya untuk bahan lembaran': 'Only for sheets',
-  'Cermin seluruh desain (wajib untuk polyflex)':
-    'Mirror the whole design (required for heat transfer vinyl)',
+  'Cermin seluruh desain': 'Mirror the whole design',
+  'Cermin seluruh desain (wajib untuk bahan ini)': 'Mirror the whole design (required for this material)',
   'Kotak weeding di sekeliling desain': 'Weeding box around the design',
   'Lembar dipenuhi. Bagian yang lepas dari roller dibiarkan kosong.':
     'The sheet is full. The part that leaves the rollers was left empty.',
@@ -367,6 +373,12 @@ export const en = {
   'Lembar cetak': 'Printed sheet',
   'Dicetak tanpa tanda, karena tanda lama yang dipakai. Ketepatannya bergantung pada cara printer menarik kertas.':
     'Printed without marks, because the old ones are used. How precise it is depends on how the printer feeds the paper.',
+  'Cetak dengan skala 100%, di lembar yang akan dipotong.':
+    'Print at scale 100%, on the sheet that will be cut.',
+  'Jangan nyalakan Flip Horizontal di printer. Cermin diatur di app ini, supaya tanda dan garis potongnya tetap cocok. Masukkan kertas transfer satu per satu.':
+    'Do not turn on Flip Horizontal for the printer. Mirroring is done in this app, so the marks and the cut lines still match. Load transfer paper one sheet at a time.',
+  'Kertas transfer ada dua macam. Yang untuk kain terang ditempel dengan gambar menghadap ke bawah, jadi dicerminkan. Yang untuk kain gelap ditempel menghadap ke atas, jadi tidak. Ikuti suhu dan waktu press di kemasannya.':
+    'There are two kinds of transfer paper. The one for light fabric is pressed face down, so it is mirrored. The one for dark fabric is pressed face up, so it is not. Follow the package for the heat and the time of the press.',
   'Cetak dengan skala 100%, di kertas stiker yang akan dipotong.':
     'Print at scale 100%, on the sticker paper that will be cut.',
   'Tanda + ikut dicetak, jadi lembar ini bisa dipotong nanti. Pilih skala 100%.':
@@ -599,7 +611,12 @@ export const en = {
     'The design reaches into the last {length} of the sheet. There the material has left the rollers and can shift. Move the design to the front, or stick the material on a longer backing.',
   'Polyflex dipotong dari sisi belakang, jadi desainnya harus dicerminkan.':
     'Heat transfer vinyl is cut from the back, so the design must be mirrored.',
+  'Kertas ini ditempel dengan gambar menghadap ke bawah, jadi desainnya harus dicerminkan.':
+    'This paper is pressed face down, so the design must be mirrored.',
+  'Kertas ini ditempel dengan gambar menghadap ke atas, jadi desainnya tidak boleh dicerminkan.':
+    'This paper is pressed face up, so the design must not be mirrored.',
   'Cerminkan desain': 'Mirror the design',
+  'Jangan cerminkan': 'Do not mirror',
   'Desain sedang dicerminkan, padahal bahannya bukan polyflex.':
     'The design is mirrored, but the material is not heat transfer vinyl.',
   '{name} hanya dicetak, jadi tidak ikut dipotong.': 'Printed only, so not cut: {name}.',

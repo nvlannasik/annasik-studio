@@ -136,6 +136,97 @@ test('the shirt takes another color and width, and remembers them', async ({ pag
   await expect(page.getByRole('radio', { name: 'putih' })).toBeChecked();
 });
 
+/** 100 mm wide, white on the left and red on the right. */
+const HALF_WHITE = FLAG.replace('#e02020', '#ffffff').replace('#20c040', '#e02020');
+test('the shirt shows through transfer paper for light fabric, and not through the other', async ({
+  page,
+}) => {
+  await page
+    .getByTestId('file')
+    .setInputFiles({ name: 'a.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(HALF_WHITE) });
+  await expect(field(page, 'Lebar')).toHaveValue('10');
+  const choose = async (paper: string) => {
+    await show(page, 'Bahan');
+    await page.getByRole('tab', { name: 'Bahan' }).click();
+    await page.getByLabel('Jenis bahan').selectOption(paper);
+    await show(page, 'Kaos');
+  };
+  /** The middle of each half of the print, which starts 80 mm below the collar. */
+  const halves = (left: number, right: number, collar: number) =>
+    shirt(page).evaluate(
+      (element, [left, right, collar]) => {
+        const canvas = element as HTMLCanvasElement;
+        const perMm = ((right! - left!) * canvas.width) / 560;
+        return [-25, 25].map((mm) => {
+          const x = ((left! + right!) / 2) * canvas.width + mm * perMm;
+          const y = collar! * canvas.height + 120 * perMm;
+          return [...canvas.getContext('2d')!.getImageData(x, y, 1, 1).data.subarray(0, 3)];
+        });
+      },
+      [left, right, collar],
+    );
+  const builtIn = () => halves(0.1388, 0.8461, 0.153);
+  const warning = page.getByText('Di kaos ini warnanya akan kusam');
+
+  await choose('Kertas transfer, kain gelap');
+  await page.getByRole('radio', { name: 'biru' }).check();
+  await expect.poll(async () => Math.min(...(await builtIn())[0]!)).toBeGreaterThan(190);
+  await expect(warning).toBeHidden();
+  await choose('Kertas transfer, kain terang');
+  await expect(warning).toBeVisible();
+  // #1f2f4f, and nearly no red is left of the red.
+  await expect.poll(async () => Math.max(...(await builtIn())[0]!)).toBeLessThan(110);
+  await expect.poll(async () => Math.max(...(await builtIn())[1]!)).toBeLessThan(70);
+  await page.getByRole('radio', { name: 'jingga' }).check();
+  await expect(warning).toBeHidden();
+  await expect(page.getByText('Putih di desain terlihat sebagai warna kaos')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [r, , b] = (await builtIn())[0]!;
+      return r! > 170 && b! < 165;
+    })
+    .toBe(true);
+
+  // The same in 3D: what is as good as white is gone.
+  const white3d = () =>
+    shirt(page).evaluate((element) => {
+      const { width, height } = element as HTMLCanvasElement;
+      const g = new OffscreenCanvas(width, height).getContext('2d')!;
+      g.drawImage(element as HTMLCanvasElement, 0, 0);
+      const { data } = g.getImageData(0, 0, width, height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!) > 175) count++;
+      return count / (width * height);
+    });
+  await page.getByLabel('Putar 3D').check();
+  await page.getByLabel('Cahaya jendela').uncheck();
+  await expect.poll(async () => (await look3d(page)).red).toBeGreaterThan(0.002);
+  expect(await white3d()).toBeLessThan(0.0005);
+  await choose('Kertas transfer, kain gelap');
+  await expect.poll(white3d).toBeGreaterThan(0.002);
+  await page.getByLabel('Putar 3D').uncheck();
+
+  // A photo of one's own has a color that the app does not know.
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [400, 500];
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#80c0ff';
+    g.fillRect(0, 0, 400, 500);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page
+    .getByTestId('shirt-file')
+    .setInputFiles({ name: 'kaosku.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+  await expect.poll(async () => (await look(page)).width).toBe(400);
+  await expect.poll(async () => (await halves(0.25, 0.75, 0.2))[0]![0]).toBeGreaterThan(220);
+  await choose('Kertas transfer, kain terang');
+  await expect.poll(async () => (await halves(0.25, 0.75, 0.2))[0]![0]).toBeLessThan(132);
+  // The blue of the shirt, except for what the JPG changes.
+  expect((await halves(0.25, 0.75, 0.2))[0]![2]).toBeGreaterThan(250);
+});
+
 test('an oversize shirt has another shape, and the design keeps its real size', async ({ page }) => {
   await openFlag(page);
   await show(page, 'Kaos');

@@ -48,6 +48,7 @@ export function MockupView({
   const scale = place?.scale;
   const print = useMemo(() => (art && scale ? scaleArt(art, scale) : null), [art, scale]);
   const [atX, atY] = [place?.x ?? 0, place?.y ?? 0];
+  const isClear = art?.isClear ?? false;
 
   useEffect(() => {
     const g = canvas.current?.getContext('2d');
@@ -56,8 +57,8 @@ export function MockupView({
     // Setting the size clears it, and is slow when nothing changed.
     if (g.canvas.width !== width || g.canvas.height !== height) Object.assign(g.canvas, { width, height });
     g.drawImage(bare, 0, 0);
-    if (print) drawPrint(g, shirt, normal, print, [atX, atY]);
-  }, [canvas, shirt, normal, bare, print, atX, atY]);
+    if (print) drawPrint(g, shirt, normal, print, [atX, atY], isClear);
+  }, [canvas, shirt, normal, bare, print, atX, atY, isClear]);
 
   const drag = useRef<{ key: string; x: number; y: number; from: { x: number; y: number } } | null>(null);
   const [isOver, setIsOver] = useState(false);

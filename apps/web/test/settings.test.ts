@@ -1,5 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { changeKind, DEFAULT_SETTINGS, loadSettings, pressesFromLowest, toPacing } from '../src/settings';
+import {
+  changeKind,
+  DEFAULT_SETTINGS,
+  KINDS,
+  loadSettings,
+  needsMirror,
+  pressesFromLowest,
+  toPacing,
+} from '../src/settings';
 
 const load = (saved: object) => {
   vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(saved) });
@@ -27,6 +35,18 @@ test('data is sent as fast as the blade really is', () => {
   expect(toPacing(s).speed).toBe(25);
   expect(toPacing({ ...s, controlOn: true, speed: 10 }).speed).toBe(10);
   expect(changeKind(s, 'polyflex').presets?.vinyl).toMatchObject({ panelSpeed: 20, bladeSpeed: 25 });
+});
+
+test('only what is put on the cloth face down is mirrored', () => {
+  expect(KINDS.map(([kind]) => kind).filter(needsMirror)).toEqual(['polyflex', 'transferLight']);
+});
+
+test('both kinds of transfer paper keep their own blade and price', () => {
+  const light = { ...DEFAULT_SETTINGS, ...changeKind(DEFAULT_SETTINGS, 'transferLight'), panelForce: 90 };
+  const dark = { ...light, ...changeKind(light, 'transferDark') };
+  expect(dark.panelForce).toBe(0);
+  expect({ ...dark, ...changeKind(dark, 'transferLight') }.panelForce).toBe(90);
+  expect(load(dark)).toEqual(dark);
 });
 
 test('a number can be set on the panel by counting from its lowest one', () => {

@@ -108,9 +108,16 @@ export function dye(
 
 /**
  * A print on the cloth, to be drawn over it. `art` has the size it has in the photo, with its corner at `at`. The
- * result is a little larger, because folds push it outwards.
+ * result is a little larger, because folds push it outwards. `isClear` is for film that the cloth shows through: it has
+ * to be multiplied with the cloth, which has the folds already.
  */
-export function printOn(cloth: Cloth, normal: number, art: Pixels, at: Point): { pixels: Pixels; at: Point } {
+export function printOn(
+  cloth: Cloth,
+  normal: number,
+  art: Pixels,
+  at: Point,
+  isClear = false,
+): { pixels: Pixels; at: Point } {
   const { pixels: photo, light, across, down } = cloth;
   const edge = Math.ceil(photo.width * MOST_BEND) + 1;
   const [left, top] = [Math.round(at[0]) - edge, Math.round(at[1]) - edge];
@@ -138,7 +145,7 @@ export function printOn(cloth: Cloth, normal: number, art: Pixels, at: Point): {
         }
       const alpha = sum[3]!;
       if (!alpha) continue;
-      const shade = VINYL_WHITE * Math.min(1.25, 1 + (light[i]! / normal - 1) * VINYL_CONTRAST);
+      const shade = isClear ? 1 : VINYL_WHITE * Math.min(1.25, 1 + (light[i]! / normal - 1) * VINYL_CONTRAST);
       const to = (y * width + x) * 4;
       for (let c = 0; c < 3; c++) data[to + c] = (sum[c]! / alpha) * shade;
       data[to + 3] = alpha * cover;

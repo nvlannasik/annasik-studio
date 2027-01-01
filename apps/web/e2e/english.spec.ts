@@ -109,6 +109,13 @@ test('nothing stays in Indonesian while designing', async ({ page }) => {
   await page.getByLabel('Material size').selectOption('A6 portrait (10.5 x 14.8 cm)');
   await page.getByLabel('Kind of material').selectOption('Heat transfer vinyl (polyflex)');
   await expect(page.getByText('must be mirrored')).toBeVisible();
+  for (const fabric of ['light', 'dark'])
+    for (const isMirrored of [true, false]) {
+      await page.getByLabel('Kind of material').selectOption(`Transfer paper, ${fabric} fabric`);
+      await page.getByLabel('Mirror the whole design').setChecked(isMirrored);
+      await expectEnglish(page);
+    }
+  await page.getByLabel('Kind of material').selectOption('Heat transfer vinyl (polyflex)');
   await page.getByLabel('Print first, then cut along the print').check();
   await expectEnglish(page);
   await page.getByLabel('Material size').selectOption('A2 portrait (42 x 59.4 cm)');
@@ -196,7 +203,10 @@ test('nothing stays in Indonesian on the shirt', async ({ page }) => {
     ),
   });
   await button(page, 'Add text').click();
+  await tab(page, 'Material');
+  await page.getByLabel('Kind of material').selectOption('Transfer paper, light fabric');
   await page.getByRole('radio', { name: 'Shirt', exact: true }).check();
+  await expect(page.getByText('the colors will look dull on this shirt')).toBeVisible();
   await expect(page.getByText('Drag it on the shirt.')).toBeVisible();
   await expect(page.getByText('so it cannot be seen on the shirt')).toBeVisible();
   await expectEnglishHelp(page);

@@ -45,8 +45,13 @@ export const KINDS = [
   ['vinyl', 'Vinyl'],
   ['print', 'Stiker hasil print'],
   ['polyflex', 'Polyflex'],
+  ['transferLight', 'Kertas transfer, kain terang'],
+  ['transferDark', 'Kertas transfer, kain gelap'],
 ] as const;
 export type Kind = (typeof KINDS)[number][0];
+/** What goes on the cloth face down. */
+export const needsMirror = (kind: Kind) => kind === 'polyflex' || kind === 'transferLight';
+export const isTransfer = (kind: Kind) => kind === 'transferLight' || kind === 'transferDark';
 /** What is set again for another kind of material. No values are suggested: they come from test cuts. */
 interface Preset {
   panelSpeed: number;

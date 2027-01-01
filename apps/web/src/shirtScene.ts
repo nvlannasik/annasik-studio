@@ -101,6 +101,8 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     frontAt: prints.front.at,
     back: prints.back.map,
     backAt: prints.back.at,
+    /** 1 when the cloth shows through the print. */
+    clear: { value: 0 },
   };
   const knit = knitting();
   const cloth = new MeshPhysicalMaterial({
@@ -132,6 +134,7 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
         uniform sampler2D back;
         uniform vec4 frontAt;
         uniform vec4 backAt;
+        uniform float clear;
         /** The print of one piece of cloth. at is its corner and its size. */
         vec4 inkOf(sampler2D print, vec4 at, vec2 q) {
           vec2 onPrint = (q - at.xy) / max(at.zw, vec2(0.001));
@@ -148,7 +151,8 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
         // Not on the inside.
         if (!gl_FrontFacing) ink = vec4(0.0);
         // The colors are multiplied by their cover, so there is no dark line around the print.
-        diffuseColor.rgb = mix(diffuseColor.rgb, sRGBTransferEOTF(vec4(ink.rgb / max(ink.a, 0.001), 1.0)).rgb, ink.a);
+        vec3 color = sRGBTransferEOTF(vec4(ink.rgb / max(ink.a, 0.001), 1.0)).rgb;
+        diffuseColor.rgb = mix(diffuseColor.rgb, color * mix(vec3(1.0), diffuseColor.rgb, clear), ink.a);
         if (!gl_FrontFacing) diffuseColor.rgb *= 0.55;`,
       )
       // Vinyl is smoother than cloth.
@@ -176,6 +180,7 @@ export async function createShirtScene(canvas: HTMLCanvasElement) {
     },
     setColor: (color: string) => cloth.color.set(new Color(color)),
     setPictures(arts: Arts) {
+      uniforms.clear.value = arts.front?.isClear || arts.back?.isClear ? 1 : 0;
       for (const side of SIDES) {
         const { map } = prints[side];
         map.value?.dispose();

@@ -1573,6 +1573,35 @@ test('the next job starts behind the last one', async ({ page }) => {
   expect(Math.min(...alongOf(second))).toBeLessThan(end + 6);
 });
 
+test('transfer paper for light fabric has to be mirrored, and the other must not be', async ({ page }) => {
+  await openSample(page);
+  await tab(page, 'Bahan');
+  await page.getByLabel('Ukuran bahan').selectOption('A4 tegak (21 x 29,7 cm)');
+  const kind = page.getByLabel('Jenis bahan');
+  const mirror = page.getByLabel('Cermin seluruh desain');
+  await kind.selectOption('Kertas transfer, kain terang');
+  await expect(page.getByText('jadi desainnya harus dicerminkan')).toBeVisible();
+  await expect(page.getByText('Jangan nyalakan Flip Horizontal')).toBeVisible();
+  await button(page, 'Cerminkan desain').click();
+  await expect(mirror).toBeChecked();
+  await expect(page.getByText('dicerminkan, padahal')).toBeHidden();
+  await expect(page.getByText('harus dicerminkan')).toBeHidden();
+
+  await kind.selectOption('Kertas transfer, kain gelap');
+  await expect(page.getByText('jadi desainnya tidak boleh dicerminkan')).toBeVisible();
+  await button(page, 'Jangan cerminkan').click();
+  await expect(mirror).not.toBeChecked();
+  await expect(page.getByText('tidak boleh dicerminkan')).toBeHidden();
+
+  // Also when it is only printed, and cut with scissors.
+  await tab(page, 'Objek');
+  await page.getByLabel('Warna', { exact: true }).fill('#ff0000');
+  await page.getByLabel('Hanya dicetak').check();
+  await tab(page, 'Bahan');
+  await kind.selectOption('Kertas transfer, kain terang');
+  await expect(page.getByText('jadi desainnya harus dicerminkan')).toBeVisible();
+});
+
 test('every kind of material has its own panel values, and polyflex asks for a mirror', async ({ page }) => {
   await openSample(page);
   const kind = page.getByLabel('Jenis bahan');

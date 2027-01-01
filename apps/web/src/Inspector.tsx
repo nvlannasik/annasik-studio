@@ -25,6 +25,7 @@ import {
   changeKind,
   KINDS,
   MATERIALS,
+  needsMirror,
   pressesFromLowest,
   RULER_END_MM,
   RULER_ZERO_MM,
@@ -462,7 +463,7 @@ export function Inspector({
                 <p>{t('Kotak weeding memudahkan mengupas sisa vinyl. Kotaknya dipotong paling akhir.')}</p>
                 <p>
                   {t(
-                    'Cermin membalik seluruh desain kiri-kanan. Nyalakan untuk polyflex, karena dipotong dari sisi belakang.',
+                    'Cermin membalik seluruh desain kiri-kanan. Nyalakan untuk polyflex, yang dipotong dari sisi belakang, dan untuk kertas transfer kain terang, yang ditempel dengan gambar menghadap ke bawah.',
                   )}
                 </p>
               </Info>
@@ -503,7 +504,9 @@ export function Inspector({
               </div>
             )}
             <CheckField checked={design.mirror} onChange={design.toggleMirror}>
-              {t('Cermin seluruh desain (wajib untuk polyflex)')}
+              {needsMirror(s.kind)
+                ? t('Cermin seluruh desain (wajib untuk bahan ini)')
+                : t('Cermin seluruh desain')}
             </CheckField>
             <fieldset disabled={isLayered && design.layers.hasFrame}>
               <CheckField checked={s.weedBox} onChange={(weedBox) => set({ weedBox })}>

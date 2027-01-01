@@ -101,9 +101,11 @@ import {
   hasPrintedMarks,
   heldLengthOf,
   isPrintCut,
+  isTransfer,
   KINDS,
   LOOSE_MM,
   loadSettings,
+  needsMirror,
   originOnRuler,
   paperPlaceOf,
   reachOf,
@@ -441,8 +443,15 @@ export function App() {
     lastSheet.current = sheetId;
     forgetSheet();
   }, [sheetId]);
+  const { kind } = settings;
   const split = useLayers(design, isLayered, gap, fail);
-  const arts = useArts(design, view === 'mockup', isLayered ? split.picture : undefined, fail);
+  const arts = useArts(
+    design,
+    view === 'mockup',
+    isLayered ? split.picture : undefined,
+    kind === 'transferLight',
+    fail,
+  );
   const art = isBack ? arts.back : arts.front;
   /** How often each color was cut. Starts again when the layers are different ones. */
   const [cutLayers, setCutLayers] = useState<{
@@ -1430,6 +1439,7 @@ export function App() {
                 isBack={isBack}
                 onSide={setIsBack}
                 art={art}
+                isClear={kind === 'transferLight'}
                 unit={unit}
                 is3d={is3d}
                 on3d={setIs3d}
@@ -1721,17 +1731,29 @@ export function App() {
                 })}
             </p>
           )}
-          {settings.kind === 'polyflex' && job && !mirror && (
-            <div className="problem">
-              <p>{t('Polyflex dipotong dari sisi belakang, jadi desainnya harus dicerminkan.')}</p>
-              <button type="button" onClick={design.toggleMirror}>
-                {t('Cerminkan desain')}
-              </button>
-            </div>
-          )}
-          {settings.kind !== 'polyflex' && job && mirror && (
-            <p className="note">{t('Desain sedang dicerminkan, padahal bahannya bukan polyflex.')}</p>
-          )}
+          {/* Transfer paper can also be only printed, and cut with scissors. */}
+          {(job || (isTransfer(kind) && printed.length > 0)) &&
+            needsMirror(kind) !== mirror &&
+            (needsMirror(kind) || isTransfer(kind) ? (
+              <div className="problem">
+                <p>
+                  {kind === 'polyflex'
+                    ? t('Polyflex dipotong dari sisi belakang, jadi desainnya harus dicerminkan.')
+                    : mirror
+                      ? t(
+                          'Kertas ini ditempel dengan gambar menghadap ke atas, jadi desainnya tidak boleh dicerminkan.',
+                        )
+                      : t(
+                          'Kertas ini ditempel dengan gambar menghadap ke bawah, jadi desainnya harus dicerminkan.',
+                        )}
+                </p>
+                <button type="button" onClick={design.toggleMirror}>
+                  {mirror ? t('Jangan cerminkan') : t('Cerminkan desain')}
+                </button>
+              </div>
+            ) : (
+              <p className="note">{t('Desain sedang dicerminkan, padahal bahannya bukan polyflex.')}</p>
+            ))}
           {notes.map(({ key, text }) => (
             <p key={key} className="note">
               {text}

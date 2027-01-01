@@ -32,6 +32,10 @@ describe('flat cloth', () => {
     ] as const)
       expect(on(x, y)[3]).toBe(0);
   });
+  test('lets the cloth show through clear film, which has no folds of its own', () => {
+    const { pixels, at } = printOn(cloth, normal, art, [50, 60], true);
+    expect(pixel(pixels, 60 - at[0], 70 - at[1])).toEqual(RED);
+  });
   test('takes any color', () => {
     expect(pixel(dye(cloth, normal, [20, 60, 120]), 100, 100)).toEqual([20, 60, 120, 255]);
   });
