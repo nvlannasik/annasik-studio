@@ -1,4 +1,14 @@
-import { applyMatrix, bounds, cleanPaths, type Path, parsePath, simplifyLoop, weld } from '@jinka/core';
+import {
+  applyMatrix,
+  bounds,
+  cleanPaths,
+  type Letter,
+  letterOf,
+  type Path,
+  parsePath,
+  simplifyLoop,
+  weld,
+} from '@jinka/core';
 import { Blob, Buffer, Face, Feature, Font, shape } from 'harfbuzzjs';
 
 /** Letter size (1 em) that text is made at. The design is scaled afterwards, like an imported SVG. */
@@ -10,6 +20,8 @@ export interface TextOptions {
   text: string;
   /** Extra space between letters, as a share of the letter size. */
   letterSpacing: number;
+  /** How wide the letters and the room between them are, compared with the font. */
+  stretch: number;
   /** Distance between lines, as a multiple of the letter size. */
   lineHeight: number;
   align: 'left' | 'center' | 'right';
@@ -35,11 +47,13 @@ export function loadFont(data: Uint8Array): TextFont {
   return { font: new Font(face), unitsPerEm: face.upem };
 }
 
+const apart = () => [new Feature('liga', 0), new Feature('clig', 0)];
+
 export function textToPaths({ font, unitsPerEm }: TextFont, o: TextOptions): TextOutlines {
   const mm = EM_MM / unitsPerEm;
   const missing = new Set<string>();
   // Joined letter pairs cannot be spaced apart, so they are switched off, as browsers do.
-  const features = o.letterSpacing ? [new Feature('liga', 0), new Feature('clig', 0)] : [];
+  const features = o.letterSpacing ? apart() : [];
 
   const lines = o.text.split(/\r?\n/).map((text, row) => {
     const buffer = new Buffer();
@@ -59,7 +73,8 @@ export function textToPaths({ font, unitsPerEm }: TextFont, o: TextOptions): Tex
       // Font outlines have y pointing up.
       const outline = parsePath(font.glyphToPath(glyph.codepoint), FLATTEN_MM / mm);
       const y = row * o.lineHeight * EM_MM - yOffset * mm;
-      return cleanPaths(applyMatrix(outline, [mm, 0, 0, -mm, at + xOffset * mm, y]));
+      const left = (at + xOffset * mm) * o.stretch;
+      return cleanPaths(applyMatrix(outline, [mm * o.stretch, 0, 0, -mm, left, y]));
     });
   });
 
@@ -74,4 +89,33 @@ export function textToPaths({ font, unitsPerEm }: TextFont, o: TextOptions): Tex
   const joined = o.weld ? weld(glyphs.flat()) : glyphs.flatMap(weld);
   const paths = joined.map((p) => ({ closed: true, pts: simplifyLoop(p.pts, FLATTEN_MM) }));
   return { paths: paths.filter((p) => p.pts.length > 2), missing: [...missing] };
+}
+
+/** Fine enough to compare letters with. */
+const ROUGH_MM = EM_MM / 500;
+/**
+ * The letters of one line, standing on y = 0, each with its place in the text. null when the font does not have all.
+ */
+export function glyphsOf(
+  { font, unitsPerEm }: TextFont,
+  text: string,
+): { glyphs: Letter[]; columns: number[] } | null {
+  const mm = EM_MM / unitsPerEm;
+  const buffer = new Buffer();
+  buffer.addText(text);
+  buffer.guessSegmentProperties();
+  shape(font, buffer, apart());
+  const positions = buffer.getGlyphPositions();
+  const byColumn = new Map<number, Path[]>();
+  let x = 0;
+  for (const [i, { codepoint, cluster }] of buffer.getGlyphInfos().entries()) {
+    if (codepoint === 0) return null;
+    const { xAdvance, xOffset, yOffset } = positions[i]!;
+    const outline = parsePath(font.glyphToPath(codepoint), ROUGH_MM / mm);
+    const placed = applyMatrix(outline, [mm, 0, 0, -mm, x + xOffset * mm, -yOffset * mm]);
+    x += xAdvance * mm;
+    // An accent belongs to its letter. A space has no lines.
+    if (placed.length) byColumn.set(cluster, [...(byColumn.get(cluster) ?? []), ...placed]);
+  }
+  return { glyphs: [...byColumn.values()].map(letterOf), columns: [...byColumn.keys()] };
 }

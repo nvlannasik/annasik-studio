@@ -216,6 +216,8 @@ function parseText(text: Raw, fontIds: Set<string>): NonNullable<DesignObject['t
       text: string(s.text),
       fontId: check(string(s.fontId), (id) => fontIds.has(id)),
       letterSpacing: number(s.letterSpacing, -0.5, 2),
+      // Not in projects from before this existed.
+      stretch: number(s.stretch ?? 1, 0.1, 10),
       lineHeight: number(s.lineHeight, 0.2, 5),
       align: oneOf(s.align, ['left', 'center', 'right']),
       weld: boolean(s.weld),

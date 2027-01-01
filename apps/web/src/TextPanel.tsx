@@ -173,6 +173,14 @@ export function TextPanel({ object, unit, design, onError }: TextPanelProps) {
           max={200}
           onChange={(percent) => change({ letterSpacing: percent / 100 })}
         />
+        <NumberField
+          label={t('Lebar huruf')}
+          unit="%"
+          value={Math.round(spec.stretch * 100)}
+          min={10}
+          max={1000}
+          onChange={(percent) => change({ stretch: percent / 100 })}
+        />
         {isMultiLine && (
           <NumberField
             label={t('Jarak baris')}

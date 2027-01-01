@@ -6,7 +6,14 @@ import { EM_MM, loadFont, type TextOptions, textToPaths } from '../src';
 const read = (path: string) => readFileSync(new URL(`../../../apps/web/src/fonts/${path}`, import.meta.url));
 const script = loadFont(read('pacifico/Pacifico-Regular.ttf'));
 const caps = loadFont(read('bebasneue/BebasNeue-Regular.ttf'));
-const plain: TextOptions = { text: '', letterSpacing: 0, lineHeight: 1.2, align: 'left', weld: true };
+const plain: TextOptions = {
+  text: '',
+  letterSpacing: 0,
+  stretch: 1,
+  lineHeight: 1.2,
+  align: 'left',
+  weld: true,
+};
 const run = (font: typeof script, text: string, change: Partial<TextOptions> = {}) =>
   textToPaths(font, { ...plain, text, ...change });
 const area = (paths: Path[]) => paths.reduce((sum, p) => sum + areaOf(p), 0);
@@ -75,4 +82,11 @@ test('empty text gives nothing', () => {
 test('files that are not usable fonts are refused with a reason', () => {
   expect(() => loadFont(new TextEncoder().encode('bukan font sama sekali'))).toThrow('TTF atau OTF');
   expect(() => loadFont(new TextEncoder().encode('wOF2............'))).toThrow('WOFF');
+});
+
+test('letters can be wider or narrower than in the font, and stay as high', () => {
+  const box = (stretch: number) => bounds(run(caps, 'HO', { stretch, letterSpacing: 0.1 }).paths);
+  expect(box(0.3).w).toBeCloseTo(box(1).w * 0.3, 1);
+  expect(box(2).w).toBeCloseTo(box(1).w * 2, 1);
+  expect(box(0.3).h).toBeCloseTo(box(1).h, 2);
 });

@@ -125,7 +125,7 @@ import { TextPanel } from './TextPanel';
 import { TopBar, type View } from './TopBar';
 import { EditRoom, TraceRoom } from './TraceRoom';
 import { explainProblem, format, formatDuration, type Limits, messageOf, withUnit } from './text';
-import type { Drawing } from './traced';
+import type { Drawing, TracedText } from './traced';
 import {
   type Content,
   type DesignObject,
@@ -787,11 +787,11 @@ export function App() {
     }
   }
 
-  async function addDrawing(file: string, drawing: Drawing) {
+  async function addDrawing(file: string, drawing: Drawing, texts: TracedText[]) {
     setTracing(null);
     setTab('object');
     try {
-      await design.addDrawing(file, drawing, settings.gap, room);
+      await design.addDrawing(file, drawing, texts, settings.gap, room);
       say(
         card
           ? t('Gambar ditambahkan ke kartu.')
@@ -802,10 +802,10 @@ export function App() {
     }
   }
 
-  async function changeDrawing(id: number, drawing: Drawing) {
+  async function changeDrawing(id: number, drawing: Drawing, texts: TracedText[]) {
     setEditing(null);
     try {
-      await design.changeDrawing(id, drawing);
+      await design.changeDrawing(id, drawing, texts);
       say(t('Jiplakan diperbarui. Periksa garis potongnya sebelum memotong.'));
     } catch (e) {
       fail(e);
@@ -1278,7 +1278,9 @@ export function App() {
           data={tracing.data}
           unit={unit}
           onCancel={() => setTracing(null)}
-          onDone={(drawing) => addDrawing(tracing.file, drawing)}
+          fonts={design.fonts}
+          addFonts={design.addFonts}
+          onDone={(...done) => addDrawing(tracing.file, ...done)}
           onError={fail}
         />
       )}
@@ -1286,7 +1288,9 @@ export function App() {
         <EditRoom
           drawing={editing.drawing}
           onCancel={() => setEditing(null)}
-          onDone={(drawing) => changeDrawing(editing.id, drawing)}
+          fonts={design.fonts}
+          addFonts={design.addFonts}
+          onDone={(...done) => changeDrawing(editing.id, ...done)}
         />
       )}
 

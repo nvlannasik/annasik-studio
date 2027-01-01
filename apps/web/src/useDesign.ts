@@ -22,6 +22,7 @@ import {
   type ShapeSpec,
   shapePaths,
   silhouette,
+  stackOf,
   type TraceMode,
   type TraceOptions,
   tidy,
@@ -39,8 +40,25 @@ import { isPicture, loadPhoto, outlineImage, readImage } from './pictures';
 import { qrFrame } from './qr';
 import { type Art, loadArt } from './svgPicture';
 import { type CardData, type CardRow, columnsOf, NO_DATA, renameField } from './table';
-import { loadLetters, onSameLine, outline, outlineNow, reworded, round1, sizeOf } from './textLines';
-import { closedLines, type Drawing, isMulticolor, readDrawing } from './traced';
+import {
+  loadLetters,
+  NEW_TEXT,
+  onSameLine,
+  outline,
+  outlineNow,
+  reworded,
+  round1,
+  sizeOf,
+} from './textLines';
+import {
+  closedLines,
+  type Drawing,
+  isMulticolor,
+  placeOf,
+  readDrawing,
+  specOf,
+  type TracedText,
+} from './traced';
 
 export interface TextSpec extends TextOptions {
   fontId: string;
@@ -220,16 +238,6 @@ export interface Content {
   data: CardData;
 }
 
-const NEW_TEXT: Omit<TextSpec, 'text'> = {
-  fontId: BUILT_IN_FONTS[0]!.id,
-  letterSpacing: 0,
-  lineHeight: 1.2,
-  align: 'center',
-  weld: true,
-  cut: 'text',
-  outline: 0,
-};
-
 const EMPTY: Content = {
   objects: [],
   mirror: false,
@@ -266,6 +274,99 @@ function recut(o: DesignObject, svg: SvgSpec) {
   const paths = outline.length ? outline : svg.lines;
   const box = bounds(paths);
   return { svg, paths, box, ...sizeOf(box, scaleOf(o)) };
+}
+
+/** Around a sticker that was traced. */
+const STICKER_EDGE_MM = 2;
+/** A text in place of letters that were traced, before it is known where the drawing lies. */
+type Lettering = Pick<DesignObject, 'text' | 'paths' | 'letters' | 'notes' | 'box' | 'fill' | 'printOnly'> & {
+  id: number;
+  /** On the drawing. */
+  at: Point;
+};
+/** How the shapes of the same drawing are used. */
+interface Usage {
+  isColored: boolean;
+  isSticker: boolean;
+  isPrintOnly: boolean;
+}
+async function letter(
+  text: TracedText,
+  shapes: Drawing['shapes'],
+  { isColored, isSticker, isPrintOnly }: Usage,
+  fonts: FontChoice[],
+  id: number,
+): Promise<Lettering> {
+  const match = text.matches[text.chosen]!;
+  const plain = specOf(text.words, match);
+  const { scale, at } = placeOf(match, text.moved);
+  const font = fonts.find((f) => f.id === plain.fontId)!;
+  const letters = await outline(plain, font);
+  const { x, y, w, h } = bounds(letters.paths);
+  const corners: Point[] = [
+    [x, y],
+    [x + w, y],
+    [x + w, y + h],
+    [x, y + h],
+  ];
+  const area = corners.map(([x, y]): Point => [at[0] + x * scale, at[1] + y * scale]);
+  const around = {
+    color: '',
+    curves: [area.map((at) => ({ at, before: at, after: at, isSmooth: false }))],
+  };
+  // On a sticker the words lie on something that is cut out. Words that stand alone are cut out themselves.
+  const isOnShape = stackOf([...shapes, around]).at(-1)!.below >= 0;
+  const isAlone = isSticker && !isOnShape && !isPrintOnly;
+  const spec: TextSpec = isAlone ? { ...plain, cut: 'outline', outline: STICKER_EDGE_MM / scale } : plain;
+  const outlines = isAlone ? await outline(spec, font) : letters;
+  return {
+    ...outlines,
+    id,
+    at,
+    box: bounds(outlines.paths),
+    text: { spec, scale },
+    fill: isColored ? text.color : undefined,
+    ...((isPrintOnly || (isSticker && isOnShape)) && { printOnly: true }),
+  };
+}
+
+/** Puts the texts where their letters were, and together with the shapes, if any are left. */
+function withTexts(
+  base: DesignObject,
+  texts: Lettering[],
+  hasShapes: boolean,
+  mirror: boolean,
+  newId: () => number,
+): DesignObject[] {
+  const where = (o: DesignObject, at: Point) =>
+    placePaths(o, [{ closed: false, pts: [at] }], mirror)[0]!.pts[0]!;
+  const { rotate, onBack, cardBack } = base;
+  const placed = texts.map(({ at, ...lettering }): DesignObject => {
+    const scale = lettering.text!.scale * scaleOf(base);
+    const o: DesignObject = {
+      ...lettering,
+      file: '',
+      text: { ...lettering.text!, scale },
+      ...sizeOf(lettering.box, scale),
+      rotate,
+      across: 0,
+      along: 0,
+      ...(onBack && { onBack }),
+      ...(cardBack && { cardBack }),
+    };
+    const [[x, y], [fromX, fromY]] = [where(base, at), where(o, [0, 0])];
+    return { ...o, across: tidy(x - fromX), along: tidy(y - fromY) };
+  });
+  const all = hasShapes ? [base, ...placed] : placed;
+  const group = base.group ?? (all.length > 1 ? newId() : undefined);
+  return group === undefined ? all : all.map((o) => ({ ...o, group }));
+}
+/** Moves all of them together until nothing lies before the start of the material. */
+function inside(objects: DesignObject[]): DesignObject[] {
+  const { x, y } = extent(objects);
+  const [dx, dy] = [Math.max(0, -x), Math.max(0, -y)];
+  if (!dx && !dy) return objects;
+  return objects.map((o) => ({ ...o, across: tidy(o.across + dx), along: tidy(o.along + dy) }));
 }
 
 const drawn = (shape: Shape, width: number, height: number) => ({
@@ -518,6 +619,9 @@ export function useDesign(
     >,
     gap: number,
     availableWidth: number,
+    /** What comes with it, or in its place. */
+    texts: Lettering[] = [],
+    hasShapes = true,
   ) {
     const id = ++lastId.current;
     const box = bounds(outlines.paths);
@@ -527,14 +631,24 @@ export function useDesign(
       const added = { ...outlines, ...content, ...size, ...spot, id, box };
       if (c.card) {
         const placed = { ...putOnCard(added, c.card), ...(isCardBack && { cardBack: true }) };
-        return { ...c, objects: [...c.objects, placed] };
+        return { ...c, objects: [...c.objects, ...withTexts(placed, texts, hasShapes, c.mirror, newId)] };
       }
-      return { ...c, objects: [...c.objects, { ...added, ...(isShirt && isBack && { onBack: true }) }] };
+      const placed = { ...added, ...(isShirt && isBack && { onBack: true }) };
+      return {
+        ...c,
+        objects: [...c.objects, ...inside(withTexts(placed, texts, hasShapes, c.mirror, newId))],
+      };
     });
-    setSelection({ ids: [id], isNew: true });
+    setSelection({ ids: [...(hasShapes ? [id] : []), ...texts.map((o) => o.id)], isNew: true });
   }
 
   const newId = () => ++lastId.current;
+  const letterAll = async (texts: TracedText[], { shapes }: Drawing, usage: Usage) => {
+    const all = await Promise.all(texts.map((text) => letter(text, shapes, usage, fonts, newId())));
+    // They have their lines already.
+    for (const { text } of all) outlined.current.add(text!.spec);
+    return all;
+  };
   /** Ids are only unique within a session. */
   const withNewIds = (c: Content): Content => ({ ...c, objects: regroup(c.objects, newId) });
   const show = (isCard: boolean) => {
@@ -689,38 +803,69 @@ export function useDesign(
     addSvg: (file: string, outlines: Outlines, svg: SvgSpec, gap: number, availableWidth: number) =>
       add(outlines, { file, svg }, gap, availableWidth),
     /** In one color every line is cut. In more, it is a sticker that is printed first. */
-    async addDrawing(file: string, drawing: Drawing, gap: number, availableWidth: number) {
-      const { art, lines, isColored } = await readDrawing(drawing);
-      const isSticker = isMulticolor(drawing);
+    async addDrawing(
+      file: string,
+      drawing: Drawing,
+      texts: TracedText[],
+      gap: number,
+      availableWidth: number,
+    ) {
+      const { art, lines, isColored: isColorful } = await readDrawing(drawing);
+      const isSticker = isMulticolor([...drawing.shapes, ...texts]);
+      const isColored =
+        isColorful || isSticker || card !== null || texts.some(({ color }) => color !== '#000000');
+      const usage = { isColored, isSticker, isPrintOnly: card !== null };
+      const letterings = await letterAll(texts, drawing, usage);
       const svg: SvgSpec = {
         art,
         lines,
         cut: isSticker ? 'outline' : 'all',
-        distance: isSticker ? 2 : 0,
-        isColored: isColored || card !== null,
+        distance: isSticker ? STICKER_EDGE_MM : 0,
+        isColored,
       };
-      const paths = isSticker ? silhouette(closedLines(drawing), svg.distance) : lines;
-      add({ paths, notes: [] }, { file, svg, drawing }, gap, availableWidth);
+      const hasShapes = drawing.shapes.length > 0;
+      // Without shapes, the sheet that they were on tells where the texts are.
+      const { width: w, height: h } = drawing;
+      const sheet = shapePaths({ kind: 'box', radius: 0 }, w, h);
+      const paths = !hasShapes ? sheet : isSticker ? silhouette(closedLines(drawing), svg.distance) : lines;
+      add({ paths, notes: [] }, { file, svg, drawing }, gap, availableWidth, letterings, hasShapes);
     },
-    /** Other shapes for one that was traced. What did not change stays where it is, and as large as it is. */
-    async changeDrawing(id: number, drawing: Drawing) {
+    /**
+     * Other shapes for one that was traced, and texts in place of some. What did not change stays where it is, and as
+     * large as it is.
+     */
+    async changeDrawing(id: number, drawing: Drawing, texts: TracedText[]) {
+      const old = present.objects.find((o) => o.id === id);
+      if (!old?.svg || !old.drawing) return;
       const { art, lines } = await readDrawing(drawing);
-      const zero = [{ closed: false, pts: [[0, 0] as Point] }];
+      // Lines of one color were only cut. With a second one there is something to print.
+      const isNowMulticolor = isMulticolor([...drawing.shapes, ...texts]);
+      const isColored = old.svg.isColored || (isNowMulticolor && !isMulticolor(old.drawing.shapes));
+      const letterings = await letterAll(texts, drawing, {
+        isColored,
+        isSticker: old.svg.cut === 'outline',
+        isPrintOnly: old.printOnly === true,
+      });
+      const hasShapes = drawing.shapes.length > 0;
+      const origin = (o: DesignObject, mirror: boolean) =>
+        placePaths(o, [{ closed: false, pts: [[0, 0]] }], mirror)[0]!.pts[0]!;
       step((c) => ({
         ...c,
-        objects: c.objects.map((o) => {
-          if (o.id !== id || !o.svg || !o.drawing) return o;
-          // Lines of one color were only cut. With a second one there is something to print.
-          const isColored = o.svg.isColored || (isMulticolor(drawing) && !isMulticolor(o.drawing));
-          const changed = { ...o, drawing };
-          const next = { ...changed, ...recut(changed, { ...o.svg, art, lines, isColored }) };
-          const [[x, y], [nx, ny]] = [o, next].map(
-            (each) => placePaths(each, zero, c.mirror)[0]!.pts[0]!,
-          ) as [Point, Point];
-          const inside = (mm: number) => (c.card ? tidy(mm) : Math.max(0, tidy(mm)));
-          return { ...next, across: inside(next.across + x - nx), along: inside(next.along + y - ny) };
+        objects: c.objects.flatMap((o) => {
+          if (o.id !== id || !o.svg) return [o];
+          let next = o;
+          if (hasShapes) {
+            const changed = { ...o, drawing };
+            next = { ...changed, ...recut(changed, { ...o.svg, art, lines, isColored }) };
+            const [[x, y], [nx, ny]] = [origin(o, c.mirror), origin(next, c.mirror)];
+            next = { ...next, across: tidy(next.across + x - nx), along: tidy(next.along + y - ny) };
+          }
+          const all = withTexts(next, letterings, hasShapes, c.mirror, newId);
+          return c.card ? all : inside(all);
         }),
       }));
+      if (texts.length)
+        setSelection({ ids: [...(hasShapes ? [id] : []), ...letterings.map((o) => o.id)], isNew: false });
     },
     addShape(kind: Shape['kind'], radius: number, gap: number, availableWidth: number) {
       const isCircle = kind === 'ellipse';

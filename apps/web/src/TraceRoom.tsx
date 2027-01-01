@@ -25,24 +25,29 @@ import type { LengthUnit } from './settings';
 import {
   choose,
   type Drawing,
+  type Edited,
   edgeOf,
   firstSpec,
   heightOf,
+  NO_TEXTS,
   pixelsOf,
   ratioOf,
   SMOOTHNESS,
   speckOf,
+  type TracedText,
   type TraceSpec,
   toImageData,
   wholeFrame,
+  worded,
 } from './traced';
+import { type FontShelf, Lettering } from './WordsPanel';
 
-interface TraceRoomProps {
+interface TraceRoomProps extends FontShelf {
   /** An image file. */
   data: Uint8Array;
   unit: LengthUnit;
   onCancel: () => void;
-  onDone: (drawing: Drawing) => void;
+  onDone: (drawing: Drawing, texts: TracedText[]) => void;
   onError: (e: unknown) => void;
 }
 
@@ -77,6 +82,12 @@ function useResult<W, R>(wanted: W | null, work: (wanted: W) => Promise<R>, onEr
   return { last: done?.result ?? null, result: isReady ? done.result : null, isBusy: !!wanted && !isReady };
 }
 
+const countOf = (shapes: ColorShape[], texts: TracedText[]) =>
+  [
+    t('Jumlah bentuk: {n}.', { n: shapes.length }),
+    ...(texts.length ? [t('Jumlah teks: {n}.', { n: texts.length })] : []),
+  ].join(' ');
+
 function toCanvas(pixels: Pixels): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [pixels.width, pixels.height];
@@ -85,7 +96,7 @@ function toCanvas(pixels: Pixels): HTMLCanvasElement {
 }
 
 /** Everything about turning a photo into colored shapes. Nothing is in the design until it is done. */
-export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomProps) {
+export function TraceRoom({ data, unit, onCancel, onDone, onError, ...shelf }: TraceRoomProps) {
   const [photo, setPhoto] = useState<ImageData | null>(null);
   const [history, setHistory] = useState<History<TraceSpec> | null>(null);
   /** Straighten, color, or edit. */
@@ -188,13 +199,17 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
       return { curves, color: colorOf.get(from) ?? from };
     });
   }, [last, colors]);
-  const shapes = spec?.edited ?? made;
+  const byHand = spec?.edited;
+  const edited = useMemo(() => byHand ?? { shapes: made, texts: NO_TEXTS }, [byHand, made]);
+  const { shapes } = edited;
+  const texts = worded(edited.texts);
+  const isEmpty = !shapes.length && !texts.length;
   const isBusy = flat.isBusy || split.isBusy || traced.isBusy;
 
   function finish() {
     if (!size || !flat.last) return;
     const photo = fromBase64(flat.last.url.split(',')[1]!);
-    onDone({ shapes, width: size.w, height: size.h, photo });
+    onDone({ shapes, width: size.w, height: size.h, photo }, texts);
   }
 
   const set = (to: Partial<TraceSpec>) => change({ ...to, edited: null }, String(Object.keys(to)));
@@ -209,7 +224,8 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
     >
       {step === 2 && spec && size && flat.last && !isBusy ? (
         <ShapeEditor
-          shapes={shapes}
+          {...shelf}
+          edited={edited}
           width={size.w}
           height={size.h}
           photoUrl={flat.last.url}
@@ -238,6 +254,12 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
                 {shapes.map(({ color, curves }, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: they have no name, and all change together.
                   <path key={i} fill={color} fillRule="evenodd" d={toPathData(curves)} />
+                ))}
+                {texts.map((text, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: as above.
+                  <Lettering key={i} text={text} fonts={shelf.fonts}>
+                    {(d) => <path fill={text.color} fillRule="evenodd" d={d} />}
+                  </Lettering>
                 ))}
                 {flat.last && veil > 0 && (
                   <image
@@ -291,7 +313,7 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
               {t('Kembali')}
             </button>
             {step === 1 && (
-              <button type="button" disabled={isBusy || !shapes.length} onClick={() => setStep(2)}>
+              <button type="button" disabled={isBusy || isEmpty} onClick={() => setStep(2)}>
                 {t('Rapikan')}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
@@ -303,13 +325,13 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
             <p className="hint" aria-live="polite">
               {isBusy
                 ? t('Menghitung…')
-                : shapes.length
-                  ? t('Jumlah bentuk: {n}.', { n: shapes.length })
+                : !isEmpty
+                  ? countOf(shapes, texts)
                   : spec?.edited
                     ? t('Tidak ada bentuk lagi.')
                     : t('Tidak ada bentuk yang terbaca. Tambah jumlah warna atau ikutkan warna lain.')}
             </p>
-            <button type="button" className="strong" disabled={isBusy || !shapes.length} onClick={finish}>
+            <button type="button" className="strong" disabled={isBusy || isEmpty} onClick={finish}>
               <Check size={17} aria-hidden="true" />
               {t('Masukkan ke desain')}
             </button>
@@ -325,16 +347,18 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
   );
 }
 
-interface EditRoomProps {
+interface EditRoomProps extends FontShelf {
   drawing: Drawing;
   onCancel: () => void;
-  onDone: (drawing: Drawing) => void;
+  onDone: (drawing: Drawing, texts: TracedText[]) => void;
 }
 
 /** For what was traced before. Its photo and colors are settled, so there are only the shapes. */
-export function EditRoom({ drawing, onCancel, onDone }: EditRoomProps) {
-  const [history, setHistory] = useState(() => start(drawing.shapes));
-  const shapes = history.present;
+export function EditRoom({ drawing, onCancel, onDone, ...shelf }: EditRoomProps) {
+  const [history, setHistory] = useState(() => start<Edited>({ shapes: drawing.shapes, texts: NO_TEXTS }));
+  const { shapes } = history.present;
+  const texts = worded(history.present.texts);
+  const isEmpty = !shapes.length && !texts.length;
   const photoUrl = useMemo(() => `data:image/webp;base64,${toBase64(drawing.photo)}`, [drawing]);
   return (
     <Room
@@ -345,7 +369,8 @@ export function EditRoom({ drawing, onCancel, onDone }: EditRoomProps) {
       onCancel={onCancel}
     >
       <ShapeEditor
-        shapes={shapes}
+        {...shelf}
+        edited={history.present}
         width={drawing.width}
         height={drawing.height}
         photoUrl={photoUrl}
@@ -356,13 +381,13 @@ export function EditRoom({ drawing, onCancel, onDone }: EditRoomProps) {
       />
       <footer>
         <p className="hint" aria-live="polite">
-          {shapes.length ? t('Jumlah bentuk: {n}.', { n: shapes.length }) : t('Tidak ada bentuk lagi.')}
+          {isEmpty ? t('Tidak ada bentuk lagi.') : countOf(shapes, texts)}
         </p>
         <button
           type="button"
           className="strong"
-          disabled={!shapes.length || !history.past.length}
-          onClick={() => onDone({ ...drawing, shapes })}
+          disabled={isEmpty || !history.past.length}
+          onClick={() => onDone({ ...drawing, shapes }, texts)}
         >
           <Check size={17} aria-hidden="true" />
           {t('Simpan perubahan')}

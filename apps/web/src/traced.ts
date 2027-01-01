@@ -11,7 +11,10 @@ import {
   shapesToSvg,
   visibleLines,
 } from '@jinka/core';
+import type { FontMatch } from './matching';
 import { type Art, loadArt, readArt } from './svgPicture';
+import { NEW_TEXT } from './textLines';
+import type { TextSpec } from './useDesign';
 
 /** What was traced from a photo. All in mm, at the size that it was traced at. */
 export interface Drawing {
@@ -22,6 +25,41 @@ export interface Drawing {
   /** The photo, made flat, to compare with. As WebP, which can be transparent too. */
   photo: Uint8Array;
 }
+
+/** A line of text in place of letters that were traced. */
+export interface TracedText {
+  words: string;
+  color: string;
+  /** The fonts that look most like the letters, the best first. */
+  matches: FontMatch[];
+  /** Which of them it has. */
+  chosen: number;
+  /** How far it was moved from where the letters were. */
+  moved: Point;
+}
+/** What is changed by hand. The texts lie on the shapes. */
+export interface Edited {
+  shapes: ColorShape[];
+  texts: TracedText[];
+}
+
+export const NO_TEXTS: TracedText[] = [];
+/** A text without words is none. */
+export const worded = (texts: TracedText[]) => texts.filter(({ words }) => words.trim());
+
+export const specOf = (words: string, { fontId, stretch, letterSpacing }: FontMatch): TextSpec => ({
+  ...NEW_TEXT,
+  text: words,
+  align: 'left',
+  fontId,
+  stretch,
+  letterSpacing,
+});
+/** Where its left edge and its line are on the drawing, and how much larger it is there than it is made. */
+export const placeOf = ({ scale, x, y }: FontMatch, moved: Point): { scale: number; at: Point } => ({
+  scale,
+  at: [x + moved[0], y + moved[1]],
+});
 
 /** Everything that can be chosen while tracing. */
 export interface TraceSpec {
@@ -42,7 +80,7 @@ export interface TraceSpec {
   /** Colors that were found but are left out. null leaves out the paper. */
   skipped: string[] | null;
   /** The shapes as they were edited by hand. null are those that were found. Any other choice finds them again. */
-  edited: ColorShape[] | null;
+  edited: Edited | null;
 }
 
 export const SMOOTHNESS = { min: 0.5, max: 5 };
@@ -139,7 +177,7 @@ export const toImageData = ({ data, width, height }: Pixels) =>
 export const closedLines = ({ shapes }: Drawing): Path[] =>
   shapes.flatMap(({ curves }) => linesAround(curves));
 
-export const isMulticolor = ({ shapes }: Drawing) => new Set(shapes.map(({ color }) => color)).size > 1;
+export const isMulticolor = (parts: { color: string }[]) => new Set(parts.map(({ color }) => color)).size > 1;
 
 /** What the rest of the app works with: an SVG picture, and the lines in it. */
 export async function readDrawing(
@@ -151,6 +189,6 @@ export async function readDrawing(
   return {
     art,
     lines: visibleLines(shapes.map(({ curves }) => linesAround(curves))),
-    isColored: isColorful || isMulticolor(drawing),
+    isColored: isColorful || isMulticolor(shapes),
   };
 }

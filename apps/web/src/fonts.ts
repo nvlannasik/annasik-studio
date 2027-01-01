@@ -4,7 +4,8 @@ export interface FontChoice {
   id: string;
   name: string;
   group: 'Bawaan' | 'Unggahan' | 'Di komputer ini';
-  load: () => Promise<Uint8Array>;
+  /** Throws for a file of more than `most` bytes. */
+  load: (most?: number) => Promise<Uint8Array>;
 }
 
 const files = import.meta.glob<string>('./fonts/*/*.ttf', { query: '?url', import: 'default', eager: true });
@@ -52,10 +53,20 @@ export const canReadLocalFonts = () => 'queryLocalFonts' in window;
 export async function readLocalFonts(): Promise<FontChoice[]> {
   const fonts = await (window as LocalFontAccess).queryLocalFonts!().catch(() => []);
   if (!fonts.length) throw new Error(t('Browser tidak memberi izin membaca font di komputer ini.'));
-  return fonts.map((font) => ({
-    id: `local/${font.postscriptName}`,
-    name: font.fullName,
-    group: 'Di komputer ini',
-    load: async () => new Uint8Array(await (await font.blob()).arrayBuffer()),
-  }));
+  return fonts.map((font) => {
+    // All fonts of a Mac are 2 GB, and after about 4 GB the browser gives none at all. So a large one is asked for once.
+    let size = 0;
+    return {
+      id: `local/${font.postscriptName}`,
+      name: font.fullName,
+      group: 'Di komputer ini',
+      load: async (most = Number.POSITIVE_INFINITY) => {
+        const blob = size > most ? null : await font.blob();
+        size = blob?.size ?? size;
+        if (!blob || size > most)
+          throw new Error(t('Font {name} tidak bisa dimuat.', { name: font.fullName }));
+        return new Uint8Array(await blob.arrayBuffer());
+      },
+    };
+  });
 }

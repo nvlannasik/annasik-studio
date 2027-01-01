@@ -1,8 +1,19 @@
 import { type Box, bounds, outlineAround, type Path, placePaths } from '@jinka/core';
 import type { TextFont } from '@jinka/text';
-import type { FontChoice } from './fonts';
+import { BUILT_IN_FONTS, type FontChoice } from './fonts';
 import type { Text } from './i18n';
 import type { DesignObject, Outlines, TextSpec } from './useDesign';
+
+export const NEW_TEXT: Omit<TextSpec, 'text'> = {
+  fontId: BUILT_IN_FONTS[0]!.id,
+  letterSpacing: 0,
+  stretch: 1,
+  lineHeight: 1.2,
+  align: 'center',
+  weld: true,
+  cut: 'text',
+  outline: 0,
+};
 
 export const round1 = (n: number) => Math.max(0.1, Math.round((n || 1) * 10) / 10);
 export const sizeOf = (box: Box, scale = 1) => ({

@@ -264,6 +264,7 @@ export const en = {
   'Huruf dan garis tepi': 'Letters and outline',
   'Garis tepi saja': 'Outline only',
   'Jarak huruf': 'Letter spacing',
+  'Lebar huruf': 'Letter width',
   'Jarak baris': 'Line spacing',
   Rata: 'Align',
   Kiri: 'Left',
@@ -1108,6 +1109,28 @@ export const en = {
   'Tidak ada lagi yang bisa dihaluskan di sini. Untuk satu bagian saja, pilih beberapa titiknya dengan alat Titik.':
     'Nothing here can be made smoother. For one part only, select some of its nodes with the Nodes tool.',
   'Hapus titik': 'Delete nodes',
+  'Ganti jadi teks': 'Replace with text',
+  'Pilih semua huruf di satu baris, lalu ketik tulisannya persis seperti di foto.':
+    'Select all letters of one line, then type what it says exactly as in the photo.',
+  Tulisannya: 'What it says',
+  'Cari font yang mirip': 'Find similar fonts',
+  'Mencari font…': 'Looking for fonts…',
+  'Berhenti mencari': 'Stop looking',
+  'Tidak ada font yang punya semua huruf ini, atau hurufnya tidak terbaca.':
+    'No font has all of these letters, or the letters cannot be told apart.',
+  'Font tidak bisa dicocokkan. Muat ulang halaman, lalu coba lagi.':
+    'The fonts could not be compared. Reload the page and try again.',
+  'Cocokkan lagi dengan foto, terutama angkanya. App tidak membaca tulisannya.':
+    'Check it against the photo again, above all the numbers. The app does not read the words.',
+  'Font yang paling mirip': 'Most similar fonts',
+  'Tidak ada font yang benar-benar mirip. Periksa apakah tulisannya sama dengan huruf yang dipilih, atau urungkan dan biarkan bentuknya.':
+    'No font is really similar. Check that the words are those of the selected letters, or undo and keep the shapes.',
+  'Font di komputer ini tidak ikut dicoba. Di Chrome atau Edge, izinkan font di pengaturan situs, urungkan, lalu cari lagi.':
+    'The fonts on this computer were not compared. In Chrome or Edge, allow fonts in the site settings, undo, and look again.',
+  'Warna teks': 'Text color',
+  'Hapus teks': 'Delete text',
+  'Teks {text}': 'Text {text}',
+  'Jumlah teks: {n}.': 'Texts: {n}.',
   'Klik bentuk untuk memilihnya, atau tarik kotak di sekeliling beberapa bentuk.':
     'Click a shape to select it, or drag a box around several.',
   'Klik bentuk yang mau dirapikan. Titiknya lalu terlihat.':

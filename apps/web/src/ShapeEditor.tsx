@@ -34,18 +34,20 @@ import { RangeField } from './fields';
 import { IconButton } from './IconButton';
 import { Info } from './Info';
 import { type Text, t } from './i18n';
+import type { Edited, TracedText } from './traced';
 import { useSize } from './useSize';
 import { keepInside, type Viewport, zoomAt } from './viewport';
+import { FindFont, type FontShelf, Lettering, WordsPanel } from './WordsPanel';
 
-interface ShapeEditorProps {
-  shapes: ColorShape[];
+interface ShapeEditorProps extends FontShelf {
+  edited: Edited;
   /** In mm. */
   width: number;
   height: number;
   /** The flat photo, to compare with. */
   photoUrl: string;
   /** Changes with the same key right after each other are one step. */
-  onChange: (shapes: ColorShape[], key?: string) => void;
+  onChange: (edited: Edited, key?: string) => void;
 }
 
 type Tool = 'pick' | 'node' | 'draw';
@@ -60,6 +62,7 @@ type Held = { start: Point; key: string } & (
   | { what: 'shapes'; from: ColorShape[]; picked: number[] }
   | { what: 'nodes'; from: ColorShape[]; picked: NodeKey[] }
   | { what: 'handle'; from: ColorShape[]; node: NodeKey; which: 'before' | 'after' }
+  | { what: 'text'; from: TracedText[]; picked: number }
   | { what: 'box'; shape: number | null; isMore: boolean }
   | { what: 'view'; from: Viewport }
   | { what: 'draft' }
@@ -105,13 +108,24 @@ const Outline = ({ d }: { d: string }) => (
 );
 
 /** Lets one change shapes node by node, over the photo. Fills the board and the settings of a room. */
-export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: ShapeEditorProps) {
+export function ShapeEditor({
+  edited,
+  width,
+  height,
+  photoUrl,
+  fonts,
+  addFonts,
+  onChange,
+}: ShapeEditorProps) {
+  const { shapes, texts } = edited;
   const svg = useRef<SVGSVGElement>(null);
   const room = useSize(svg);
   const [tool, setTool] = useState<Tool>('pick');
   /** `roots` are those that were clicked, `all` has what belongs to them too. */
   const [chosen, setChosen] = useState<{ roots: number[]; all: number[] }>(NONE);
   const [pickedNodes, setNodes] = useState<NodeKey[]>([]);
+  /** A text is picked by itself. */
+  const [pickedText, setText] = useState<number | null>(null);
   const [draft, setDraft] = useState<CurveNode[]>([]);
   const [pointer, setPointer] = useState<Point | null>(null);
   const [marquee, setMarquee] = useState<[Point, Point] | null>(null);
@@ -127,24 +141,30 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
   const drags = useRef(0);
 
   // ---- Shapes and nodes are known by their numbers, which are others after an undo. ----
-  const own = useRef(shapes);
-  const put = (next: ColorShape[], key?: string) => {
+  const own = useRef(edited);
+  const putAll = (next: Edited, key?: string) => {
     own.current = next;
     onChange(next, key);
   };
-  const [last, setLast] = useState(shapes);
-  if (shapes !== last) {
-    setLast(shapes);
-    if (shapes !== own.current) {
-      if (shapes.length !== last.length) setChosen(NONE);
-      if (countsOf(shapes) !== countsOf(last)) setNodes([]);
+  const put = (next: ColorShape[], key?: string) => putAll({ shapes: next, texts }, key);
+  const [last, setLast] = useState(edited);
+  if (edited !== last) {
+    setLast(edited);
+    if (edited !== own.current) {
+      if (shapes.length !== last.shapes.length) setChosen(NONE);
+      if (countsOf(shapes) !== countsOf(last.shapes)) setNodes([]);
+      if (texts.length !== last.texts.length) setText(null);
     }
   }
   const picked = chosen.all.filter((s) => shapes[s]);
   const roots = chosen.roots.filter((s) => shapes[s]);
   const nodes = existing(shapes, pickedNodes);
+  const text = pickedText === null ? undefined : texts[pickedText];
   const longest = Math.max(width, height);
-  const colors = useMemo(() => [...new Set(shapes.map(({ color }) => color))].slice(0, 8), [shapes]);
+  const colors = useMemo(
+    () => [...new Set([...shapes, ...texts].map(({ color }) => color))].slice(0, 8),
+    [shapes, texts],
+  );
 
   // ---- From mm to pixels and back. ----
   const pad = ROOM * longest;
@@ -183,12 +203,32 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
   const pickShapes = (next: number[]) => {
     setChosen(withHoles(shapes, next));
     setNodes([]);
+    setText(null);
+  };
+  const pickText = (next: number) => {
+    setChosen(NONE);
+    setText(next);
   };
   const choose = (next: Tool) => {
     setTool(next);
     setNodes([]);
     setDraft([]);
+    setText(null);
   };
+  const changeText = (i: number, to: Partial<TracedText>, key: string, from = texts) =>
+    putAll({ shapes, texts: from.with(i, { ...from[i]!, ...to }) }, `${key} text ${i}`);
+  const moveText = (i: number, [dx, dy]: Point, key: string, from = texts) => {
+    const [x, y] = from[i]!.moved;
+    changeText(i, { moved: [x + dx, y + dy] }, key, from);
+  };
+  function replace(words: string, matches: TracedText['matches']) {
+    const { color } = shapes[roots[0]!]!;
+    putAll({
+      shapes: shapes.filter((_, s) => !picked.includes(s)),
+      texts: [...texts, { words, color, matches, chosen: 0, moved: [0, 0] }],
+    });
+    pickText(texts.length);
+  }
   function remove() {
     if (tool === 'node') {
       if (!nodes.length) return;
@@ -197,6 +237,9 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       // The numbers of the shapes after one that is gone are others now.
       if (next.length !== shapes.length) setChosen(NONE);
       setNodes([]);
+    } else if (text) {
+      putAll({ shapes, texts: texts.filter((other) => other !== text) });
+      setText(null);
     } else if (picked.length) {
       put(shapes.filter((_, s) => !picked.includes(s)));
       setChosen(NONE);
@@ -228,6 +271,7 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
         changeCurves(shapes, nodes, (curve, picked) => moveNodes(curve, picked, by)),
         'nudge nodes',
       );
+    else if (text) moveText(pickedText!, by, 'nudge');
     else if (tool === 'pick' && picked.length) put(moveShapes(shapes, picked, by), 'nudge shapes');
   }
   const canClose = draft.length > 2 || (draft.length === 2 && draft.some((node) => node.isSmooth));
@@ -241,9 +285,10 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
   }
   /** As one clicks on it. `isMore` adds to what was picked, or takes it away. */
   function pick(part: HTMLElement | SVGElement, isMore: boolean) {
-    const { node, shape } = part.dataset;
+    const { node, shape, text } = part.dataset;
     if (node !== undefined)
       setNodes(!isMore ? [node] : nodes.includes(node) ? nodes.filter((n) => n !== node) : [...nodes, node]);
+    else if (text !== undefined) pickText(Number(text));
     else if (shape !== undefined) {
       const s = Number(shape);
       pickShapes(!isMore ? [s] : roots.includes(s) ? roots.filter((root) => root !== s) : [...roots, s]);
@@ -272,7 +317,7 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
         });
       return;
     }
-    const part = target.closest<SVGElement>('[data-node], [data-shape]');
+    const part = target.closest<SVGElement>('[data-node], [data-shape], [data-text]');
     if (e.key === ' ' && !part) return take(() => setIsPanning(true));
     if (part && tool !== 'draw' && (e.key === 'Enter' || e.key === ' '))
       return take(() => pick(part, e.shiftKey));
@@ -281,7 +326,7 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       return take(() => {
         if (draft.length) setDraft([]);
         else if (nodes.length) setNodes([]);
-        else setChosen(NONE);
+        else pickShapes([]);
       });
     if (e.key === 'Delete' || e.key === 'Backspace')
       return take(() => (draft.length ? setDraft(draft.slice(0, -1)) : remove()));
@@ -328,9 +373,9 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       return;
     }
     const part = (e.target as Element).closest<SVGElement>(
-      '[data-node], [data-handle], [data-line], [data-shape]',
+      '[data-node], [data-handle], [data-line], [data-shape], [data-text]',
     );
-    const { node, handle, line, shape } = part?.dataset ?? {};
+    const { node, handle, line, shape, text } = part?.dataset ?? {};
     if (handle !== undefined) {
       const which = part!.dataset.which === 'before' ? 'before' : 'after';
       held.current = { what: 'handle', start, key, from: shapes, node: handle, which };
@@ -350,6 +395,9 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       put(more, key);
       setNodes(own);
       held.current = { what: 'nodes', start, key, from: more, picked: own };
+    } else if (text !== undefined) {
+      pickText(Number(text));
+      held.current = { what: 'text', start, key, from: texts, picked: Number(text) };
     } else {
       const s = shape === undefined ? null : Number(shape);
       // The ground that others lie on is not dragged by accident: there one draws a box.
@@ -357,6 +405,7 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       if (tool === 'pick' && isLoose) {
         const own = picked.includes(s) ? { roots, all: picked } : withHoles(shapes, [s]);
         setChosen(own);
+        setText(null);
         held.current = { what: 'shapes', start, key, from: shapes, picked: own.all };
       } else held.current = { what: 'box', start, key, shape: s, isMore: e.shiftKey };
     }
@@ -388,7 +437,9 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
       e.shiftKey && h.what !== 'handle'
         ? [isLevel ? dx / view.s : 0, isLevel ? 0 : dy / view.s]
         : [dx / view.s, dy / view.s];
-    if (h.what === 'shapes') {
+    if (h.what === 'text') {
+      if (!isClick || texts !== h.from) moveText(h.picked, by, h.key, h.from);
+    } else if (h.what === 'shapes') {
       if (!isClick || shapes !== h.from) put(moveShapes(h.from, h.picked, by), h.key);
     } else if (h.what === 'nodes') {
       if (!isClick || shapes !== h.from)
@@ -483,6 +534,24 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
                   // biome-ignore lint/suspicious/noArrayIndexKey: their place is all they have for a name.
                   <ShapePath key={s} shape={shape} name={s} />
                 ))}
+                {texts.map((text, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: as above.
+                  <Lettering key={i} text={text} fonts={fonts}>
+                    {(d) => (
+                      // biome-ignore lint/a11y/useSemanticElements: a button cannot be inside an SVG.
+                      <path
+                        className="shape"
+                        data-text={i}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('Teks {text}', { text: text.words })}
+                        fill={text.color}
+                        fillRule="evenodd"
+                        d={d}
+                      />
+                    )}
+                  </Lettering>
+                ))}
                 {veil > 0 && (
                   <image
                     href={photoUrl}
@@ -495,6 +564,11 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
                 {picked.map((s) => (
                   <Outline key={s} d={toPathData(shapes[s]!.curves)} />
                 ))}
+                {text && (
+                  <Lettering text={text} fonts={fonts}>
+                    {(d) => <Outline d={d} />}
+                  </Lettering>
+                )}
                 {tool === 'node' &&
                   picked.flatMap((s) =>
                     shapes[s]!.curves.map((curve, c) => {
@@ -623,7 +697,22 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
             ))}
           </div>
           {tool === 'pick' &&
-            (roots.length ? (
+            (text ? (
+              <WordsPanel
+                key={pickedText}
+                text={text}
+                fonts={fonts}
+                onChange={(to) => changeText(pickedText!, to, String(Object.keys(to)))}
+                onRemove={remove}
+              >
+                <Paint
+                  label={t('Warna teks')}
+                  value={text.color}
+                  colors={colors}
+                  onChange={(color) => changeText(pickedText!, { color }, 'color')}
+                />
+              </WordsPanel>
+            ) : roots.length ? (
               <>
                 <p className="hint">{t('Bentuk yang dipilih: {n}.', { n: roots.length })}</p>
                 <Paint
@@ -711,6 +800,9 @@ export function ShapeEditor({ shapes, width, height, photoUrl, onChange }: Shape
             </>
           )}
         </section>
+        {tool === 'pick' && roots.length > 0 && (
+          <FindFont shapes={shapes} roots={roots} fonts={fonts} addFonts={addFonts} onFound={replace} />
+        )}
         <section>
           <RangeField label={t('Bandingkan dengan foto')} value={veil} min={0} max={1} onChange={setVeil} />
         </section>

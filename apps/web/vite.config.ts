@@ -49,4 +49,6 @@ export default defineConfig({
   plugins: [react(), csp, offline],
   // Finds its .wasm file next to itself, which pre-bundling would break.
   optimizeDeps: { exclude: ['harfbuzzjs'] },
+  // The font engine waits for its own parts before it starts, which only a module can.
+  worker: { format: 'es' },
 });

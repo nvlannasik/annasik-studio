@@ -39,6 +39,8 @@ async function expectEnglishHelp(page: Page) {
     await expectEnglish(page);
     await page.keyboard.press('Escape');
     await expect(page.locator('.popover')).toHaveCount(0);
+    // The next key is for what the test picks, not for this button.
+    await expect(info).toBeFocused();
   }
 }
 
@@ -338,6 +340,17 @@ test('tracing a photo is in English too', async ({ page }) => {
   await button(page, 'Smooth out').click();
   await expect(page.getByText('Nothing here can be made smoother.')).toBeVisible();
   await expectEnglish(page);
+  // A bar is a dash in every font, and not much of a plus.
+  for (const words of ['-', '+']) {
+    await page.getByLabel('What it says').fill(words);
+    await button(page, 'Find similar fonts').click();
+    await expect(page.getByText('Most similar fonts')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('No font is really similar.')).toHaveCount(words === '+' ? 1 : 0);
+    await expectEnglish(page);
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.locator('.shape').focus();
+    await page.keyboard.press('Enter');
+  }
   for (const tool of ['Nodes', 'Pen']) {
     await page.getByRole('radio', { name: tool, exact: true }).check();
     await expectEnglish(page);

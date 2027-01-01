@@ -1873,6 +1873,36 @@ line.arm {
   outline: 2px solid var(--strong);
   outline-offset: 2px;
 }
+.words,
+.matches {
+  display: grid;
+  gap: 8px;
+}
+.words progress {
+  accent-color: var(--strong);
+}
+.matches label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.matches label:has(:checked) {
+  border-color: var(--strong);
+}
+.matches svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 26px;
+  fill: currentColor;
+}
+.matches .hint {
+  grid-column: 1 / -1;
+}
 .found {
   display: grid;
   gap: 8px;

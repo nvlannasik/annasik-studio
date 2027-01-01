@@ -1,4 +1,13 @@
-import { type ColorShape, type Curve, moveNodes, type Point, stackOf } from '@jinka/core';
+import {
+  type ColorShape,
+  type Curve,
+  type Letter,
+  lettersIn,
+  linesAround,
+  moveNodes,
+  type Point,
+  stackOf,
+} from '@jinka/core';
 
 /** Which node of which curve of which shape, such as "3.0.12". */
 export type NodeKey = string;
@@ -48,6 +57,14 @@ export function withHoles(shapes: ColorShape[], picked: number[]): { roots: numb
     roots: picked.filter((s) => !inner.has(s)),
     all: [...new Set([...picked, ...inner])].sort((a, b) => a - b),
   };
+}
+
+/** A line of letters, each with its holes. */
+export function lettersOf(shapes: ColorShape[], roots: number[]): Letter[] {
+  const stack = stackOf(shapes);
+  return lettersIn(
+    roots.map((root) => [root, ...stack[root]!.holes].flatMap((s) => linesAround(shapes[s]!.curves))),
+  );
 }
 
 /** What shows through a hole changes with what it shows. */

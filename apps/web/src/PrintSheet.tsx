@@ -31,7 +31,7 @@ type Decodable = SVGImageElement & Partial<Pick<HTMLImageElement, 'decode'>>;
 
 /** Enough for a round edge: between them it is 0.03 mm less than a bleed of 1 mm. */
 const BLEED_COPIES = 12;
-const toData = (paths: Path[]) =>
+export const toData = (paths: Path[]) =>
   paths.map(({ pts }) => `M${pts.map((q) => q.join(' ')).join('L')}Z`).join('');
 
 interface ColorsProps

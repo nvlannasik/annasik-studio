@@ -9,6 +9,7 @@ type Loose = any;
 const spec = {
   text: 'Budi',
   letterSpacing: 0.1,
+  stretch: 0.8,
   lineHeight: 1.2,
   align: 'center',
   weld: true,
@@ -264,10 +265,12 @@ test('a text from before the outline is cut as it was', () => {
   const old = JSON.parse(writeProject(project));
   delete old.objects[1].text.spec.cut;
   delete old.objects[1].text.spec.outline;
+  delete old.objects[1].text.spec.stretch;
   expect(readProject(JSON.stringify(old)).objects[1]!.text!.spec).toEqual({
     ...spec,
     cut: 'text',
     outline: 0,
+    stretch: 1,
   });
 });
 test('the browser copy is checked in the same way', () => {
