@@ -22,6 +22,7 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Change colors**: pick another color for each one in an SVG or an image. The cut lines stay the same.
 - **See it on a shirt**: the design in its real size on a shirt of any color, or on a photo of your own, following the folds of the cloth, on the front and the back. There is also a 3D shirt that you can turn, and save as a video.
 - **Print and cut**: print a sheet with three + marks, show the app where they are, and it cuts along the print even if the sheet lies a bit tilted. Without a printer, a pen in the blade holder draws the sheet.
+- **Transfer paper**: the app knows which kind has to be mirrored, and shows how its colors mix with the color of the shirt.
 - **Cards**: lay out ID cards and other cards once, front and back, and fill them from a table with names, photos, numbers, and QR codes. Every card is printed at its real size, or on A4 stickers that the machine cuts, for cards that do not take ink.
 - **See it first**: a 3D view of the machine shows where the material goes and where to put the pinch rollers.
 - **Cut safely**: anything outside the material or the reach of the head is refused before a single byte is sent.

@@ -49,7 +49,7 @@ Ide Noval, dicatat 31 Des 2026. Belum dirancang dan belum disetujui untuk dikerj
 - **Kartu tahap 1, layout dan cetak:** selesai dibuat dan lolos tes otomatis 31 Des 2026. Belum dicetak di printer mana pun.
 - **Kartu tahap 2, data per kartu:** tabel, foto per orang, nomor urut, dan QR selesai dibuat dan lolos tes otomatis 1 Jan 2027. Belum dicetak di printer mana pun.
 - **Kartu tahap 3, stiker kartu:** kartu disusun di A4 dengan tiga tanda, dibagi per lembar, dicetak atau digambar pulpen, lalu dipotong. Selesai dibuat dan lolos tes otomatis 1 Jan 2027. Belum dicetak, dan belum pernah dikirim ke mesin. Yang perlu dibuktikan: apakah 0,5 mm lebih kecil cukup rapi, dan apakah kartunya masih terbaca setelah ditempeli. "Jumlah tiap kartu" ditambahkan di luar rancangan, supaya satu desain bisa memenuhi satu lembar.
-- **Setelah itu:** transfer paper. Belum dirancang.
+- **Kertas transfer:** dua jenis bahan (kain terang dan kain gelap), pemeriksaan arah cermin, dan warna di tampilan Kaos selesai dibuat dan lolos tes otomatis 1 Jan 2027. Rancangannya di `docs/superpowers/specs/2027-01-01-kertas-transfer-design.md`. Belum dicetak, belum dipotong, dan belum ditempel ke kaos.
 
 ## Utang (ditunda, bukan dibatalkan)
 - **Tes dengan printer asli (Fase 4).** Mencatat tanda dan memotong mengikutinya sudah terbukti di mesin pada 25 Des 2026, dengan lembar yang digambar pulpen (lihat HARDWARE.md). Yang belum: lembar dari printer, karena printer Noval bermasalah. Sampai dites, jangan sebut Fase 4 selesai. Yang dibutuhkan: selisih garis potong terhadap cetakan di sisi kiri, kanan, atas, dan bawah dalam mm.

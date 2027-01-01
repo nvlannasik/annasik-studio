@@ -10,6 +10,7 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 - [Several colors of heat transfer vinyl](#several-colors-of-heat-transfer-vinyl)
 - [See it on a shirt](#see-it-on-a-shirt)
 - [Print and cut](#print-and-cut)
+- [Transfer paper](#transfer-paper)
 - [Cards](#cards)
 - [Blade, speed, and size](#blade-speed-and-size)
 - [Files and shortcuts](#files-and-shortcuts)
@@ -116,7 +117,7 @@ All of this is in the **Material** tab.
 | **Sticker gap** | Distance between copies |
 | **Pack tightly** | Arrange the objects so they use the least material |
 | **Fill the sheet** | As many copies as fit |
-| **Mirror the whole design** | Needed for heat transfer vinyl, which is cut from the back |
+| **Mirror the whole design** | Needed for heat transfer vinyl, which is cut from the back, and for [transfer paper](#transfer-paper) for light fabric |
 | **Weeding box around the design** | A box that makes the waste easier to peel off |
 
 On a sheet, the last 1.5 cm or so may have left the rollers when it is cut, and can shift. The app shades that part. Leave it empty if you can.
@@ -228,6 +229,26 @@ If you took the sheet out, record all three marks as in the steps for a printer.
 3. Draw or print them, then cut. With the pen, record the marks before drawing, so the new drawing follows the old marks.
 
 Take care with a printer: stickers that are already cut can come off inside it.
+
+## Transfer paper
+
+Print a design on transfer paper, cut it out, and press it on a shirt. There are two kinds of this paper, and they work the other way round. The package says which one you have.
+
+| | Light fabric | Dark fabric |
+|---|---|---|
+| Pressed | Face down | Face up |
+| Mirrored | Yes | No |
+| White in the design | Becomes the color of the shirt, because the paper is nearly clear | Stays white |
+
+1. In the **Material** tab choose the sheet size, and **Transfer paper, light fabric** or **Transfer paper, dark fabric** as the **Kind of material**. Each remembers its own blade settings and price.
+2. When the design lies the wrong way round, the app says so above **Cut now**. Click **Mirror the design** or **Do not mirror**.
+3. Look at it under **Shirt**. For light fabric, the colors mix with the color of the shirt, also on a photo of your own shirt and in 3D. The app warns when the shirt is too dark for it.
+4. Print and cut it as in [Print and cut](#print-and-cut). Or click **Print without cutting**, and cut it out with scissors. Cut close to the design: what stays on the paper goes on the shirt.
+5. Press it with the heat and the time that the package gives.
+
+Do not turn on **Flip Horizontal** for the printer. The design would be turned around twice, and the marks would no longer match the cut lines.
+
+This was not tested on a shirt or on the machine yet. Start with a small design and an old piece of cloth.
 
 ## Cards
 

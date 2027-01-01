@@ -100,7 +100,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Kalau ada objek yang disembunyikan (sudah dipotong), kisi tidak bisa menghindarinya. Setiap salinan lalu menjadi objek sendiri dan diletakkan di celah yang kosong, dengan jarak antar-stiker (`used` di `PackOptions`). Yang dihindari adalah kotak objeknya, bukan bentuk persisnya.
 - Kotak weeding ditambahkan di `buildJob` dan dipotong terakhir. Jaraknya sama dengan jarak antar-stiker, tetapi mendekat kalau tidak ada ruang di bahan. App memperingatkan, tidak memblokir, kalau garisnya melewati objek yang disembunyikan (`runsOver`).
 - "Lanjut di sisa bahan" hanya memindahkan awal potong di app (`advanceOrigin`) dan memendekkan panjang lembaran. Tidak ada yang dikirim ke mesin.
-- Setelan pisau dan catatan angka panel diingat per jenis bahan (`changeKind`). App tidak menyarankan angka, karena harus berasal dari tes potong.
+- Setelan pisau dan catatan angka panel diingat per jenis bahan (`changeKind`). `needsMirror` menentukan bahan mana yang wajib dicerminkan: polyflex dan kertas transfer kain terang. App mengatakannya, tetapi tidak mencerminkan sendiri dan tidak memblokir. App tidak menyarankan angka, karena harus berasal dari tes potong.
 
 ## Potong 2 kali
 - `passes` di `JobOptions` mengulang jalur pisau tiap bentuk langsung setelah potongan pertamanya (`bladePaths`), sebelum bahan sempat bergeser. Bawaannya 1, jadi golden file tidak berubah. Diingat per jenis bahan dan mati lagi untuk jenis yang belum pernah dipakai. Gambar pulpen tidak terpengaruh.
@@ -137,6 +137,7 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Foto milik pemakai tidak dipisahkan dari latarnya, jadi warnanya tetap dan desain bisa keluar dari pinggir kaos. Fotonya dikecilkan dan disimpan ulang sebagai JPG, sehingga data lokasi di dalamnya ikut hilang.
 - Ukuran berasal dari lebar kaos yang diukur pemakai, tepat di bawah lengan. Letak desain disimpan dalam mm dari tengah kaos dan dari bawah kerah (`Content.mockup`), jadi ikut Urungkan dan berkas proyek.
 - Desainnya digambar oleh `drawDesign`, fungsi yang sama dengan yang dipakai lapisan warna. Kalau desain dipecah per warna, yang tampil adalah hasil pemisahannya.
+- Kertas transfer untuk kain terang hampir bening (`Art.isClear`), jadi warnanya dikalikan dengan warna kaos. Di gambar dan di foto sendiri itu dilakukan kanvas (`multiply`), dan di 3D di shader. `printOn` lalu tidak menambahkan lipatan, karena lipatannya sudah ada di kainnya.
 - Kaos 3D (`ShirtTurner.tsx`, `shirtScene.ts`) memakai model "Tshirt" karya Tabbuso (CC BY 4.0), diringankan dari 373 ribu menjadi 45 ribu segitiga. Koordinat teksturnya adalah pola jahitnya dalam mm, jadi letak dan ukuran desain dihitung di kain yang rata, bukan di gambar. Bayangan di lipatan sudah dihitung di muka dan disimpan sebagai warna titik.
 - Video (`film.ts`) dibuat gambar demi gambar dengan WebCodecs, lalu ditulis ke MP4 oleh Mediabunny. `MediaRecorder` pernah dicoba, tetapi ia merekam menurut jam: saat komputer sibuk, sebagian gambar hilang dan videonya menjadi lebih pendek. Tes video utuh dilewati di GitHub, karena tanpa kartu grafis belum selesai dalam 4 menit. Jalankan `pnpm e2e` di komputer sendiri kalau bagian ini berubah.
 - Desain ditempel di shader, jadi memindahkannya tidak menggambar ulang teksturnya.
