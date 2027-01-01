@@ -228,6 +228,13 @@ describe('what lies on what', () => {
     expect(stack.map(({ holes }) => holes)).toEqual([[], [3, 4], [], [4], []]);
     expect(stack.map(({ isBase }) => isBase)).toEqual([true, false, false, false, false]);
   });
+  test('a band on a sign is the ground of the words on it, which have the color of the sign', () => {
+    const letters = [10, 20, 30].map((x) => shape(BLUE, box(x, 12, 5, 6)));
+    const band = [shape(BLUE, box(0, 0, 50, 40)), shape(WHITE, box(1, 10, 48, 10))];
+    expect(stackOf([...band, ...letters])[1]!.isBase).toBe(true);
+    // A B has as many holes as a band with two letters.
+    expect(stackOf([...band, ...letters.slice(1)])[1]!.isBase).toBe(false);
+  });
   test('a neighbor that only goes on a little below is not below', () => {
     const flag = [shape(BLUE, box(0, 0, 50.5, 40)), shape(WHITE, box(50, 0, 50, 40))];
     expect(stackOf(flag).map(({ below }) => below)).toEqual([-1, -1]);

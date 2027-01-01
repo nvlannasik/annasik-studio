@@ -7,6 +7,7 @@ export * from './geometry';
 export * from './hpgl';
 export * from './job';
 export * from './layout';
+export * from './letters';
 export * from './mockup';
 export * from './nodes';
 export * from './pack';

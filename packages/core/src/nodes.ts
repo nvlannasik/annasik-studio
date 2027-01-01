@@ -265,9 +265,11 @@ export interface Stacked {
   below: number;
   /** What shows through it, such as the inside of an O, and all that lies in there. They belong to it. */
   holes: number[];
-  /** Something else lies on it. */
+  /** It is there for what lies on it, such as a sign, or a band with a line of text. */
   isBase: boolean;
 }
+/** A letter has two holes at most, such as B, 8 and &. */
+const MOST_HOLES = 2;
 
 export function stackOf(shapes: ColorShape[]): Stacked[] {
   const lines = shapes.map(({ curves }) => linesAround(curves));
@@ -293,7 +295,7 @@ export function stackOf(shapes: ColorShape[]): Stacked[] {
       .filter(isHole)
       .flatMap((i) => [i, ...all(i)])
       .sort((a, b) => a - b),
-    isBase: on(k).some((i) => !isHole(i)),
+    isBase: on(k).length > MOST_HOLES || on(k).some((i) => !isHole(i)),
   }));
 }
 /** By the even-odd rule, as the shapes are filled. */
