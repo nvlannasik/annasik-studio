@@ -2,6 +2,7 @@ import { bounds, type Point } from '@jinka/core';
 import { memo, useEffect, useRef, useState } from 'react';
 import { type Camera, type Point3, project, unproject, type View } from './camera';
 import { paint, placesOf } from './colors';
+import { shortcut } from './IconButton';
 import { t } from './i18n';
 import { BODY, createMachineScene, type MachineLayout, type MachineScene, PIVOT } from './machineScene';
 import { NO_GRIP, ROLLER_BEHIND_MM } from './settings';
@@ -120,9 +121,11 @@ export const MachineView = memo(function MachineView(props: MachineViewProps) {
           const from = at[i] - middle[i];
           return from - (from - l.pan[i]) * (zoom / l.zoom);
         }) as Point;
-        return { ...l, zoom, pan: zoom === 1 ? [0, 0] : pan };
+        return { ...l, zoom, pan: keepNear(pan, zoom, middle) };
       });
     },
+    onPan: (dx, dy, w, h) =>
+      setLook((l) => ({ ...l, pan: keepNear([l.pan[0] + dx, l.pan[1] + dy], l.zoom, middleOf(w, h)) })),
   });
 
   useEffect(
@@ -151,7 +154,8 @@ export const MachineView = memo(function MachineView(props: MachineViewProps) {
         <p className="hint">
           {hasWebGL
             ? t(
-                'Tarik latar untuk memutar, gulir untuk memperbesar, tarik objek untuk menggeser. Skala sesuai penggaris; bentuk mesin hanya perkiraan.',
+                'Tarik latar untuk memutar, tarik objek untuk menggeser. Cubit trackpad atau gulir sambil menahan {key} untuk memperbesar, lalu gulir untuk menggeser pandangan. Skala sesuai penggaris; bentuk mesin hanya perkiraan.',
+                { key: shortcut('').trim() },
               )
             : t(
                 'Browser ini tidak bisa menampilkan mesinnya karena WebGL mati. Letak desain dan klip tetap benar.',
@@ -162,6 +166,11 @@ export const MachineView = memo(function MachineView(props: MachineViewProps) {
   );
 });
 
+/** Not further than zooming in at an edge goes, so the machine cannot be lost. At zoom 1 it is in the middle. */
+const keepNear = (pan: Point, zoom: number, middle: Point): Point => {
+  const most = ([0, 1] as const).map((i) => (zoom - 1) * middle[i]) as Point;
+  return [clamp(pan[0], -most[0], most[0]), clamp(pan[1], -most[1], most[1])];
+};
 /** A little lower than the middle, below the message. */
 const middleOf = (w: number, h: number): Point => [w / 2, h / 2 + 10];
 

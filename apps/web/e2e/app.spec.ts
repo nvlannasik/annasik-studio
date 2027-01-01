@@ -768,7 +768,13 @@ test('the material can be enlarged and moved, and objects are still dragged to s
   await expect(fit).toBeDisabled();
   const middle = at(5 + 92.2 / 2, 5 + 45 / 2);
   await page.mouse.move(...middle);
+  // Everything is in view, so there is nothing to scroll to.
+  await page.mouse.wheel(30, -100);
+  await page.waitForTimeout(200);
+  await expect(fit).toBeDisabled();
+  await page.keyboard.down('Meta');
   await page.mouse.wheel(0, -462.1);
+  await page.keyboard.up('Meta');
   await expect(fit).toBeEnabled();
   // Twice as large around the pointer: 20 mm is now twice as many pixels.
   await page.keyboard.down('Alt');
@@ -777,9 +783,11 @@ test('the material can be enlarged and moved, and objects are still dragged to s
   expect(Number(await right.inputValue())).toBeCloseTo(2.5, 1);
   expect(Number(await front.inputValue())).toBeCloseTo(1.5, 1);
 
-  // Beside the objects the picture itself is dragged, and the object goes along.
+  // Beside the objects the picture itself is dragged, and the object goes along. Scrolling does the same.
   const free = at(150, 150);
-  await drag(page, free, [free[0] + 60, free[1] + 30]);
+  await drag(page, free, [free[0] + 40, free[1] + 50]);
+  await page.mouse.wheel(-20, 20);
+  await page.waitForTimeout(200);
   await expect(right).toHaveValue(/^2\.[45]/);
   await page.keyboard.down('Alt');
   const moved = [middle[0] - 40 * px + 60, middle[1] - 20 * px + 30] as const;
@@ -1196,8 +1204,8 @@ test('objects can be moved in the 3D view of the machine', async ({ page }) => {
   await expect.poll(async () => Math.abs((await middle())[0] - mx)).toBeLessThan(1);
 });
 
-/** Width of the cut lines on the screen. */
-const cutWidth = (page: Page) =>
+/** From where to where the cut lines go on the screen. */
+const cutSpan = (page: Page) =>
   page.locator('.machine-view').evaluate((c: HTMLCanvasElement) => {
     const { data, width } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
     let [from, to] = [width, 0];
@@ -1206,8 +1214,13 @@ const cutWidth = (page: Page) =>
       from = Math.min(from, (i / 4) % width);
       to = Math.max(to, (i / 4) % width);
     }
-    return to - from;
+    return [from, to] as const;
   });
+const cutLeft = async (page: Page) => (await cutSpan(page))[0];
+const cutWidth = async (page: Page) => {
+  const [from, to] = await cutSpan(page);
+  return to - from;
+};
 
 test('the 3D view is enlarged with the wheel and put back with a button', async ({ page }) => {
   await openSample(page);
@@ -1218,7 +1231,16 @@ test('the 3D view is enlarged with the wheel and put back with a button', async 
   const area = (await page.locator('.machine-view').boundingBox())!;
   await page.mouse.move(area.x + area.width * 0.7, area.y + area.height * 0.55);
   await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(200);
+  expect(await cutWidth(page)).toBe(before);
+  await page.keyboard.down('Meta');
+  await page.mouse.wheel(0, -400);
+  await page.keyboard.up('Meta');
   await expect.poll(() => cutWidth(page)).toBeGreaterThan(before * 1.4);
+  const [large, left] = [await cutWidth(page), await cutLeft(page)];
+  await page.mouse.wheel(40, 0);
+  await expect.poll(() => cutLeft(page)).toBeLessThan(left - 30);
+  expect(Math.abs((await cutWidth(page)) - large)).toBeLessThan(4);
   await button(page, 'Dari depan').click();
   await expect.poll(() => cutWidth(page)).toBe(before);
 });

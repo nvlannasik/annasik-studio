@@ -36,7 +36,7 @@ import { Info } from './Info';
 import { type Text, t } from './i18n';
 import type { Edited, TracedText } from './traced';
 import { useSize } from './useSize';
-import { keepInside, type Viewport, zoomAt } from './viewport';
+import { keepInside, type Viewport, wheelZoom, zoomAt } from './viewport';
 import { FindFont, type FontShelf, Lettering, WordsPanel } from './WordsPanel';
 
 interface ShapeEditorProps extends FontShelf {
@@ -200,11 +200,10 @@ export function ShapeEditor({
       e.preventDefault();
       // What is held would jump.
       if (held.current) return;
-      if (!e.ctrlKey && !e.metaKey) return panNow.current([e.deltaX, e.deltaY]);
+      const factor = wheelZoom(e);
+      if (factor === null) return panNow.current([e.deltaX, e.deltaY]);
       const box = board.getBoundingClientRect();
-      // Pinching on a trackpad arrives as a wheel with ctrlKey, in small steps. A real wheel has large ones.
-      const by = e.ctrlKey ? Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : e.deltaY * 0.0015;
-      zoomNow.current(Math.exp(-by), [e.clientX - box.left, e.clientY - box.top]);
+      zoomNow.current(factor, [e.clientX - box.left, e.clientY - box.top]);
     };
     board.addEventListener('wheel', onWheel, { passive: false });
     return () => board.removeEventListener('wheel', onWheel);

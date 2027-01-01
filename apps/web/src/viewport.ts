@@ -19,6 +19,15 @@ export function zoomAt({ s, start, from }: Viewport, at: Point, factor: number, 
 }
 
 /**
+ * How much larger a wheel makes the picture. null where it moves the picture instead: zooming takes Cmd, Ctrl or a
+ * pinch, which arrives as a wheel with ctrlKey in small steps. A real wheel has large ones.
+ */
+export function wheelZoom(e: Pick<WheelEvent, 'deltaY' | 'ctrlKey' | 'metaKey'>): number | null {
+  if (e.ctrlKey) return Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * 0.01);
+  return e.metaKey ? Math.exp(-e.deltaY * 0.0015) : null;
+}
+
+/**
  * Shows no empty space beyond 0 and `end`, in mm. `size` is the room for the picture, in pixels. What is smaller than
  * that room lies at 0, or with `isCentered` in the middle.
  */

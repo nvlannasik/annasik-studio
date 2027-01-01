@@ -34,6 +34,8 @@ The app starts in Indonesian. To follow this guide, choose **English** at the bo
 | Right | Settings in three tabs: **Objects**, **Material**, **Machine** |
 | Bottom right | Length and time of the cut, and **Cut now** |
 
+To zoom, pinch on the trackpad, or scroll while you hold Cmd (Ctrl on Windows). All views but the 3D one also have buttons for it. Once zoomed in, scroll to move the view up, down, left, and right. This works the same in the **Material**, **3D machine**, and **Card** views and while you edit a traced drawing.
+
 Magenta lines are cut. **Unit** at the bottom left switches between cm and mm. Fields that you type numbers in use the decimal sign of your browser, which can differ from the rest of the app. A question mark next to a heading explains that part.
 
 ## First cut

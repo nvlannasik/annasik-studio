@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { keepInside, zoomAt } from '../src/viewport';
+import { keepInside, wheelZoom, zoomAt } from '../src/viewport';
 
 const whole = { s: 2, start: 0, from: 0 };
 
@@ -26,4 +26,14 @@ test('the picture cannot be pushed away from the material', () => {
   expect(keepInside({ s: 1, start: 30, from: 0 }, size, end).start).toBe(0);
   // 400 pixels are 400 mm, 190 more than there is.
   expect(keepInside({ s: 1, start: 30, from: 0 }, size, end, true)).toEqual({ s: 1, start: -95, from: 0 });
+});
+
+test('a wheel moves the picture, and zooms with Cmd, Ctrl or a pinch', () => {
+  const turn = (deltaY: number, keys = {}) => wheelZoom({ deltaY, ctrlKey: false, metaKey: false, ...keys });
+  expect(turn(-100)).toBeNull();
+  expect(turn(-100, { metaKey: true })).toBeGreaterThan(1);
+  expect(turn(100, { metaKey: true })).toBeLessThan(1);
+  // A pinch has small steps. A real wheel with Ctrl has large ones, and does not jump.
+  expect(turn(-5, { ctrlKey: true })).toBeCloseTo(1.05, 2);
+  expect(turn(-120, { ctrlKey: true })).toBeLessThan(1.3);
 });

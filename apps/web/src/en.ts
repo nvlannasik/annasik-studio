@@ -139,8 +139,8 @@ export const en = {
     'Place of the material, the objects, and the pinch rollers in the machine',
   'Dari depan': 'From the front',
   'Dari atas': 'From above',
-  'Tarik latar untuk memutar, gulir untuk memperbesar, tarik objek untuk menggeser. Skala sesuai penggaris; bentuk mesin hanya perkiraan.':
-    'Drag the background to turn, scroll to zoom, drag an object to move it. The scale follows the ruler; the shape of the machine is only an impression.',
+  'Tarik latar untuk memutar, tarik objek untuk menggeser. Cubit trackpad atau gulir sambil menahan {key} untuk memperbesar, lalu gulir untuk menggeser pandangan. Skala sesuai penggaris; bentuk mesin hanya perkiraan.':
+    'Drag the background to turn, drag an object to move it. Pinch on the trackpad, or scroll while you hold {key}, to zoom; then scroll to move the view. The scale follows the ruler; the shape of the machine is only an impression.',
   'Browser ini tidak bisa menampilkan mesinnya karena WebGL mati. Letak desain dan klip tetap benar.':
     'This browser cannot show the machine, because WebGL is off. The places of the design and the pinch rollers are still right.',
   'Celah roller': 'Gap between rollers',

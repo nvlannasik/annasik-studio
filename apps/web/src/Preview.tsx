@@ -90,6 +90,7 @@ export const Preview = memo(function Preview(props: PreviewProps) {
       return seen ? { ...whole, ...keepInside(seen, sizeOf(w, h), whole.end, !!props.card) } : whole;
     },
     onZoom: zoom,
+    onPan: pan,
     hasMarquee: true,
     onTurn: seen ? pan : undefined,
     draw: (pen, view) => draw(pen, props, view),
