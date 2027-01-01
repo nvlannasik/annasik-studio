@@ -140,6 +140,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Lapisan warna polyflex: apakah tumpukannya benar sekitar 1 mm di hasil potong, dan apakah 1 mm cukup untuk ketelitian heat press.
 - Apakah tombol Origin menggeser batas gerak mesin sendiri. Anggap tidak: batas ujung 69 cm harus dijaga app.
 - Apakah bahan benar bergeser di 1,5 cm terakhir lembaran.
+- Urutan potong bentuk yang sama besar. Sampai 1 Jan 2027 urutannya acak, karena luasnya berbeda sangat kecil akibat pembulatan. Sejak 2 Jan 2027 mengikuti urutan objek, jadi lembar stiker kartu mestinya dipotong baris demi baris. Lolos tes otomatis dan golden file tidak berubah, tetapi belum dites di mesin.
 - Ujung kiri dan kanan roller. Dari foto, tekstur di kanan masih ada sampai sekitar 10,5 cm. Saran klip di app menganggap roller ada di seluruh jangkauan pisau.
 - Apakah `IN;` mengubah titik nol. v1 menghindarinya dengan mengirim `IN;` hanya sekali per koneksi.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.
@@ -161,7 +162,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Offset bawaan 0,25 mm, overcut 1 mm. Untuk pulpen keduanya 0.
 - Poros digeser maju sejauh offset, lalu diberi busur di sudut di atas 20 derajat. Lihat `toolpath()` di v1.
 - Kurva disederhanakan dengan toleransi 0,02 mm supaya data tidak lebih lambat dari pisau.
-- Bentuk kecil dipotong sebelum bentuk yang mengelilinginya.
+- Bentuk kecil dipotong sebelum bentuk yang mengelilinginya. Bentuk yang sama besar dipotong menurut urutan objeknya (sejak 2 Jan 2027).
 
 ## Rujukan mesin sejenis
 - https://hfkaxing.en.made-in-china.com/product/tjDnGexlvfVv/China-Kaxing-Drawing-Graphic-Text-Pattern-Cutting-Plotter-with-USB-Driver.html (XL-721E, halaman produk)
