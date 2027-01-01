@@ -9,6 +9,7 @@ import {
   ImagePlus,
   QrCode,
   RectangleHorizontal,
+  ScanLine,
   Shapes,
   Square,
   Trash2,
@@ -31,6 +32,7 @@ interface ObjectListProps {
   onLanguage: (language: Language) => void;
   busy: boolean;
   onAddImage: () => void;
+  onTrace: () => void;
   onAddText: () => void;
   onAddShape: (kind: Shape['kind'], radius: number) => void;
   onAddQr: () => void;
@@ -87,6 +89,7 @@ export function ObjectList({
   onLanguage,
   busy,
   onAddImage,
+  onTrace,
   onAddText,
   onAddShape,
   onAddQr,
@@ -149,6 +152,10 @@ export function ObjectList({
         <button type="button" disabled={busy} onClick={onAddImage}>
           <ImagePlus size={20} aria-hidden="true" />
           {t('Tambah gambar')}
+        </button>
+        <button type="button" disabled={busy} onClick={onTrace}>
+          <ScanLine size={20} aria-hidden="true" />
+          {t('Jiplak dari foto')}
         </button>
         <button type="button" disabled={busy} onClick={onAddText}>
           <Type size={20} aria-hidden="true" />

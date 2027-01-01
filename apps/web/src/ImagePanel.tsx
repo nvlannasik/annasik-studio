@@ -12,6 +12,7 @@ interface ImagePanelProps {
   design: Design;
   unit: LengthUnit;
   onSaveSvg: () => void;
+  onTrace: () => void;
 }
 
 const MODES: [TraceMode, Text][] = [
@@ -20,7 +21,7 @@ const MODES: [TraceMode, Text][] = [
   ['dark', 'Bagian yang gelap'],
 ];
 
-export function ImagePanel({ id, spec, design, unit, onSaveSvg }: ImagePanelProps) {
+export function ImagePanel({ id, spec, design, unit, onSaveSvg, onTrace }: ImagePanelProps) {
   const change = (to: Partial<Omit<ImageSpec, 'data' | 'scale'>>) => design.changeImage(id, to);
   return (
     <section>
@@ -89,6 +90,14 @@ export function ImagePanel({ id, spec, design, unit, onSaveSvg }: ImagePanelProp
       </CheckField>
       <button type="button" onClick={onSaveSvg}>
         {t('Unduh sebagai SVG')}
+      </button>
+      <p className="hint">
+        {t(
+          'Foto miring, berbayang, atau lebih dari satu warna? Jiplak dulu supaya lurus dan warnanya terpisah.',
+        )}
+      </p>
+      <button type="button" onClick={onTrace}>
+        {t('Jiplak gambar ini')}
       </button>
     </section>
   );

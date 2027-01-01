@@ -11,12 +11,18 @@ import {
 import { type Curve, type CurveNode, fitCurve, toPathData } from './curves';
 import { type Box, bounds, dist, type Path, type Point } from './geometry';
 import type { Separation } from './separate';
+import { parsePath } from './svgPath';
 import { smoothField, traceField } from './trace';
 
 /** One color in one place. The first curve goes around it, any others are holes in it. */
 export interface LabelShape {
   /** The number of its color in the palette, counted from 1. */
   label: number;
+  curves: Curve[];
+}
+/** One that has got its color, as #rrggbb. */
+export interface ColorShape {
+  color: string;
   curves: Curve[];
 }
 export interface ShapeOptions {
@@ -185,6 +191,8 @@ function spread(
   return reached;
 }
 
+/** As fine as the lines of an SVG file. */
+const FLATTEN_MM = 0.02;
 /** Decimals kept in mm. */
 const PRECISION = 4;
 /** A line that is this near to the edge of a shape above it would be cut twice. */
@@ -233,13 +241,13 @@ export function visibleLines(shapes: Path[][]): Path[] {
   );
 }
 
-/** An SVG file of colored shapes in mm, as they lie on each other. */
-export function shapesToSvg(
-  shapes: { color: string; curves: Curve[] }[],
-  { w, h }: Pick<Box, 'w' | 'h'>,
-): string {
+/** The lines around a shape, as the blade goes. */
+export const linesAround = (curves: Curve[]): Path[] => parsePath(toPathData(curves), FLATTEN_MM);
+
+/** An SVG file of colored shapes in mm, as they lie on each other, `scale` times as large. */
+export function shapesToSvg(shapes: ColorShape[], { w, h }: Pick<Box, 'w' | 'h'>, scale = 1): string {
   const paths = shapes.map(
     ({ color, curves }) => `<path fill-rule="evenodd" fill="${color}" d="${toPathData(curves)}"/>`,
   );
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">${paths.join('')}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}mm" height="${h * scale}mm" viewBox="0 0 ${w} ${h}">${paths.join('')}</svg>\n`;
 }

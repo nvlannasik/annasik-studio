@@ -102,6 +102,17 @@ describe('colors of a picture', () => {
     const parts = separate(picture(300, [face[0]!, dust]), { scale: SCALE, speck: 0.3 });
     expect(parts.labels[150 * 300 + 100]).toBe(2);
   });
+  test('a strip of the background along the edge of a photo can be dropped', () => {
+    const sign: Shape[] = [
+      [YELLOW, inBox(0, 0, 300, 300)],
+      [BLACK, inBox(0, 0, 300, 4)],
+      [BLACK, inBox(40, 40, 260, 48)],
+    ];
+    const count = (edge: number) =>
+      separate(picture(300, sign), { scale: SCALE, edge }).labels.reduce((n, l) => n + Number(l === 2), 0);
+    expect(count(0)).toBe(4 * 300 + 220 * 8);
+    expect(count(0.5)).toBe(220 * 8);
+  });
   test('nothing to see gives no colors', () => {
     expect(separate(picture(50, []), { scale: 1 }).palette).toEqual([]);
   });

@@ -26,6 +26,8 @@ const DIRT_COLOR = 0.2;
 const DIRT_SHARE = 0.05;
 /** The steps that pixels make in a slanted edge, after smoothing. */
 const STEPS_PIXELS = 0.3;
+/** The share of an area that has to lie along the edge of the picture to be no part of it. */
+const MOSTLY = 0.8;
 /** Between neighbors, in steps of 255. More is an edge, whose blends are no colors of the design. */
 const FLAT = 13;
 
@@ -37,11 +39,16 @@ interface Color {
 /**
  * Splits a picture into the colors it is made of. Without `count` it finds out how many there are. Blends at soft
  * edges belong to the most similar color beside them. `scale` is the size of a pixel in mm. Areas smaller than a square
- * of `speck` mm join what is around them.
+ * of `speck` mm join what is around them, and so do strips along the edge of the picture that are less than about `edge` mm wide.
  */
 export function separate(
   pixels: Pixels,
-  { count, scale, speck = SPECK_MM }: { count?: number; scale: number; speck?: number },
+  {
+    count,
+    scale,
+    speck = SPECK_MM,
+    edge = 0,
+  }: { count?: number; scale: number; speck?: number; edge?: number },
 ): Separation {
   const { data, width, height } = pixels;
   const labels = new Uint8Array(width * height);
@@ -94,7 +101,7 @@ export function separate(
   // Lines too thin to have a flat part.
   for (let i = 0; i < labels.length; i++) if (!labels[i] && isShape(i)) labels[i] = ownLabel(i);
 
-  joinSpecks(labels, around, (speck / scale) ** 2);
+  joinSpecks(labels, width, height, (speck / scale) ** 2, edge / scale);
   return sorted(colors, { labels, width, height });
 }
 
@@ -183,7 +190,13 @@ export function colorsOf(data: Uint8ClampedArray, flat: Uint8Array, least: numbe
 }
 
 /** Gives every small area, also a small hole, the color that it touches most. */
-function joinSpecks(labels: Uint8Array, around: (i: number) => number[], least: number) {
+function joinSpecks(labels: Uint8Array, width: number, height: number, least: number, edge: number) {
+  const around = neighbors(width, height);
+  const isNearEdge = (i: number) => {
+    const x = i % width;
+    const y = (i - x) / width;
+    return Math.min(x, y, width - 1 - x, height - 1 - y) < edge;
+  };
   const isSeen = new Uint8Array(labels.length);
   for (let start = 0; start < labels.length; start++) {
     if (isSeen[start]) continue;
@@ -199,7 +212,8 @@ function joinSpecks(labels: Uint8Array, around: (i: number) => number[], least: 
           area.push(j);
         }
       }
-    if (area.length >= least || !touching.size) continue;
+    const isStrip = () => edge > 0 && area.filter(isNearEdge).length > MOSTLY * area.length;
+    if ((area.length >= least && !isStrip()) || !touching.size) continue;
     const [to] = [...touching].reduce((a, b) => (b[1] > a[1] ? b : a));
     for (const i of area) labels[i] = to;
   }

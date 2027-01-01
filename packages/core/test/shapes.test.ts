@@ -1,14 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  bounds,
-  type Path,
-  parsePath,
-  type Separation,
-  shapesOf,
-  shapesToSvg,
-  toPathData,
-  visibleLines,
-} from '../src';
+import { bounds, linesAround, type Path, type Separation, shapesOf, shapesToSvg, visibleLines } from '../src';
 
 /** One letter per pixel for each color, `.` where nothing is, drawn `k` times as large. */
 function labels(rows: string[], k = 20): Separation {
@@ -21,7 +12,6 @@ function labels(rows: string[], k = 20): Separation {
 }
 const shapes = (rows: string[], to: { skipped?: number[] } = {}) =>
   shapesOf(labels(rows), { scale: 0.1, tolerance: 1, skipped: [], ...to });
-const linesOf = (curves: Parameters<typeof toPathData>[0]) => parsePath(toPathData(curves), 0.01);
 /** The color that is seen at a place in mm: that of the last shape that covers it. */
 function seenAt(all: ReturnType<typeof shapes>, x: number, y: number) {
   const isIn = (lines: Path[]) => {
@@ -33,7 +23,7 @@ function seenAt(all: ReturnType<typeof shapes>, x: number, y: number) {
       });
     return inside;
   };
-  return all.findLast(({ curves }) => isIn(linesOf(curves)))?.label ?? 0;
+  return all.findLast(({ curves }) => isIn(linesAround(curves)))?.label ?? 0;
 }
 /** What is drawn looks like what was traced, a little away from the edges. */
 function expectSame(rows: string[], skipped: number[] = []) {
@@ -63,7 +53,7 @@ describe('colored shapes', () => {
     expect([box!.label, letter!.label, inside!.label]).toEqual([2, 1, 2]);
     // The box has no hole for the letter, and the letter none for its inside.
     expect([box, letter, inside].map((shape) => shape!.curves.length)).toEqual([1, 1, 1]);
-    expect(bounds(linesOf(box!.curves))).toMatchObject({ w: 14, h: 10 });
+    expect(bounds(linesAround(box!.curves))).toMatchObject({ w: 14, h: 10 });
   });
   test('a color that is left out is a hole', () => {
     const all = expectSame(LETTER, [2]);
@@ -79,8 +69,8 @@ describe('colored shapes', () => {
   test('beside each other the lower one goes on below the upper one, so no gap shows', () => {
     const [lower, upper] = expectSame(['AAAAB', 'AAAAB', 'AAAAB']);
     expect(upper!.label).toBe(2);
-    expect(bounds(linesOf(upper!.curves)).x).toBeCloseTo(8, 1);
-    const { x, w } = bounds(linesOf(lower!.curves));
+    expect(bounds(linesAround(upper!.curves)).x).toBeCloseTo(8, 1);
+    const { x, w } = bounds(linesAround(lower!.curves));
     expect(x + w).toBeGreaterThan(8.3);
     expect(x + w).toBeLessThan(9);
   });
@@ -94,7 +84,7 @@ describe('colored shapes', () => {
 
 describe('the lines to cut', () => {
   const visible = (rows: string[], skipped: number[] = []) =>
-    visibleLines(shapes(rows, { skipped }).map(({ curves }) => linesOf(curves)));
+    visibleLines(shapes(rows, { skipped }).map(({ curves }) => linesAround(curves)));
   const length = (lines: Path[]) =>
     lines.reduce(
       (sum, { pts, closed }) =>

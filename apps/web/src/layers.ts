@@ -29,7 +29,7 @@ let worker: Worker | undefined;
 let count = 0;
 const waiting = new Map<number, { resolve: (value: never) => void; reject: (e: Error) => void }>();
 
-function inWorker<N extends keyof Tasks>(
+export function inWorker<N extends keyof Tasks>(
   name: N,
   ...args: Parameters<Tasks[N]>
 ): Promise<ReturnType<Tasks[N]>> {

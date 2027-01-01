@@ -52,6 +52,22 @@ const project: Project = {
         distance: 0.4,
         isColored: true,
       },
+      drawing: {
+        shapes: [
+          {
+            color: '#2040e0',
+            curves: [
+              [
+                { at: [0, 0], before: [0, 0], after: [1, 0.5], isSmooth: false },
+                { at: [3, 0], before: [2, 0], after: [4, 0], isSmooth: true },
+              ],
+            ],
+          },
+        ],
+        width: 3,
+        height: 6,
+        photo: Uint8Array.of(255, 216, 0),
+      },
       recolored: [{ color: '#e02020', into: '#2040e0' }],
       onBack: true,
     },
@@ -281,6 +297,18 @@ describe('files that cannot be used', () => {
       'missing number',
       (p) => {
         p.objects[0].width = null;
+      },
+    ],
+    [
+      'color of a drawing that could break out of its SVG',
+      (p) => {
+        p.objects[0].drawing.shapes[0].color = '#fff"/><script>';
+      },
+    ],
+    [
+      'drawing with a handle that is nowhere',
+      (p) => {
+        p.objects[0].drawing.shapes[0].curves[0][0].after = [1];
       },
     ],
     [

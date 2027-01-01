@@ -39,6 +39,7 @@ import { qrFrame } from './qr';
 import { type Art, loadArt } from './svgPicture';
 import { type CardData, type CardRow, columnsOf, NO_DATA, renameField } from './table';
 import { loadLetters, onSameLine, outline, outlineNow, reworded, round1, sizeOf } from './textLines';
+import { closedLines, type Drawing, readDrawing } from './traced';
 
 export interface TextSpec extends TextOptions {
   fontId: string;
@@ -123,6 +124,8 @@ export interface DesignObject extends LayoutItem, Outlines {
   face?: Face;
   /** Not in SVG objects from before their colors could be printed. */
   svg?: SvgSpec;
+  /** What its SVG is made of, when it was traced from a photo. */
+  drawing?: Drawing;
   /** Printed inside the cut lines, as #rrggbb. Not for images, which have their own colors. */
   fill?: string | undefined;
   /** Printed between the letters or the colors of an SVG and the line around them. */
@@ -498,7 +501,10 @@ export function useDesign(
 
   function add(
     outlines: Outlines,
-    content: Pick<DesignObject, 'file' | 'text' | 'image' | 'shape' | 'svg' | 'photo' | 'fromData' | 'qr'>,
+    content: Pick<
+      DesignObject,
+      'file' | 'text' | 'image' | 'shape' | 'svg' | 'drawing' | 'photo' | 'fromData' | 'qr'
+    >,
     gap: number,
     availableWidth: number,
   ) {
@@ -671,6 +677,20 @@ export function useDesign(
 
     addSvg: (file: string, outlines: Outlines, svg: SvgSpec, gap: number, availableWidth: number) =>
       add(outlines, { file, svg }, gap, availableWidth),
+    /** In one color every line is cut. In more, it is a sticker that is printed first. */
+    async addDrawing(file: string, drawing: Drawing, gap: number, availableWidth: number) {
+      const { art, lines, isColored } = await readDrawing(drawing);
+      const isSticker = isColored && new Set(drawing.shapes.map(({ color }) => color)).size > 1;
+      const svg: SvgSpec = {
+        art,
+        lines,
+        cut: isSticker ? 'outline' : 'all',
+        distance: isSticker ? 2 : 0,
+        isColored: isColored || card !== null,
+      };
+      const paths = isSticker ? silhouette(closedLines(drawing), svg.distance) : lines;
+      add({ paths, notes: [] }, { file, svg, drawing }, gap, availableWidth);
+    },
     addShape(kind: Shape['kind'], radius: number, gap: number, availableWidth: number) {
       const isCircle = kind === 'ellipse';
       const shape = { kind, radius, isLocked: isCircle };
@@ -942,7 +962,8 @@ export function useDesign(
       change(id, 'svg', (o) => {
         if (!o.svg) return {};
         const svg = { ...o.svg, ...to };
-        const outline = svg.cut === 'outline' ? silhouette(svg.lines, svg.distance) : [];
+        const lines = o.drawing ? closedLines(o.drawing) : svg.lines;
+        const outline = svg.cut === 'outline' ? silhouette(lines, svg.distance) : [];
         // Only loose lines and no distance: there is no edge to cut.
         const paths = outline.length ? outline : svg.lines;
         const box = bounds(paths);

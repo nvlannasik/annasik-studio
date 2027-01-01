@@ -1629,3 +1629,145 @@ progress {
   margin-right: 8px;
   vertical-align: -3px;
 }
+
+/* Tracing a photo, over the whole app. Tooltips and menus lie above it. */
+.room {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template:
+    "head head" auto
+    "board panel" minmax(0, 1fr)
+    "board foot" auto / minmax(0, 1fr) 340px;
+  background: var(--panel);
+  outline: none;
+}
+.room > header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.room h2 {
+  white-space: nowrap;
+}
+.room > header .tools {
+  margin-left: auto;
+}
+.steps {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mute);
+}
+.steps [aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.board {
+  grid-area: board;
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  background: var(--desk);
+}
+.board svg {
+  width: 100%;
+  height: 100%;
+}
+.board .working {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* What is left out is not white, so it must not look so. */
+.traced {
+  padding: 26px;
+}
+.traced[aria-busy="true"] {
+  opacity: 0.5;
+}
+.room > .settings {
+  grid-area: panel;
+  border-left: 1px solid var(--line);
+}
+.room > footer {
+  grid-area: foot;
+  display: grid;
+  max-height: none;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+/* One below the other, so the photo stays large enough to place the corners. */
+@media (max-width: 940px) {
+  .room {
+    grid-template:
+      "head" auto
+      "board" minmax(0, 1fr)
+      "panel" minmax(0, 40vh)
+      "foot" auto / minmax(0, 1fr);
+  }
+  .steps {
+    display: none;
+  }
+}
+.room .hint[data-bad] {
+  color: var(--bad);
+}
+.frame path {
+  fill: none;
+  stroke: var(--strong);
+  stroke-width: 2;
+}
+/* A light line below, to be seen on any photo. */
+.frame .guide path {
+  stroke: #fff;
+  stroke-width: 1;
+  mix-blend-mode: difference;
+}
+.handle {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.handle rect,
+.handle circle {
+  fill: #fff;
+  stroke: var(--strong);
+  stroke-width: 2.5;
+}
+.handle .touch {
+  fill: transparent;
+  stroke: none;
+}
+.handle:hover rect,
+.handle:hover circle:not(.touch) {
+  fill: var(--tint);
+}
+.handle:focus-visible .touch {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.found {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.found li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

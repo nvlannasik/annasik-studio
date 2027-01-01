@@ -1038,4 +1038,58 @@ export const en = {
     'All data is sent. When the machine is done, open the next sheet, print it, and record its marks.',
   'Buka lembar {n}': 'Open sheet {n}',
   'lembar {n}': 'sheet {n}',
+
+  // Tracing a photo
+  'Jiplak dari foto': 'Trace a photo',
+  'Jiplak gambar ini': 'Trace this picture',
+  'Foto miring, berbayang, atau lebih dari satu warna? Jiplak dulu supaya lurus dan warnanya terpisah.':
+    'Is the photo slanted, does it have shadows or more than one color? Trace it first, to make it straight and to split its colors.',
+  '1. Luruskan': '1. Straighten',
+  '2. Warna': '2. Colors',
+  Luruskan: 'Straighten',
+  Lanjut: 'Next',
+  Kembali: 'Back',
+  'Masukkan ke desain': 'Add to the design',
+  'Foto asli': 'Original photo',
+  'Hasil jiplakan': 'Traced picture',
+  'Pojok kiri atas': 'Top left corner',
+  'Pojok kanan atas': 'Top right corner',
+  'Pojok kanan bawah': 'Bottom right corner',
+  'Pojok kiri bawah': 'Bottom left corner',
+  'Lengkungan sisi atas': 'Bend of the top side',
+  'Lengkungan sisi kanan': 'Bend of the right side',
+  'Lengkungan sisi bawah': 'Bend of the bottom side',
+  'Lengkungan sisi kiri': 'Bend of the left side',
+  'Tarik keempat pojok ke pojok stiker atau kertas di foto. Yang di luar garis tidak ikut dijiplak.':
+    'Drag the four corners to those of the sticker or the paper in the photo. What lies outside the lines is not traced.',
+  'Titik bulat di tengah sisi untuk permukaan yang melengkung, misalnya stiker di tiang atau botol. Biarkan saja kalau permukaannya datar.':
+    'The round points in the middle of the sides are for curved surfaces, such as a sticker on a pole or a bottle. Leave them for a flat one.',
+  'Kotak-kotak di foto menunjukkan hasilnya nanti. Kalau garisnya sejajar dengan tulisan di foto, pojoknya sudah pas.':
+    'The grid on the photo shows how it will be straightened. When its lines follow the words in the photo, the corners are right.',
+  'Tombol panah menggeser titik yang dipilih sedikit demi sedikit, dengan Shift lebih jauh.':
+    'The arrow keys move the chosen point little by little, with Shift further.',
+  'Pojoknya bersilangan. Urutkan lagi: kiri atas, kanan atas, kanan bawah, kiri bawah.':
+    'The corners cross. Put them back in order: top left, top right, bottom right, bottom left.',
+  'Lebar sebenarnya': 'Real width',
+  'Tinggi sebenarnya': 'Real height',
+  'Tingginya ditebak dari foto. Ubah kalau kamu tahu ukuran aslinya.':
+    'The height is guessed from the photo. Change it if you know the real size.',
+  'Tebak lagi tingginya': 'Guess the height again',
+  'Pakai seluruh foto': 'Use the whole photo',
+  'Hitung warna di gambar aslinya, termasuk latarnya. Kalau terlalu banyak, bayangan ikut menjadi warna sendiri.':
+    'Count the colors in the original, with its background. With too many, shadows become colors of their own.',
+  'Matikan warna yang tidak perlu dicetak atau dipotong, misalnya kertasnya. Lubang di dalam huruf ikut terbuka.':
+    'Turn off colors that need not be printed or cut, such as the paper. The holes in letters open up too.',
+  'Warna {name}': 'Color {name}',
+  'Ganti warna {name}': 'Change color {name}',
+  'Ratakan cahaya (gambar di kertas)': 'Even out the light (drawing on paper)',
+  Garis: 'Lines',
+  'Kehalusan garis': 'Smoothness of the lines',
+  'Bandingkan dengan foto': 'Compare with the photo',
+  'Bentuk yang terbaca: {n}.': 'Shapes found: {n}.',
+  'Tidak ada bentuk yang terbaca. Tambah jumlah warna atau ikutkan warna lain.':
+    'No shapes found. Ask for more colors, or turn on another one.',
+  'Jiplakan ditambahkan. Periksa garis potong dan ukurannya sebelum memotong.':
+    'The traced picture was added. Check its cut lines and its size before cutting.',
+  'Jiplakan ini disimpan sebagai SVG.': 'The traced picture was saved as SVG.',
 } as const;

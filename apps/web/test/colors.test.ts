@@ -13,6 +13,7 @@ test.each([
   ['#fac81e', 'kuning'],
   ['#ffff00', 'kuning'],
   ['#1f9d4d', 'hijau'],
+  ['#1f7760', 'hijau'],
   ['#3fc1e8', 'biru muda'],
   ['#1e4fc8', 'biru'],
   ['#14285a', 'biru'],

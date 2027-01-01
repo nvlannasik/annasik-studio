@@ -106,7 +106,7 @@ const HUES = [
   [15, 'merah'],
   [42, 'jingga'],
   [70, 'kuning'],
-  [165, 'hijau'],
+  [175, 'hijau'],
   [200, 'biru muda'],
   [255, 'biru'],
   [295, 'ungu'],

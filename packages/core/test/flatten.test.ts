@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
   evenLight,
-  type PhotoFrame,
   flatten,
   frameSize,
   isOnPaper,
   isUsable,
+  type PhotoFrame,
   type Point,
   pointIn,
   separate,

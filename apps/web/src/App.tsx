@@ -29,6 +29,7 @@ import {
   register,
   runsOver,
   sameSheet,
+  shapesToSvg,
   testBox,
   testShape,
   toPlt,
@@ -121,7 +122,9 @@ import { steadySleep } from './steadySleep';
 import { loadArt, readArt } from './svgPicture';
 import { TextPanel } from './TextPanel';
 import { TopBar, type View } from './TopBar';
+import { TraceRoom } from './TraceRoom';
 import { explainProblem, format, formatDuration, type Limits, messageOf, withUnit } from './text';
+import type { Drawing } from './traced';
 import {
   type Content,
   type DesignObject,
@@ -191,9 +194,12 @@ export function App() {
   const [cut, setCut] = useState<{ length: number; ids: number[]; places: Point[] } | null>(null);
   const [details, setDetails] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  /** The photo that is being traced, over everything else. */
+  const [tracing, setTracing] = useState<{ file: string; data: Uint8Array } | null>(null);
   /** Kept when the names were made, for when that is undone. The key closes the list again. */
   const [names, setNames] = useState({ list: '', key: 0 });
   const fileInput = useRef<HTMLInputElement>(null);
+  const traceInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const device = useRef<USBDevice | SerialPort | null>(null);
 
@@ -658,7 +664,7 @@ export function App() {
 
   const isFromFront = !!page || view === 'machine' || settings.frontView;
   function onKey(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.altKey || machine.busy) return;
+    if (e.defaultPrevented || e.altKey || machine.busy || tracing) return;
     const key = e.key.toLowerCase();
     const target = e.target as Element;
     const isTyping = target.closest?.('textarea, input[type="text"], input[type="number"]');
@@ -775,6 +781,21 @@ export function App() {
       );
     } catch (e) {
       say(messageOf(e), true);
+    }
+  }
+
+  async function addDrawing(file: string, drawing: Drawing) {
+    setTracing(null);
+    setTab('object');
+    try {
+      await design.addDrawing(file, drawing, settings.gap, room);
+      say(
+        card
+          ? t('Gambar ditambahkan ke kartu.')
+          : t('Jiplakan ditambahkan. Periksa garis potong dan ukurannya sebelum memotong.'),
+      );
+    } catch (e) {
+      fail(e);
     }
   }
 
@@ -1227,6 +1248,28 @@ export function App() {
         }}
       />
 
+      <input
+        ref={traceInput}
+        data-testid="trace-file"
+        type="file"
+        accept=".png,.jpg,.jpeg,.webp"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) setTracing({ file: file.name, data: new Uint8Array(await file.arrayBuffer()) });
+        }}
+      />
+      {tracing && (
+        <TraceRoom
+          data={tracing.data}
+          unit={unit}
+          onCancel={() => setTracing(null)}
+          onDone={(drawing) => addDrawing(tracing.file, drawing)}
+          onError={fail}
+        />
+      )}
+
       <ObjectList
         design={design}
         unit={unit}
@@ -1239,6 +1282,7 @@ export function App() {
         }}
         busy={machine.busy}
         onAddImage={() => fileInput.current?.click()}
+        onTrace={() => traceInput.current?.click()}
         onAddText={() => addText()}
         onAddQr={() => {
           setTab('object');
@@ -1477,6 +1521,7 @@ export function App() {
                   );
                   say(t('Garis potong gambar ini disimpan sebagai SVG.'));
                 }}
+                onTrace={() => setTracing({ file: selected.file, data: selected.image!.data })}
                 design={design}
                 unit={unit}
               />
@@ -1534,6 +1579,15 @@ export function App() {
                 scale={scaleOf(selected)}
                 unit={unit}
                 design={design}
+                onSaveSvg={
+                  selected.drawing &&
+                  (() => {
+                    const { shapes, width: w, height: h } = selected.drawing!;
+                    const svg = shapesToSvg(shapes, { w, h }, scaleOf(selected));
+                    download(svg, 'image/svg+xml', 'svg', selected);
+                    say(t('Jiplakan ini disimpan sebagai SVG.'));
+                  })
+                }
               />
             )}
             {tab === 'object' && !isLocked && selected?.text && (

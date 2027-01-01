@@ -82,7 +82,7 @@ function recolored(from: Canvas, changes: JoinedColor[] | undefined): Canvas {
   return recent[0]!.canvas;
 }
 /** Not `convertToBlob`: Chrome does that when it is idle, so on a busy computer the dialog might never open. */
-function urlOf(picture: Canvas, type = 'image/png'): string {
+export function urlOf(picture: Canvas, type = 'image/png'): string {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [picture.width, picture.height];
   canvas.getContext('2d')!.drawImage(picture, 0, 0);
@@ -228,6 +228,12 @@ export async function loadPhoto(data: Uint8Array, isPassing = false): Promise<Of
     if (passing.length > MAX_PASSING) photos.delete(passing.shift()!);
   }
   return canvas;
+}
+
+/** A photo to trace by hand, standing upright as it was taken. */
+export async function openPhoto(data: Uint8Array): Promise<ImageData> {
+  const bitmap = await bitmapOf(data);
+  return pixelsOf(drawnAt(bitmap, Math.min(1, TRACE_PIXELS / Math.max(bitmap.width, bitmap.height))));
 }
 
 /** Longest side of a photo of a person. On a card, 4 cm high, that is 600 dpi. */

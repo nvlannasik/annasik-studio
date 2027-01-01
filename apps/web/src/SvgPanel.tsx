@@ -11,11 +11,13 @@ interface SvgPanelProps {
   scale: number;
   unit: LengthUnit;
   design: Design;
+  /** Only for what was traced here. Any other SVG came from a file. */
+  onSaveSvg?: (() => void) | undefined;
 }
 
 const OUTLINE_MM = 2;
 
-export function SvgPanel({ id, spec, scale, unit, design }: SvgPanelProps) {
+export function SvgPanel({ id, spec, scale, unit, design, onSaveSvg }: SvgPanelProps) {
   return (
     <section>
       <div className="heading">
@@ -55,6 +57,11 @@ export function SvgPanel({ id, spec, scale, unit, design }: SvgPanelProps) {
             onChange={(mm) => design.changeSvg(id, { distance: mm / scale })}
           />
         </div>
+      )}
+      {onSaveSvg && (
+        <button type="button" onClick={onSaveSvg}>
+          {t('Unduh sebagai SVG')}
+        </button>
       )}
     </section>
   );

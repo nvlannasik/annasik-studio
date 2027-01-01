@@ -307,3 +307,31 @@ test('a card is in English too', async ({ page }) => {
   await expect(button(page, 'Show the sticker sheet')).toBeVisible();
   await expectEnglish(page);
 });
+
+test('tracing a photo is in English too', async ({ page }) => {
+  await chooseEnglish(page);
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [200, 100];
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 200, 100);
+    g.fillStyle = '#c02020';
+    g.fillRect(50, 20, 100, 60);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page
+    .getByTestId('trace-file')
+    .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(button(page, 'Top left corner')).toBeVisible();
+  await expectEnglishHelp(page);
+  await page.getByLabel('Real height', { exact: true }).fill('3');
+  await expect(button(page, 'Guess the height again')).toBeVisible();
+  await expectEnglish(page);
+  await button(page, 'Next').click();
+  await expect(page.getByText('Shapes found: 1.')).toBeVisible({ timeout: 20_000 });
+  await expectEnglishHelp(page);
+  await button(page, 'Add to the design').click();
+  await expect(page.getByRole('status')).toContainText('The traced picture was added');
+  await expectEnglish(page);
+});

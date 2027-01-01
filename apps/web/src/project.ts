@@ -1,4 +1,4 @@
-import { type JoinedColor, MAX_LAYERS, type Path, type Point } from '@jinka/core';
+import { type CurveNode, type JoinedColor, MAX_LAYERS, type Path, type Point } from '@jinka/core';
 import { fromBase64, toBase64 } from './base64';
 import type { Card } from './card';
 import { BUILT_IN_FONTS } from './fonts';
@@ -6,6 +6,7 @@ import { t } from './i18n';
 import { qrFrame } from './qr';
 import type { Settings } from './settings';
 import { type CardData, MOST_ROWS, NO_DATA } from './table';
+import type { Drawing } from './traced';
 import {
   type Content,
   type DesignObject,
@@ -39,10 +40,11 @@ const VERSION = { design: 1, card: 3 };
 
 export function writeProject(project: Project): string {
   const fonts = project.fonts.map((font) => ({ ...font, data: toBase64(font.data) }));
-  const objects = project.objects.map(({ image, photo, ...o }) => ({
+  const objects = project.objects.map(({ image, photo, drawing, ...o }) => ({
     ...o,
     ...(image && { image: { ...image, data: toBase64(image.data) } }),
     ...(photo && { photo: { ...photo, data: toBase64(photo.data) } }),
+    ...(drawing && { drawing: { ...drawing, photo: toBase64(drawing.photo) } }),
   }));
   const place = <T extends ShirtPlace>({ photo, ...rest }: T) =>
     photo ? { ...rest, photo: { ...photo, data: toBase64(photo.data) } } : rest;
@@ -196,6 +198,7 @@ function parseObject(o: Raw, fontIds: Set<string>, isOnCard: boolean): DesignObj
     ...(o.letters !== undefined && { letters: list(o.letters).map(parsePath) }),
     ...(o.text !== undefined && { text: parseText(object(o.text), fontIds) }),
     ...(o.svg !== undefined && { svg: parseSvg(object(o.svg)) }),
+    ...(o.drawing !== undefined && { drawing: parseDrawing(object(o.drawing)) }),
     ...(o.shape !== undefined && { shape: parseShape(object(o.shape)) }),
     ...(o.image !== undefined && { image: parseImage(object(o.image)) }),
     ...(o.photo !== undefined && { photo: parsePhoto(object(o.photo)) }),
@@ -266,12 +269,32 @@ const parsePhoto = (photo: Raw): Photo => ({
   y: number(photo.y, 0, 1),
 });
 
+const parseDrawing = (drawing: Raw): Drawing => ({
+  width: number(drawing.width, 0.1, 5000),
+  height: number(drawing.height, 0.1, 5000),
+  photo: bytes(drawing.photo),
+  shapes: list(drawing.shapes).map((value) => {
+    const shape = object(value);
+    return { color: color(shape.color), curves: list(shape.curves).map((c) => list(c).map(parseNode)) };
+  }),
+});
+const parseNode = (value: unknown): CurveNode => {
+  const node = object(value);
+  return {
+    at: parsePoint(node.at),
+    before: parsePoint(node.before),
+    after: parsePoint(node.after),
+    isSmooth: boolean(node.isSmooth),
+  };
+};
+
+const parsePoint = (q: unknown): Point => {
+  const [x, y] = list(q);
+  return [number(x), number(y)];
+};
 function parsePath(value: unknown): Path {
   const path = object(value);
-  const pts = list(path.pts).map((q): Point => {
-    const [x, y] = list(q);
-    return [number(x), number(y)];
-  });
+  const pts = list(path.pts).map(parsePoint);
   return { closed: boolean(path.closed), pts: check(pts, () => pts.length > 0) };
 }
 
