@@ -1,6 +1,8 @@
 export * from './arrange';
 export * from './clamps';
+export * from './curves';
 export * from './drawing';
+export * from './flatten';
 export * from './geometry';
 export * from './hpgl';
 export * from './job';
@@ -12,6 +14,7 @@ export * from './recolor';
 export * from './register';
 export * from './separate';
 export * from './shape';
+export * from './shapes';
 export * from './svg';
 export * from './svgPath';
 export * from './toolpath';

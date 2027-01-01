@@ -36,13 +36,17 @@ interface Color {
 
 /**
  * Splits a picture into the colors it is made of. Without `count` it finds out how many there are. Blends at soft
- * edges belong to the most similar color beside them. `scale` is the size of a pixel in mm.
+ * edges belong to the most similar color beside them. `scale` is the size of a pixel in mm. Areas smaller than a square
+ * of `speck` mm join what is around them.
  */
-export function separate(pixels: Pixels, { count, scale }: { count?: number; scale: number }): Separation {
+export function separate(
+  pixels: Pixels,
+  { count, scale, speck = SPECK_MM }: { count?: number; scale: number; speck?: number },
+): Separation {
   const { data, width, height } = pixels;
   const labels = new Uint8Array(width * height);
   const flat = flatPixels(pixels);
-  const colors = colorsOf(data, flat, (SPECK_MM / scale) ** 2 / 4, count);
+  const colors = colorsOf(data, flat, (speck / scale) ** 2 / 4, count);
   if (!colors.length) return { palette: [], labels, width, height };
 
   const rgbAt = (i: number) => [data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!];
@@ -90,7 +94,7 @@ export function separate(pixels: Pixels, { count, scale }: { count?: number; sca
   // Lines too thin to have a flat part.
   for (let i = 0; i < labels.length; i++) if (!labels[i] && isShape(i)) labels[i] = ownLabel(i);
 
-  joinSpecks(labels, around, (SPECK_MM / scale) ** 2);
+  joinSpecks(labels, around, (speck / scale) ** 2);
   return sorted(colors, { labels, width, height });
 }
 

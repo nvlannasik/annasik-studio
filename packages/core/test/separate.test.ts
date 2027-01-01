@@ -97,6 +97,11 @@ describe('colors of a picture', () => {
     const real: Shape[] = [face[0]!, [shade, inDisc(150, 150, 50)]];
     expect(separate(picture(300, real), { scale: SCALE }).palette).toHaveLength(2);
   });
+  test('what counts as a speck can be chosen', () => {
+    const dust: Shape = [RED, inDisc(100, 150, 3)];
+    const parts = separate(picture(300, [face[0]!, dust]), { scale: SCALE, speck: 0.3 });
+    expect(parts.labels[150 * 300 + 100]).toBe(2);
+  });
   test('nothing to see gives no colors', () => {
     expect(separate(picture(50, []), { scale: 1 }).palette).toEqual([]);
   });

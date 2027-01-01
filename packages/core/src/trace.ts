@@ -65,6 +65,18 @@ export function smoothField({ values, width, height }: Field): Field {
   return { values: smooth, width, height };
 }
 
+/** Takes the grain of a camera out of a photo. */
+export function softened({ data, width, height }: Pixels): Pixels {
+  const out = new Uint8ClampedArray(data);
+  for (let channel = 0; channel < 3; channel++) {
+    const values = Float32Array.from({ length: width * height }, (_, i) => data[i * 4 + channel]!);
+    smoothField({ values, width, height }).values.forEach((value, i) => {
+      out[i * 4 + channel] = value;
+    });
+  }
+  return { data: out, width, height };
+}
+
 /** Smaller than this in pixels is noise of the image, never a shape. */
 const NOISE_PIXELS = 3;
 
