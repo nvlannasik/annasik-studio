@@ -99,17 +99,46 @@ For a customer who has only a photo of the old sticker, or a drawing on paper. I
 3. Fill in the **Real width**. The height is guessed from the photo, and the guess is less good the more aslant the photo is, so measure the real one if you can.
 4. Click **Next**, and set the **Number of colors** that the original has, with its background.
 5. Turn off the colors you do not need, such as the paper, and pick clean ones for the others. White and black are made clean by themselves.
-6. Move **Compare with the photo** to see whether the shapes are right, then click **Add to the design**.
+6. Move **Compare with the photo** to see whether the shapes are right. If something is rough, click **Edit** and change it by hand, as described below.
+7. Click **Add to the design**.
 
 | Setting | Meaning |
 |---|---|
-| **Even out the light** | Takes the shadow off white paper. The app turns it on when it sees a drawing on paper |
+| **Even out the light** | Takes the shadow off white paper. The app turns it on when it sees a drawing on paper. Turn it off if a wide gray area comes out hollow |
 | **Smoothness of the lines** | More to the right gives calmer lines with fewer points, but small letters lose their shape |
 | **Leave out specks below** | Smaller spots take the color around them |
 
-A drawing of one color is cut along all its lines, and one of several colors only around its outside. Change that at **Lines to cut**. **Download as SVG** saves it with its colors, for another program.
+A drawing of one color is cut along all its lines, and one of several colors only around its outside. Change that at **Lines to cut**. **Download SVG** saves it with its colors, for another program.
 
 The result is only as good as the photo. Come close, hold the phone straight in front of it, and avoid a flash that shines back. Small letters come out a bit rough: write those again with **Add text**. Photos of people or with soft shades are not for this; add them as a picture.
+
+#### Change the shapes by hand
+
+![The letter S of an invented sign with its nodes, one of them selected with its two handles](images/trace-edit.png)
+
+This works as in Illustrator, Figma, or CorelDRAW. Click **Edit** while you trace a photo. For one that is in the design already, select it and click **Edit nodes**. It keeps its place and its size there, and so does everything you do not change.
+
+| Tool | Key | What it does |
+|---|---|---|
+| **Select** | V | Click a shape, or drag a box around several. Drag them to another place, give them another color, smooth them out, or delete them. The inside of a letter such as O goes along |
+| **Nodes** | A | Click a shape to see its nodes. Drag a node, or drag its handles to bend the line. Click the line to add a node |
+| **Pen** | P | Draws a new shape: click for a sharp node, drag for a smooth one. Click the first node or press Enter to close it |
+
+With nodes selected:
+
+| Button | What it does |
+|---|---|
+| **Sharp**, **Smooth** | Makes a corner of a node, or takes the corner away |
+| **Smooth out** | Draws a rough line again with fewer nodes. Select the nodes of the rough part, or a whole shape with **Select**. Click it again for more. The corners of a whole shape stay |
+| **Make straight** | Makes one straight line between the first and the last node that you selected |
+| **Delete nodes** | The line stays about as it was, with fewer nodes |
+
+- Scroll to zoom in. Hold Space and drag to move the view.
+- Shift adds to what is selected. While you drag, it keeps the direction straight.
+- The arrow keys move what is selected by 0.1 mm, and with Shift by 1 mm.
+- **Undo** works for every step. If you go back and change the colors, all shapes are made again, and Undo brings yours back.
+- Two letters that grew together are one shape. Draw a thin shape in the color of the background over the place where they touch.
+- After **Save changes**, check the cut lines before you cut.
 
 ### Text
 

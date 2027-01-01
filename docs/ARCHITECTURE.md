@@ -99,8 +99,11 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - `TraceRoom.tsx` memegang semuanya selama menjiplak, dengan Urungkan sendiri (`TraceSpec` di `traced.ts`). Desainnya baru berubah setelah "Masukkan ke desain". Tiap langkah menunggu hasil langkah sebelumnya, dan hasil yang sudah tidak diminta dibuang (`useResult`).
 - `fitCurve` mengubah tepi piksel menjadi kurva Bezier dengan titik lancip dan titik halus. `shapesOf` menumpuk warnanya: bentuk bawah penuh sampai ke bawah bentuk atas, jadi tidak ada celah putih di sambungannya.
 - Warna putih dan hitam dibersihkan, dan warna lain diterangi sejauh yang dibutuhkan warna paling terang untuk menjadi putih (`cleanColors`). Potongan tipis di tepi foto dibuang (`edge` di `separate`), karena pojoknya tidak pernah ditaruh tepat sekali.
-- Hasilnya disimpan di `DesignObject.drawing`: kurva tiap warna dalam mm dan foto yang sudah diluruskan, supaya nanti bisa diubah titiknya. `svg` dan garis potong dibuat dari situ.
+- `evenLight` mengukur cahaya kertas dari tempat yang bukan tinta. Bayangan dikenali karena meredupkan semua warna sama banyak; bidang tinta yang lebar tidak ikut dianggap bayangan. Bidang abu-abu yang lebar masih bisa keliru, lalu "Ratakan cahaya" dimatikan.
+- Hasilnya disimpan di `DesignObject.drawing`: kurva tiap warna dalam mm dan foto yang sudah diluruskan, supaya bisa diubah titiknya. `svg` dan garis potong dibuat dari situ.
 - Garis potong dibuat dari `visibleLines`, jadi garis yang tertutup bentuk lain tidak ikut dipotong.
+- **Edit titik:** `core/nodes.ts` berisi semua perubahan pada satu kurva (tambah, geser, hapus, lancip, halus, haluskan, luruskan) dan `stackOf`, yang menebak bentuk mana yang menjadi lubang huruf. `edits.ts` menerapkannya ke banyak bentuk sekaligus. `ShapeEditor.tsx` hanya mengurus alat, pointer, dan tombol. Ia dipakai di langkah 3 `TraceRoom` dan di `EditRoom`, untuk jiplakan yang sudah ada di desain.
+- `design.changeDrawing` menyimpan hasil edit sebagai satu langkah Urungkan. Kotak objeknya bisa berubah, jadi letaknya dihitung ulang supaya bagian yang tidak diubah tetap di tempatnya, juga saat diputar atau dicermin.
 - Tinggi ditebak dari rata-rata sisi yang berhadapan. Untuk foto yang sangat miring tebakannya bisa meleset sekitar 10%, jadi tingginya bisa diisi sendiri.
 
 ## Produksi (Fase 3)

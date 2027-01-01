@@ -16,7 +16,7 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Design**: import SVG, PNG, JPG, or WebP, write text with joined letters, and add shapes. Resize, turn to any angle, align, group, and snap with the mouse. Undo, autosave, and project files.
 - **Name lists**: one design, and a list of names and numbers, for jerseys or name stickers.
 - **Trace**: turn a picture into cut lines, with an outline at any distance, and save them as SVG.
-- **Trace a photo**: make a slanted photo of a sticker, or a drawing on paper, straight, and turn it into smooth shapes in clean colors, without shadows.
+- **Trace a photo**: make a slanted photo of a sticker, or a drawing on paper, straight, and turn it into smooth shapes in clean colors, without shadows. Then change those node by node, as in Illustrator or Figma.
 - **Lay out**: pack objects to save material, fill a sheet with copies, add a weeding box, and go on where the last cut ended.
 - **Split by color**: turn a color design into one cut per color of heat transfer vinyl, with a small overlap at the seams, packed for as many shirts as you need.
 - **Price an order**: the cost and the selling price of one item, from the material that the cut needs.
