@@ -14,17 +14,29 @@ export type Curve = CurveNode[];
 
 /** Something is a corner when it turns by more than this... */
 const CORNER = Math.PI / 4;
-/** ...and does most of that at once. A circle turns half as much in half the distance. */
-const AT_ONCE = 0.72;
-/** Around a corner the image has rounded the line. This many points are left out. */
-const ROUNDED = 2;
+/**
+ * ...and does most of that at once. A circle turns half as much in half the distance. In a soft photo a corner takes
+ * some pixels, so one has to look from further away too, in pixels. There it stands out more from a narrow bend.
+ * ponytail: a corner that lost more than 2 pixels can still come out round, and is made sharp by hand.
+ */
+const LOOKS = [
+  { from: 0, atOnce: 0.72 },
+  { from: 12, atOnce: 0.76 },
+  { from: 16, atOnce: 0.82 },
+];
+/** Two corners this near to each other, in pixels, were one... */
+const CUT_OFF = 8;
+/** ...unless the line turns by more than this there. */
+const TURNS_BACK = (2 * Math.PI) / 3;
+/** Around a corner the image has rounded the line. This many points are left out, more where one had to look from far. */
+const ROUNDED = [2, 3, 4];
 /** Newton steps to find where on the curve each point belongs. */
 const MAX_STEPS = 8;
 
-const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
-const plus = (a: Point, b: Point, k = 1): Point => [a[0] + b[0] * k, a[1] + b[1] * k];
+export const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
+export const plus = (a: Point, b: Point, k = 1): Point => [a[0] + b[0] * k, a[1] + b[1] * k];
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
-const unit = (v: Point): Point => {
+export const unit = (v: Point): Point => {
   const length = Math.hypot(...v) || 1;
   return [v[0] / length, v[1] / length];
 };
@@ -40,7 +52,8 @@ export function fitCurve(loop: Point[], tolerance: number): Curve {
   const n = pts.length;
   const at = (i: number) => pts[((i % n) + n) % n]!;
   const reach = Math.max(2, Math.min(Math.floor(n / 4), Math.round(4 + 2 * tolerance)));
-  const corners = findCorners(at, n, reach);
+  const found = findCorners(at, n, reach);
+  const corners = found.map(({ i }) => i);
   if (!corners.length) {
     // The top is where one would have put a node.
     const top = pts.reduce((best, [, y], i) => (y < pts[best]![1] ? i : best), 0);
@@ -51,14 +64,22 @@ export function fitCurve(loop: Point[], tolerance: number): Curve {
   const sharp = corners.map((corner, k) => {
     const [last, next] = [corners.at(k - 1)!, corners[(k + 1) % corners.length]!];
     const room = (to: number) => (((to % n) + n) % n || n) / 2;
-    return sharpen(at, corner, Math.min(reach, room(corner - last)), Math.min(reach, room(next - corner)));
+    const { far, rounded } = found[k]!;
+    return sharpen(
+      at,
+      corner,
+      rounded,
+      Math.min(far, room(corner - last)),
+      Math.min(far, room(next - corner)),
+    );
   });
   const pieces: Piece[] = [];
   const starts = new Set<number>();
   corners.forEach((corner, k) => {
     const end = k + 1 < corners.length ? corners[k + 1]! : corners[0]! + n;
     const line = [sharp[k]!];
-    for (let i = corner + ROUNDED; i <= end - ROUNDED; i++) line.push(at(i));
+    const [skipped, skippedToo] = [found[k]!, found[(k + 1) % found.length]!].map((c) => c.rounded) as Point;
+    for (let i = corner + skipped; i <= end - skippedToo; i++) line.push(at(i));
     line.push(sharp[(k + 1) % corners.length]!);
     starts.add(pieces.length);
     pieces.push(...fitOpen(line, tolerance));
@@ -67,8 +88,8 @@ export function fitCurve(loop: Point[], tolerance: number): Curve {
 }
 
 /** From a node to the next: the node, its handle, the handle of the next and that node. */
-type Piece = [Point, Point, Point, Point];
-const toNodes = (pieces: Piece[], isSmooth: (i: number) => boolean): Curve =>
+export type Piece = [Point, Point, Point, Point];
+export const toNodes = (pieces: Piece[], isSmooth: (i: number) => boolean): Curve =>
   pieces.map(([at, after], i) => ({ at, after, before: pieces.at(i - 1)![2], isSmooth: isSmooth(i) }));
 
 /** About one point per pixel, because all that follows counts in points. */
@@ -87,26 +108,59 @@ function evenly(loop: Point[]): Point[] {
   return out;
 }
 
-function findCorners(at: (i: number) => Point, n: number, reach: number): number[] {
+interface Corner {
+  i: number;
+  /** From how far one can tell. */
+  far: number;
+  /** How many points beside it are not where they should be. */
+  rounded: number;
+}
+function findCorners(at: (i: number) => Point, n: number, reach: number): Corner[] {
   const turn = (i: number, far: number) => turnOf(minus(at(i), at(i - far)), minus(at(i + far), at(i)));
-  const near = Math.ceil(reach / 2);
-  const found: { i: number; turn: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const [all, most] = [turn(i, reach), turn(i, near)];
-    if (all > CORNER && most > AT_ONCE * all) found.push({ i, turn: most });
-  }
-  found.sort((a, b) => b.turn - a.turn);
-  const kept: number[] = [];
-  for (const { i } of found)
-    if (kept.every((other) => Math.min((i - other + n) % n, (other - i + n) % n) > near)) kept.push(i);
-  return kept.sort((a, b) => a - b);
+  const kept: Corner[] = [];
+  LOOKS.forEach(({ from, atOnce }, k) => {
+    const far = Math.min(Math.floor(n / 4), Math.max(reach, from));
+    const near = Math.ceil(far / 2);
+    const found: { i: number; turn: number }[] = [];
+    for (let i = 0; i < n; i++) {
+      const [all, most] = [turn(i, far), turn(i, near)];
+      if (all > CORNER && most > atOnce * all) found.push({ i, turn: most });
+    }
+    found.sort((a, b) => b.turn - a.turn);
+    // From further away a corner that is known already would be seen a second time, beside itself.
+    const room = k ? far : near;
+    for (const { i } of found)
+      if (kept.every((other) => Math.min((i - other.i + n) % n, (other.i - i + n) % n) > room))
+        kept.push({ i, far, rounded: ROUNDED[k]! });
+  });
+  kept.sort((a, b) => a.i - b.i);
+  // A corner that lost some more looks like two blunt ones. At the end of a thin line there are two as well, but there
+  // the line turns back.
+  return kept.flatMap((corner, k) => {
+    const gapTo = (other: Corner) => (other.i - corner.i + n) % n;
+    const [last, next] = [kept.at(k - 1)!, kept[(k + 1) % kept.length]!];
+    const isPair = (a: Corner, gap: number) =>
+      kept.length > 3 && gap <= CUT_OFF && turn(a.i + Math.round(gap / 2), CUT_OFF + 4) < TURNS_BACK;
+    if (isPair(last, n - gapTo(last))) return [];
+    const gap = gapTo(next);
+    if (!isPair(corner, gap)) return [corner];
+    return [
+      { i: (corner.i + Math.round(gap / 2)) % n, far: LOOKS.at(-1)!.from, rounded: Math.ceil(gap / 2) + 2 },
+    ];
+  });
 }
 
 /** Where the lines on both sides of a corner would meet. */
-function sharpen(at: (i: number) => Point, corner: number, before: number, after: number): Point {
+function sharpen(
+  at: (i: number) => Point,
+  corner: number,
+  rounded: number,
+  before: number,
+  after: number,
+): Point {
   const side = (sign: 1 | -1, room: number) => {
     const line: Point[] = [];
-    for (let k = ROUNDED; k <= room; k++) line.push(at(corner + sign * k));
+    for (let k = rounded; k <= room; k++) line.push(at(corner + sign * k));
     return line.length > 1 ? lineThrough(line) : null;
   };
   const here = at(corner);
@@ -132,22 +186,30 @@ function lineThrough(pts: Point[]): { middle: Point; along: Point } {
 /** How far to look for the direction of a line, in points. What may be off further is judged from further away. */
 const aheadFor = (tolerance: number) => Math.round(2 + 2 * tolerance);
 
-/** From one corner to the next. */
-function fitOpen(pts: Point[], tolerance: number): Piece[] {
+/** From one corner to the next. Where the line leaves an end in a given direction, that one is no corner. */
+export function fitOpen(pts: Point[], tolerance: number, start?: Point, end?: Point): Piece[] {
   const [from, to] = [pts[0]!, pts.at(-1)!];
   const length = dist(from, to);
   const [x, y] = unit(minus(to, from));
   // A short side that bends a little is round, a long one is not.
   const most = Math.min(tolerance, 0.35 + 0.04 * length);
   const isStraight =
-    length > 0 && pts.every((p) => Math.abs((p[0] - from[0]) * y - (p[1] - from[1]) * x) <= most);
+    !start &&
+    !end &&
+    length > 0 &&
+    pts.every((p) => Math.abs((p[0] - from[0]) * y - (p[1] - from[1]) * x) <= most);
   if (isStraight) return [[from, from, to, to]];
   const ahead = Math.min(aheadFor(tolerance), pts.length - 1);
-  return fit(pts, unit(minus(pts[ahead]!, from)), unit(minus(pts.at(-1 - ahead)!, to)), tolerance);
+  return fit(
+    pts,
+    start ?? unit(minus(pts[ahead]!, from)),
+    end ?? unit(minus(pts.at(-1 - ahead)!, to)),
+    tolerance,
+  );
 }
 
 /** P. J. Schneider, "An algorithm for automatically fitting digitized curves", Graphics Gems, 1990. */
-function fit(pts: Point[], start: Point, end: Point, tolerance: number): Piece[] {
+export function fit(pts: Point[], start: Point, end: Point, tolerance: number): Piece[] {
   const [from, to] = [pts[0]!, pts.at(-1)!];
   if (pts.length <= 2) {
     const third = dist(from, to) / 3;
@@ -209,7 +271,7 @@ function bestPiece(pts: Point[], places: number[], start: Point, end: Point): Pi
   return [from, plus(from, start, first), plus(to, end, second), to];
 }
 
-function pointOn([a, b, c, d]: Piece, t: number): Point {
+export function pointOn([a, b, c, d]: Piece, t: number): Point {
   const s = 1 - t;
   const [b0, b1, b2, b3] = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
   return [a[0] * b0 + b[0] * b1 + c[0] * b2 + d[0] * b3, a[1] * b0 + b[1] * b1 + c[1] * b2 + d[1] * b3];
@@ -223,7 +285,7 @@ function farthest(pts: Point[], places: number[], piece: Piece) {
   return { away, i: at };
 }
 /** One step of Newton towards the place on the curve that is nearest to the point. */
-function closer(piece: Piece, p: Point, t: number): number {
+export function closer(piece: Piece, p: Point, t: number): number {
   const [a, b, c, d] = piece;
   const s = 1 - t;
   const [ab, bc, cd] = [minus(b, a), minus(c, b), minus(d, c)];
@@ -236,7 +298,7 @@ function closer(piece: Piece, p: Point, t: number): number {
 
 const short = (n: number) => String(Math.round(n * 1e4) / 1e4);
 const pair = ([x, y]: Point) => `${short(x)} ${short(y)}`;
-const isOn = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1];
+export const isOn = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1];
 
 /** What the `d` of an SVG path says. `parsePath` makes the lines to cut of it. */
 export const toPathData = (curves: Curve[]): string =>

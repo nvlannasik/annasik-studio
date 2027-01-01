@@ -1,6 +1,6 @@
 export * from './arrange';
 export * from './clamps';
-export * from './curves';
+export { type Curve, type CurveNode, fitCurve, toPathData } from './curves';
 export * from './drawing';
 export * from './flatten';
 export * from './geometry';
@@ -8,6 +8,7 @@ export * from './hpgl';
 export * from './job';
 export * from './layout';
 export * from './mockup';
+export * from './nodes';
 export * from './pack';
 export * from './progress';
 export * from './recolor';

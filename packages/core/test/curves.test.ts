@@ -58,6 +58,54 @@ describe('a curve through traced points', () => {
     ])
       expect(Math.abs(found! - real!)).toBeLessThan(0.1);
   });
+  test('the corners of an enlarged photo are found too, though two pixels of them are gone', () => {
+    const cut = (x: number, y: number) => {
+      const [dx, dy] = [Math.min(x - 40, 159 - x), Math.min(y - 60, 139 - y)];
+      return dx >= 0 && dy >= 0 && dx + dy >= 2;
+    };
+    for (const tolerance of [1, 2, 3, 5]) {
+      const curve = fitCurve(traced(200, cut), tolerance);
+      expect(curve, `at ${tolerance}`).toHaveLength(4);
+      expect(curve.some((node) => node.isSmooth)).toBe(false);
+      const { x, y, w, h } = bounds([flat(curve)]);
+      for (const [found, real] of [
+        [x, 39.5],
+        [y, 59.5],
+        [w, 120],
+        [h, 80],
+      ])
+        expect(Math.abs(found! - real!)).toBeLessThan(0.3);
+    }
+  });
+  test('the end of a thin line stays flat', () => {
+    for (const wide of [8, 12]) {
+      const bar = fitCurve(
+        traced(120, (x, y) => x >= 50 && x < 50 + wide && y >= 20 && y < 100),
+        2,
+      );
+      expect(bar, `${wide} pixels wide`).toHaveLength(4);
+      expect(bar.some((node) => node.isSmooth)).toBe(false);
+    }
+  });
+  test('but what is meant to be round stays round', () => {
+    for (const radius of [14, 25]) {
+      const round = (x: number, y: number) => {
+        const [dx, dy] = [
+          Math.max(40 + radius - x, x - 159 + radius, 0),
+          Math.max(60 + radius - y, y - 139 + radius, 0),
+        ];
+        return Math.hypot(dx, dy) <= radius;
+      };
+      expect(fitCurve(traced(200, round), 1).every((node) => node.isSmooth)).toBe(true);
+    }
+    for (const radius of [6, 9, 15]) {
+      const dot = fitCurve(
+        traced(60, (x, y) => Math.hypot(x - 30, y - 30) <= radius),
+        2,
+      );
+      expect(dot.every((node) => node.isSmooth)).toBe(true);
+    }
+  });
   test('a slanted line stays straight, however it is made of pixels', () => {
     const curve = fitCurve(
       traced(200, (x, y) => y < 90 && y > 30 + x * 0.37 && x > 20),

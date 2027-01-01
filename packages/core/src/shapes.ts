@@ -105,13 +105,14 @@ export function shapesOf({ labels, width, height }: Separation, o: ShapeOptions)
 
     const curves = traceField(smoothField({ values, width: w, height: h }), 0.5).map(({ pts }) =>
       // The lines count from the middle of the first pixel.
-      moved(fitCurve(pts, o.tolerance), [left + 0.5, top + 0.5], o.scale),
+      placeCurve(fitCurve(pts, o.tolerance), [left + 0.5, top + 0.5], o.scale),
     );
     return curves.length ? [{ label, curves }] : [];
   });
 }
 
-const moved = (curve: Curve, [dx, dy]: Point, scale: number): Curve => {
+/** Moved first, and then made larger. */
+export const placeCurve = (curve: Curve, [dx, dy]: Point, scale: number): Curve => {
   const move = ([x, y]: Point): Point => [(x + dx) * scale, (y + dy) * scale];
   return curve.map(
     ({ at, before, after, isSmooth }): CurveNode => ({
