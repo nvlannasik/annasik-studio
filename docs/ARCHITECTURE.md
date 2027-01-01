@@ -94,6 +94,15 @@ Panjang ditampilkan dan diisi dalam cm atau mm sesuai dropdown Satuan (bawaan cm
 - Garis tepi dibuat dari paling banyak 8000 titik, karena Clipper2 menjadi sangat lambat di atas itu. Untuk foto berbintik, bentuknya disederhanakan dulu.
 - Trace berjalan di thread utama. Pindahkan ke Web Worker kalau terasa menghambat.
 
+## Jiplak dari foto
+- Rancangannya di `docs/superpowers/specs/2027-01-01-jiplak-foto-design.md`. Urutannya: `flatten` (perspektif dan lengkungan), `evenLight` (bayangan di kertas), `softened`, `separate`, `joinColors`, lalu `shapesOf`. Semuanya fungsi murni di `core` dan berjalan di Web Worker.
+- `TraceRoom.tsx` memegang semuanya selama menjiplak, dengan Urungkan sendiri (`TraceSpec` di `traced.ts`). Desainnya baru berubah setelah "Masukkan ke desain". Tiap langkah menunggu hasil langkah sebelumnya, dan hasil yang sudah tidak diminta dibuang (`useResult`).
+- `fitCurve` mengubah tepi piksel menjadi kurva Bezier dengan titik lancip dan titik halus. `shapesOf` menumpuk warnanya: bentuk bawah penuh sampai ke bawah bentuk atas, jadi tidak ada celah putih di sambungannya.
+- Warna putih dan hitam dibersihkan, dan warna lain diterangi sejauh yang dibutuhkan warna paling terang untuk menjadi putih (`cleanColors`). Potongan tipis di tepi foto dibuang (`edge` di `separate`), karena pojoknya tidak pernah ditaruh tepat sekali.
+- Hasilnya disimpan di `DesignObject.drawing`: kurva tiap warna dalam mm dan foto yang sudah diluruskan, supaya nanti bisa diubah titiknya. `svg` dan garis potong dibuat dari situ.
+- Garis potong dibuat dari `visibleLines`, jadi garis yang tertutup bentuk lain tidak ikut dipotong.
+- Tinggi ditebak dari rata-rata sisi yang berhadapan. Untuk foto yang sangat miring tebakannya bisa meleset sekitar 10%, jadi tingginya bisa diisi sendiri.
+
 ## Produksi (Fase 3)
 - `core/pack.ts` menyusun kotak objek (tempat kosong terdepan, beberapa urutan, boleh putar 90 derajat) supaya semua salinan memakai bahan sependek mungkin, atau supaya lembaran terisi penuh. Objek yang bertumpuk dianggap satu gambar. Hasilnya posisi objek biasa, jadi bisa diurungkan dan digeser lagi.
 - Salinan tetap berupa kisi dari seluruh desain. Menyelipkan bentuk ke lekukan bentuk lain belum didukung.

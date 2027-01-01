@@ -16,6 +16,7 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Design**: import SVG, PNG, JPG, or WebP, write text with joined letters, and add shapes. Resize, turn to any angle, align, group, and snap with the mouse. Undo, autosave, and project files.
 - **Name lists**: one design, and a list of names and numbers, for jerseys or name stickers.
 - **Trace**: turn a picture into cut lines, with an outline at any distance, and save them as SVG.
+- **Trace a photo**: make a slanted photo of a sticker, or a drawing on paper, straight, and turn it into smooth shapes in clean colors, without shadows.
 - **Lay out**: pack objects to save material, fill a sheet with copies, add a weeding box, and go on where the last cut ended.
 - **Split by color**: turn a color design into one cut per color of heat transfer vinyl, with a small overlap at the seams, packed for as many shirts as you need.
 - **Price an order**: the cost and the selling price of one item, from the material that the cut needs.
@@ -26,6 +27,8 @@ The interface comes in Indonesian and English. It starts in Indonesian: choose *
 - **Cards**: lay out ID cards and other cards once, front and back, and fill them from a table with names, photos, numbers, and QR codes. Every card is printed at its real size, or on A4 stickers that the machine cuts, for cards that do not take ink.
 - **See it first**: a 3D view of the machine shows where the material goes and where to put the pinch rollers.
 - **Cut safely**: anything outside the material or the reach of the head is refused before a single byte is sent.
+
+![A slanted photo of a sign, with a frame that shows how it will be made straight](docs/images/trace.png)
 
 ![A card with a photo, a name and a QR code, and the table that fills one for everybody](docs/images/cards.png)
 

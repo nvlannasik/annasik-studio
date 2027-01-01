@@ -88,6 +88,29 @@ PNG, JPG, and WebP files are traced:
 
 In a gradient, change the colors at both ends. An SVG with changed colors is printed from pixels instead of lines, 2000 along its longest side. That is about 170 dpi at 30 cm.
 
+### Trace a photo
+
+For a customer who has only a photo of the old sticker, or a drawing on paper. It becomes a drawing in lines and colors: sharp at any size, straight, and without shadows.
+
+![An invented sign, seen aslant, with a frame around it that the app will make straight](images/trace.png)
+
+1. Click **Trace a photo** and choose the photo. For a picture that is in the design already, use **Trace this picture** in its panel.
+2. Drag the four corners to those of the sticker or the paper. The grid shows how it will be straightened: its lines should follow the words. On a round pole or a bottle, also drag the round points in the middle of the sides along the bend. The arrow keys move the chosen point little by little.
+3. Fill in the **Real width**. The height is guessed from the photo, and the guess is less good the more aslant the photo is, so measure the real one if you can.
+4. Click **Next**, and set the **Number of colors** that the original has, with its background.
+5. Turn off the colors you do not need, such as the paper, and pick clean ones for the others. White and black are made clean by themselves.
+6. Move **Compare with the photo** to see whether the shapes are right, then click **Add to the design**.
+
+| Setting | Meaning |
+|---|---|
+| **Even out the light** | Takes the shadow off white paper. The app turns it on when it sees a drawing on paper |
+| **Smoothness of the lines** | More to the right gives calmer lines with fewer points, but small letters lose their shape |
+| **Leave out specks below** | Smaller spots take the color around them |
+
+A drawing of one color is cut along all its lines, and one of several colors only around its outside. Change that at **Lines to cut**. **Download as SVG** saves it with its colors, for another program.
+
+The result is only as good as the photo. Come close, hold the phone straight in front of it, and avoid a flash that shines back. Small letters come out a bit rough: write those again with **Add text**. Photos of people or with soft shades are not for this; add them as a picture.
+
 ### Text
 
 Choose a bundled font, upload a TTF or OTF file, or use one from the computer. **Lines to cut** sets what is cut: the letters, the letters and an outline, or only the outline.
@@ -331,7 +354,7 @@ To check the size, click **Test box 15 cm**, measure the box with a ruler, and f
 |---|---|
 | `.annasik` | The whole project or card, with pictures and fonts. Machine and printer settings are not in it |
 | `.plt` | The HPGL commands, with **Download .plt**, for another program |
-| `.svg` | The cut lines of a traced picture |
+| `.svg` | The cut lines of a picture, or a traced photo with its colors |
 
 The last design is also saved in the browser by itself.
 

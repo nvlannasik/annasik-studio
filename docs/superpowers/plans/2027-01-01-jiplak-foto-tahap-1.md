@@ -33,7 +33,7 @@
 
 ## Task 4: UI
 `TraceRoom.tsx`, tombol di menu tambah objek dan di panel Gambar, unduh SVG berwarna.
-- [ ] Tes browser: foto buatan yang miring menjadi objek dengan ukuran dan warna yang benar, juga dalam bahasa Inggris.
+- [x] Tes browser: foto buatan yang miring menjadi objek dengan ukuran dan warna yang benar, juga dalam bahasa Inggris.
 
 ## Task 5: Dokumentasi
 USER_GUIDE, README, ARCHITECTURE, ROADMAP.

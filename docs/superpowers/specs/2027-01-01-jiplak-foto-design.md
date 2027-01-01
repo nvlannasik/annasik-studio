@@ -80,7 +80,7 @@ Semua di `core` fungsi murni dengan unit test. Yang berat berjalan di Web Worker
 
 ## Urutan
 Tiap tahap bisa dipakai sendiri, dan ditunjukkan dulu sebelum lanjut.
-- [ ] **Tahap 1, jiplak:** luruskan, warna, garis halus, masuk ke desain.
+- [x] **Tahap 1, jiplak:** luruskan, warna, garis halus, masuk ke desain.
 - [ ] **Tahap 2, edit titik:** pilih, titik, haluskan, luruskan garis, gambar.
 - [ ] **Tahap 3, ganti tulisan:** lebar huruf, pencocokan font, ganti jadi teks.
 
