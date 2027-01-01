@@ -17,6 +17,7 @@ import {
   type Path,
   type Point,
   pack,
+  placePaths,
   rotateItems,
   type ShapeSpec,
   shapePaths,
@@ -39,7 +40,7 @@ import { qrFrame } from './qr';
 import { type Art, loadArt } from './svgPicture';
 import { type CardData, type CardRow, columnsOf, NO_DATA, renameField } from './table';
 import { loadLetters, onSameLine, outline, outlineNow, reworded, round1, sizeOf } from './textLines';
-import { closedLines, type Drawing, readDrawing } from './traced';
+import { closedLines, type Drawing, isMulticolor, readDrawing } from './traced';
 
 export interface TextSpec extends TextOptions {
   fontId: string;
@@ -256,6 +257,16 @@ const bring = (works: Works, isCard: boolean): Works =>
 /** From the size an object was made at to its real size. */
 export const scaleOf = ({ box, width, height }: DesignObject) =>
   box.w > box.h ? width / box.w : height / box.h;
+
+/** What is cut of an SVG, at the scale that it has. */
+function recut(o: DesignObject, svg: SvgSpec) {
+  const lines = o.drawing ? closedLines(o.drawing) : svg.lines;
+  const outline = svg.cut === 'outline' ? silhouette(lines, svg.distance) : [];
+  // Only loose lines and no distance: there is no edge to cut.
+  const paths = outline.length ? outline : svg.lines;
+  const box = bounds(paths);
+  return { svg, paths, box, ...sizeOf(box, scaleOf(o)) };
+}
 
 const drawn = (shape: Shape, width: number, height: number) => ({
   shape,
@@ -680,7 +691,7 @@ export function useDesign(
     /** In one color every line is cut. In more, it is a sticker that is printed first. */
     async addDrawing(file: string, drawing: Drawing, gap: number, availableWidth: number) {
       const { art, lines, isColored } = await readDrawing(drawing);
-      const isSticker = isColored && new Set(drawing.shapes.map(({ color }) => color)).size > 1;
+      const isSticker = isMulticolor(drawing);
       const svg: SvgSpec = {
         art,
         lines,
@@ -690,6 +701,26 @@ export function useDesign(
       };
       const paths = isSticker ? silhouette(closedLines(drawing), svg.distance) : lines;
       add({ paths, notes: [] }, { file, svg, drawing }, gap, availableWidth);
+    },
+    /** Other shapes for one that was traced. What did not change stays where it is, and as large as it is. */
+    async changeDrawing(id: number, drawing: Drawing) {
+      const { art, lines } = await readDrawing(drawing);
+      const zero = [{ closed: false, pts: [[0, 0] as Point] }];
+      step((c) => ({
+        ...c,
+        objects: c.objects.map((o) => {
+          if (o.id !== id || !o.svg || !o.drawing) return o;
+          // Lines of one color were only cut. With a second one there is something to print.
+          const isColored = o.svg.isColored || (isMulticolor(drawing) && !isMulticolor(o.drawing));
+          const changed = { ...o, drawing };
+          const next = { ...changed, ...recut(changed, { ...o.svg, art, lines, isColored }) };
+          const [[x, y], [nx, ny]] = [o, next].map(
+            (each) => placePaths(each, zero, c.mirror)[0]!.pts[0]!,
+          ) as [Point, Point];
+          const inside = (mm: number) => (c.card ? tidy(mm) : Math.max(0, tidy(mm)));
+          return { ...next, across: inside(next.across + x - nx), along: inside(next.along + y - ny) };
+        }),
+      }));
     },
     addShape(kind: Shape['kind'], radius: number, gap: number, availableWidth: number) {
       const isCircle = kind === 'ellipse';
@@ -960,14 +991,7 @@ export function useDesign(
       ),
     changeSvg: (id: number, to: Partial<Pick<SvgSpec, 'cut' | 'distance'>>) =>
       change(id, 'svg', (o) => {
-        if (!o.svg) return {};
-        const svg = { ...o.svg, ...to };
-        const lines = o.drawing ? closedLines(o.drawing) : svg.lines;
-        const outline = svg.cut === 'outline' ? silhouette(lines, svg.distance) : [];
-        // Only loose lines and no distance: there is no edge to cut.
-        const paths = outline.length ? outline : svg.lines;
-        const box = bounds(paths);
-        return { svg, paths, box, ...sizeOf(box, scaleOf(o)) };
+        return o.svg ? recut(o, { ...o.svg, ...to }) : {};
       }),
     showSvgColors: (isColored: boolean) =>
       step((c) => ({

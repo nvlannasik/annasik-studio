@@ -138,7 +138,7 @@ test('a slanted photo of a sign becomes a straight drawing in its colors and its
   expect(Number(await field(page, 'Tinggi').inputValue())).toBeCloseTo(184, 0);
 
   const download = page.waitForEvent('download');
-  await button(page, 'Unduh sebagai SVG').click();
+  await button(page, 'Unduh SVG').click();
   const saved = await download;
   expect(saved.suggestedFilename()).toBe('papan lama.svg');
   const svg = readFileSync(await saved.path(), 'utf8');
@@ -164,7 +164,7 @@ test('a slanted photo of a sign becomes a straight drawing in its colors and its
 test('a drawing on paper loses its shadow and its paper, and every line is cut', async ({ page }) => {
   await openPhoto(page, await paperPhoto(page));
   await button(page, 'Lanjut').click();
-  await expect(page.getByLabel('Ratakan cahaya (gambar di kertas)')).toBeChecked();
+  await expect(page.getByLabel('Ratakan cahaya (gambar di kertas)')).toBeChecked(LONG);
   // Only the ink, and the paper inside it is a hole.
   await expectFills(page).toEqual(['#000000']);
   await expect(page.getByLabel('Warna 1 (putih)', { exact: true })).not.toBeChecked();
@@ -262,6 +262,15 @@ test('on a card it is a picture like any other', async ({ page }) => {
   await expect(
     page.getByRole('navigation', { name: 'Isi desain' }).getByRole('button', { name: /^gambar tangan/ }),
   ).toBeVisible();
+
+  // Its nodes can be changed there too.
+  await button(page, 'Edit titik').click();
+  await expect(page.locator('.shape')).not.toHaveCount(0);
+  await page.locator('.shape').first().focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await button(page, 'Simpan perubahan').click();
+  await expect(page.getByRole('status')).toContainText('Jiplakan diperbarui');
 });
 
 test('a picture that is in the design already can be traced', async ({ page }) => {

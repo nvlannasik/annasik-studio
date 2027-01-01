@@ -41,6 +41,8 @@ export interface TraceSpec {
   colors: Record<string, string>;
   /** Colors that were found but are left out. null leaves out the paper. */
   skipped: string[] | null;
+  /** The shapes as they were edited by hand. null are those that were found. Any other choice finds them again. */
+  edited: ColorShape[] | null;
 }
 
 export const SMOOTHNESS = { min: 0.5, max: 5 };
@@ -73,6 +75,7 @@ export const firstSpec = (w: number, h: number): TraceSpec => ({
   smoothness: 2,
   colors: {},
   skipped: null,
+  edited: null,
 });
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
@@ -136,6 +139,8 @@ export const toImageData = ({ data, width, height }: Pixels) =>
 export const closedLines = ({ shapes }: Drawing): Path[] =>
   shapes.flatMap(({ curves }) => linesAround(curves));
 
+export const isMulticolor = ({ shapes }: Drawing) => new Set(shapes.map(({ color }) => color)).size > 1;
+
 /** What the rest of the app works with: an SVG picture, and the lines in it. */
 export async function readDrawing(
   drawing: Drawing,
@@ -146,6 +151,6 @@ export async function readDrawing(
   return {
     art,
     lines: visibleLines(shapes.map(({ curves }) => linesAround(curves))),
-    isColored: isColorful || new Set(shapes.map(({ color }) => color)).size > 1,
+    isColored: isColorful || isMulticolor(drawing),
   };
 }

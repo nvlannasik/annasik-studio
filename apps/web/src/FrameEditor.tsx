@@ -1,6 +1,7 @@
 import { isUsable, type PhotoFrame, type Point, pointIn } from '@jinka/core';
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useRef } from 'react';
 import { type Text, t } from './i18n';
+import { useSize } from './useSize';
 
 interface FrameEditorProps {
   /** The photo, and its size in pixels. */
@@ -43,16 +44,8 @@ function placeIn(frame: PhotoFrame, [u, v]: Point): Point {
 /** Puts a frame around something flat in a photo. */
 export function FrameEditor({ url, width, height, frame, onChange }: FrameEditorProps) {
   const svg = useRef<SVGSVGElement>(null);
-  const [room, setRoom] = useState<Point>([0, 0]);
+  const room = useSize(svg);
   const grabbed = useRef<{ i: number; isBend: boolean; offset: Point } | null>(null);
-  useEffect(() => {
-    const watch = new ResizeObserver(([entry]) => {
-      const { width, height } = entry!.contentRect;
-      setRoom([width, height]);
-    });
-    watch.observe(svg.current!);
-    return () => watch.disconnect();
-  }, []);
 
   /** Pixels of the screen for one of the photo. */
   const k = Math.max(0.001, Math.min((room[0] - 2 * ROOM) / width, (room[1] - 2 * ROOM) / height));

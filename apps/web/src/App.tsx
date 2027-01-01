@@ -71,6 +71,7 @@ import { CostPanel } from './CostPanel';
 import { cardSnapLines, pageOf, paperOf, safeOf } from './card';
 import { colorName, isPrintable, printBoxOf } from './colors';
 import { DataPanel } from './DataPanel';
+import { DrawingPanel } from './DrawingPanel';
 import { ImagePanel } from './ImagePanel';
 import { Inspector } from './Inspector';
 import { setLanguage, t, tKnown } from './i18n';
@@ -122,7 +123,7 @@ import { steadySleep } from './steadySleep';
 import { loadArt, readArt } from './svgPicture';
 import { TextPanel } from './TextPanel';
 import { TopBar, type View } from './TopBar';
-import { TraceRoom } from './TraceRoom';
+import { EditRoom, TraceRoom } from './TraceRoom';
 import { explainProblem, format, formatDuration, type Limits, messageOf, withUnit } from './text';
 import type { Drawing } from './traced';
 import {
@@ -196,6 +197,8 @@ export function App() {
   const [dragging, setDragging] = useState(false);
   /** The photo that is being traced, over everything else. */
   const [tracing, setTracing] = useState<{ file: string; data: Uint8Array } | null>(null);
+  /** What was traced before, and is open to be changed. */
+  const [editing, setEditing] = useState<{ id: number; drawing: Drawing } | null>(null);
   /** Kept when the names were made, for when that is undone. The key closes the list again. */
   const [names, setNames] = useState({ list: '', key: 0 });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -664,7 +667,7 @@ export function App() {
 
   const isFromFront = !!page || view === 'machine' || settings.frontView;
   function onKey(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.altKey || machine.busy || tracing) return;
+    if (e.defaultPrevented || e.altKey || machine.busy || tracing || editing) return;
     const key = e.key.toLowerCase();
     const target = e.target as Element;
     const isTyping = target.closest?.('textarea, input[type="text"], input[type="number"]');
@@ -794,6 +797,16 @@ export function App() {
           ? t('Gambar ditambahkan ke kartu.')
           : t('Jiplakan ditambahkan. Periksa garis potong dan ukurannya sebelum memotong.'),
       );
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function changeDrawing(id: number, drawing: Drawing) {
+    setEditing(null);
+    try {
+      await design.changeDrawing(id, drawing);
+      say(t('Jiplakan diperbarui. Periksa garis potongnya sebelum memotong.'));
     } catch (e) {
       fail(e);
     }
@@ -1269,6 +1282,13 @@ export function App() {
           onError={fail}
         />
       )}
+      {editing && (
+        <EditRoom
+          drawing={editing.drawing}
+          onCancel={() => setEditing(null)}
+          onDone={(drawing) => changeDrawing(editing.id, drawing)}
+        />
+      )}
 
       <ObjectList
         design={design}
@@ -1579,15 +1599,17 @@ export function App() {
                 scale={scaleOf(selected)}
                 unit={unit}
                 design={design}
-                onSaveSvg={
-                  selected.drawing &&
-                  (() => {
-                    const { shapes, width: w, height: h } = selected.drawing!;
-                    const svg = shapesToSvg(shapes, { w, h }, scaleOf(selected));
-                    download(svg, 'image/svg+xml', 'svg', selected);
-                    say(t('Jiplakan ini disimpan sebagai SVG.'));
-                  })
-                }
+              />
+            )}
+            {tab === 'object' && !isLocked && selected?.drawing && (
+              <DrawingPanel
+                onEdit={() => setEditing({ id: selected.id, drawing: selected.drawing! })}
+                onSaveSvg={() => {
+                  const { shapes, width: w, height: h } = selected.drawing!;
+                  const svg = shapesToSvg(shapes, { w, h }, scaleOf(selected));
+                  download(svg, 'image/svg+xml', 'svg', selected);
+                  say(t('Jiplakan ini disimpan sebagai SVG.'));
+                }}
               />
             )}
             {tab === 'object' && !isLocked && selected?.text && (

@@ -1086,7 +1086,53 @@ export const en = {
   Garis: 'Lines',
   'Kehalusan garis': 'Smoothness of the lines',
   'Bandingkan dengan foto': 'Compare with the photo',
-  'Bentuk yang terbaca: {n}.': 'Shapes found: {n}.',
+  'Jumlah bentuk: {n}.': 'Number of shapes: {n}.',
+  'Tidak ada bentuk lagi.': 'No shapes are left.',
+  '3. Rapikan': '3. Edit',
+  Rapikan: 'Edit',
+  Alat: 'Tool',
+  Pilih: 'Select',
+  Titik: 'Nodes',
+  Pena: 'Pen',
+  'Bentuk hasil jiplakan': 'Traced shapes',
+  'Bentuk {n} ({color})': 'Shape {n} ({color})',
+  'Titik {n} di bentuk {shape}': 'Node {n} of shape {shape}',
+  'Bentuk yang dipilih: {n}.': 'Selected shapes: {n}.',
+  'Titik yang dipilih: {n}.': 'Selected nodes: {n}.',
+  'Warna bentuk': 'Color of the shape',
+  'Jenis titik': 'Kind of node',
+  Lancip: 'Sharp',
+  Halus: 'Smooth',
+  Haluskan: 'Smooth out',
+  'Luruskan garis': 'Make straight',
+  'Tidak ada lagi yang bisa dihaluskan di sini. Untuk satu bagian saja, pilih beberapa titiknya dengan alat Titik.':
+    'Nothing here can be made smoother. For one part only, select some of its nodes with the Nodes tool.',
+  'Hapus titik': 'Delete nodes',
+  'Klik bentuk untuk memilihnya, atau tarik kotak di sekeliling beberapa bentuk.':
+    'Click a shape to select it, or drag a box around several.',
+  'Klik bentuk yang mau dirapikan. Titiknya lalu terlihat.':
+    'Click the shape that you want to change. Then its nodes appear.',
+  'Klik titik, atau tarik kotak di sekeliling beberapa titik. Klik garisnya untuk menambah titik.':
+    'Click a node, or drag a box around several. Click the line to add one.',
+  'Klik untuk titik lancip, tarik untuk titik halus. Klik titik pertama, atau tekan Enter, untuk menutup bentuknya. Esc membatalkannya.':
+    'Click for a sharp node, drag for a smooth one. Click the first node, or press Enter, to close the shape. Esc gives it up.',
+  'Gulir untuk memperbesar. Tahan Spasi lalu tarik untuk menggeser pandangan. Tombol panah menggeser yang dipilih 0,1 mm, dengan Shift 1 mm.':
+    'Scroll to zoom. Hold Space and drag to move the view. The arrow keys move what is selected by 0.1 mm, with Shift by 1 mm.',
+  'Titik kotak adalah sudut lancip, titik bulat halus. Gagang di kiri dan kanan titik mengatur lengkungannya.':
+    'A square node is a sharp corner, a round one is smooth. The handles on both sides of a node set how the line bends.',
+  'Tombol cepat: V untuk Pilih, A untuk Titik, P untuk Pena.':
+    'Shortcuts: V for Select, A for Nodes, P for Pen.',
+  'Bentuknya sudah kamu rapikan. Kalau setelan di sini diubah, semua bentuk dibuat ulang. Urungkan mengembalikannya.':
+    'You have edited the shapes. Changing a setting here makes all of them again. Undo brings yours back.',
+  'Buang hasil rapianmu? Ini tidak bisa diurungkan.': 'Discard your edits? This cannot be undone.',
+  'Edit titik': 'Edit nodes',
+  'Simpan perubahan': 'Save changes',
+  Jiplakan: 'Traced picture',
+  'Geser titiknya, haluskan garisnya, atau tambah dan hapus bentuk.':
+    'Move its nodes, smooth out its lines, or add and delete shapes.',
+  'Unduh SVG': 'Download SVG',
+  'Jiplakan diperbarui. Periksa garis potongnya sebelum memotong.':
+    'The traced picture was changed. Check its cut lines before cutting.',
   'Tidak ada bentuk yang terbaca. Tambah jumlah warna atau ikutkan warna lain.':
     'No shapes found. Ask for more colors, or turn on another one.',
   'Jiplakan ditambahkan. Periksa garis potong dan ukurannya sebelum memotong.':

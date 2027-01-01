@@ -329,9 +329,30 @@ test('tracing a photo is in English too', async ({ page }) => {
   await expect(button(page, 'Guess the height again')).toBeVisible();
   await expectEnglish(page);
   await button(page, 'Next').click();
-  await expect(page.getByText('Shapes found: 1.')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Number of shapes: 1.')).toBeVisible({ timeout: 20_000 });
   await expectEnglishHelp(page);
+  await button(page, 'Edit').click();
+  await expectEnglishHelp(page);
+  await page.locator('.shape').focus();
+  await page.keyboard.press('Enter');
+  await button(page, 'Smooth out').click();
+  await expect(page.getByText('Nothing here can be made smoother.')).toBeVisible();
+  await expectEnglish(page);
+  for (const tool of ['Nodes', 'Pen']) {
+    await page.getByRole('radio', { name: tool, exact: true }).check();
+    await expectEnglish(page);
+  }
+  await page.getByRole('radio', { name: 'Nodes', exact: true }).check();
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(page.getByText('Selected nodes: 4.')).toBeVisible();
+  await expectEnglish(page);
+  await page.keyboard.press('ArrowRight');
+  await button(page, 'Back').click();
+  await expect(page.getByText('You have edited the shapes.')).toBeVisible();
+  await expectEnglish(page);
   await button(page, 'Add to the design').click();
   await expect(page.getByRole('status')).toContainText('The traced picture was added');
+  await expectEnglish(page);
+  await button(page, 'Edit nodes').click();
   await expectEnglish(page);
 });

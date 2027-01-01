@@ -12,8 +12,8 @@ export interface Viewport {
 const MAX_SCALE = 60;
 
 /** `at` is the pointer, in pixels from the rulers. What is under it stays there. */
-export function zoomAt({ s, start, from }: Viewport, at: Point, factor: number): Viewport {
-  const next = Math.min(MAX_SCALE, s * factor);
+export function zoomAt({ s, start, from }: Viewport, at: Point, factor: number, most = MAX_SCALE): Viewport {
+  const next = Math.min(most, s * factor);
   const by = 1 / s - 1 / next;
   return { s: next, start: start + at[0] * by, from: from + at[1] * by };
 }

@@ -8,19 +8,19 @@ import {
   type Separation,
   toPathData,
 } from '@jinka/core';
-import { ArrowLeft, ArrowRight, Check, Redo2, Undo2, X } from 'lucide-react';
-import { Dialog } from 'radix-ui';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { fromBase64 } from './base64';
+import { fromBase64, toBase64 } from './base64';
 import { colorName } from './colors';
 import { FrameEditor } from './FrameEditor';
 import { CheckField, LengthField, NumberField, RangeField } from './fields';
-import { commit, type History, redo, start, undo } from './history';
-import { IconButton, shortcut } from './IconButton';
+import { commit, type History, start, type undo } from './history';
 import { Info } from './Info';
 import { t } from './i18n';
 import { inWorker } from './layers';
 import { openPhoto, urlOf } from './pictures';
+import { Room } from './Room';
+import { ShapeEditor } from './ShapeEditor';
 import type { LengthUnit } from './settings';
 import {
   choose,
@@ -46,6 +46,8 @@ interface TraceRoomProps {
   onError: (e: unknown) => void;
 }
 
+/** What is changed in the first step. */
+const STRAIGHTEN = new Set<keyof TraceSpec>(['frame', 'width', 'ratio']);
 /** Moving a slider should not start it over and over. */
 const DELAY_MS = 150;
 
@@ -86,7 +88,8 @@ function toCanvas(pixels: Pixels): HTMLCanvasElement {
 export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomProps) {
   const [photo, setPhoto] = useState<ImageData | null>(null);
   const [history, setHistory] = useState<History<TraceSpec> | null>(null);
-  const [isColoring, setIsColoring] = useState(false);
+  /** Straighten, color, or edit. */
+  const [step, setStep] = useState(0);
   /** How much of the photo lies over the shapes. */
   const [veil, setVeil] = useState(0);
   const now = useRef({ onCancel, onError });
@@ -105,21 +108,32 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
   }, [data]);
 
   const spec = history?.present;
-  const change = (to: Partial<TraceSpec>, key = String(Object.keys(to))) => {
+  const change = (to: Partial<TraceSpec>, key?: string) => {
     const at = Date.now();
     setHistory((h) => h && commit(h, { ...h.present, ...to }, key, at));
   };
-  const step = (update: typeof undo<TraceSpec>) => setHistory((h) => h && update(h));
+  function undoOrRedo(update: typeof undo) {
+    if (!history) return;
+    const next = update(history);
+    setHistory(next);
+    // To where one sees what has changed.
+    const isOther = (key: keyof TraceSpec) => next.present[key] !== history.present[key];
+    const changed = (Object.keys(next.present) as (keyof TraceSpec)[]).filter(isOther);
+    if (changed.some((key) => STRAIGHTEN.has(key))) setStep(0);
+    else if (changed.some((key) => key !== 'edited')) setStep(1);
+    else if (changed.length) setStep(2);
+  }
 
   const photoUrl = useMemo(() => photo && urlOf(toCanvas(photo), 'image/webp'), [photo]);
 
   // One after the other, so a new number of colors does not make the photo flat again.
   const { frame, isEven, count, smoothness } = spec ?? {};
   const [w, h] = spec ? pixelsOf(spec) : [0, 0];
+  const isPastFrame = step > 0;
   const isFrameFine = frame !== undefined && isUsable(frame);
   const flatWanted = useMemo(
-    () => (isColoring && photo && frame && isFrameFine ? { photo, frame, w, h, isEven: isEven! } : null),
-    [isColoring, photo, frame, isFrameFine, w, h, isEven],
+    () => (isPastFrame && photo && frame && isFrameFine ? { photo, frame, w, h, isEven: isEven! } : null),
+    [isPastFrame, photo, frame, isFrameFine, w, h, isEven],
   );
   const flat = useResult(
     flatWanted,
@@ -166,10 +180,15 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
 
   const size = spec && { w: spec.width, h: heightOf(spec) };
   const last = traced.last;
-  const shapes: ColorShape[] = (last?.shapes ?? []).map(({ label, curves }) => {
-    const from = last!.palette[label - 1]!;
-    return { curves, color: chosen?.found.find((color) => color.from === from)?.color ?? from };
-  });
+  const colors = JSON.stringify(chosen?.found.map(({ from, color }) => [from, color]) ?? []);
+  const made = useMemo(() => {
+    const colorOf = new Map<string, string>(JSON.parse(colors));
+    return (last?.shapes ?? []).map(({ label, curves }): ColorShape => {
+      const from = last!.palette[label - 1]!;
+      return { curves, color: colorOf.get(from) ?? from };
+    });
+  }, [last, colors]);
+  const shapes = spec?.edited ?? made;
   const isBusy = flat.isBusy || split.isBusy || traced.isBusy;
 
   function finish() {
@@ -178,60 +197,37 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
     onDone({ shapes, width: size.w, height: size.h, photo });
   }
 
+  const set = (to: Partial<TraceSpec>) => change({ ...to, edited: null }, String(Object.keys(to)));
   return (
-    <Dialog.Root open>
-      <Dialog.Portal>
-        <Dialog.Content
-          className="room"
-          aria-describedby={undefined}
-          // Too much work to lose by one key.
-          onEscapeKeyDown={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (!(e.metaKey || e.ctrlKey)) return;
-            const key = e.key.toLowerCase();
-            if (key !== 'z' && key !== 'y') return;
-            e.preventDefault();
-            step(key === 'z' && !e.shiftKey ? undo : redo);
-          }}
-        >
-          <header>
-            <Dialog.Title>{t('Jiplak dari foto')}</Dialog.Title>
-            <ol className="steps">
-              <li aria-current={isColoring ? undefined : 'step'}>{t('1. Luruskan')}</li>
-              <li aria-current={isColoring ? 'step' : undefined}>{t('2. Warna')}</li>
-            </ol>
-            <div className="tools">
-              <IconButton
-                icon={Undo2}
-                label={t('Urungkan')}
-                shortcut={shortcut('Z')}
-                disabled={!history?.past.length}
-                onClick={() => step(undo)}
-              />
-              <IconButton
-                icon={Redo2}
-                label={t('Ulangi')}
-                shortcut={shortcut('Y')}
-                disabled={!history?.future.length}
-                onClick={() => step(redo)}
-              />
-              <button type="button" onClick={onCancel}>
-                <X size={17} aria-hidden="true" />
-                {t('Batalkan')}
-              </button>
-            </div>
-          </header>
+    <Room
+      title={t('Jiplak dari foto')}
+      steps={{ names: [t('1. Luruskan'), t('2. Warna'), t('3. Rapikan')], at: step }}
+      history={history}
+      onStep={undoOrRedo}
+      hasWork={spec?.edited != null}
+      onCancel={onCancel}
+    >
+      {step === 2 && spec && size && flat.last && !isBusy ? (
+        <ShapeEditor
+          shapes={shapes}
+          width={size.w}
+          height={size.h}
+          photoUrl={flat.last.url}
+          onChange={(edited, key) => change({ edited }, key)}
+        />
+      ) : (
+        <>
           <div className="board">
-            {spec && photo && !isColoring && (
+            {spec && photo && step === 0 && (
               <FrameEditor
                 url={photoUrl!}
                 width={photo.width}
                 height={photo.height}
                 frame={spec.frame}
-                onChange={(frame, key) => change({ frame }, key)}
+                onChange={(frame, key) => change({ frame, edited: null }, key)}
               />
             )}
-            {size && isColoring && (
+            {size && step === 1 && (
               <svg
                 className="traced"
                 viewBox={`0 0 ${size.w} ${size.h}`}
@@ -254,20 +250,26 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
                 )}
               </svg>
             )}
-            {(!spec || (isBusy && !shapes.length)) && <p className="hint working">{t('Menghitung…')}</p>}
+            {(!spec || (isBusy && (step === 2 || !shapes.length))) && (
+              <p className="hint working">{t('Menghitung…')}</p>
+            )}
           </div>
           <div className="settings">
-            {spec && !isColoring && (
-              <Straighten spec={spec} unit={unit} isFine={isFrameFine} onChange={change}>
-                <button
-                  type="button"
-                  onClick={() => change({ frame: wholeFrame(photo!.width, photo!.height) }, 'whole')}
-                >
+            {spec?.edited && (
+              <p className="hint edited">
+                {t(
+                  'Bentuknya sudah kamu rapikan. Kalau setelan di sini diubah, semua bentuk dibuat ulang. Urungkan mengembalikannya.',
+                )}
+              </p>
+            )}
+            {spec && step === 0 && (
+              <Straighten spec={spec} unit={unit} isFine={isFrameFine} onChange={set}>
+                <button type="button" onClick={() => set({ frame: wholeFrame(photo!.width, photo!.height) })}>
                   {t('Pakai seluruh foto')}
                 </button>
               </Straighten>
             )}
-            {spec && isColoring && (
+            {spec && step === 1 && (
               <Colors
                 spec={spec}
                 unit={unit}
@@ -275,44 +277,98 @@ export function TraceRoom({ data, unit, onCancel, onDone, onError }: TraceRoomPr
                 isEven={spec.isEven ?? isPaper}
                 veil={veil}
                 onVeil={setVeil}
-                onChange={change}
+                onChange={set}
               />
             )}
           </div>
-          <footer>
-            {isColoring ? (
-              <>
-                <button type="button" onClick={() => setIsColoring(false)}>
-                  <ArrowLeft size={17} aria-hidden="true" />
-                  {t('Kembali')}
-                </button>
-                <p className="hint" aria-live="polite">
-                  {isBusy
-                    ? t('Menghitung…')
-                    : shapes.length
-                      ? t('Bentuk yang terbaca: {n}.', { n: shapes.length })
-                      : t('Tidak ada bentuk yang terbaca. Tambah jumlah warna atau ikutkan warna lain.')}
-                </p>
-                <button type="button" className="strong" disabled={isBusy || !shapes.length} onClick={finish}>
-                  <Check size={17} aria-hidden="true" />
-                  {t('Masukkan ke desain')}
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="strong"
-                disabled={!isFrameFine}
-                onClick={() => setIsColoring(true)}
-              >
-                {t('Lanjut')}
+        </>
+      )}
+      <footer>
+        {step > 0 && (
+          <div className={step === 1 ? 'grid' : undefined}>
+            <button type="button" onClick={() => setStep(step - 1)}>
+              <ArrowLeft size={17} aria-hidden="true" />
+              {t('Kembali')}
+            </button>
+            {step === 1 && (
+              <button type="button" disabled={isBusy || !shapes.length} onClick={() => setStep(2)}>
+                {t('Rapikan')}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
             )}
-          </footer>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          </div>
+        )}
+        {step > 0 ? (
+          <>
+            <p className="hint" aria-live="polite">
+              {isBusy
+                ? t('Menghitung…')
+                : shapes.length
+                  ? t('Jumlah bentuk: {n}.', { n: shapes.length })
+                  : spec?.edited
+                    ? t('Tidak ada bentuk lagi.')
+                    : t('Tidak ada bentuk yang terbaca. Tambah jumlah warna atau ikutkan warna lain.')}
+            </p>
+            <button type="button" className="strong" disabled={isBusy || !shapes.length} onClick={finish}>
+              <Check size={17} aria-hidden="true" />
+              {t('Masukkan ke desain')}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="strong" disabled={!isFrameFine} onClick={() => setStep(1)}>
+            {t('Lanjut')}
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        )}
+      </footer>
+    </Room>
+  );
+}
+
+interface EditRoomProps {
+  drawing: Drawing;
+  onCancel: () => void;
+  onDone: (drawing: Drawing) => void;
+}
+
+/** For what was traced before. Its photo and colors are settled, so there are only the shapes. */
+export function EditRoom({ drawing, onCancel, onDone }: EditRoomProps) {
+  const [history, setHistory] = useState(() => start(drawing.shapes));
+  const shapes = history.present;
+  const photoUrl = useMemo(() => `data:image/webp;base64,${toBase64(drawing.photo)}`, [drawing]);
+  return (
+    <Room
+      title={t('Edit titik')}
+      history={history}
+      onStep={(update) => setHistory((h) => update(h))}
+      hasWork={history.past.length > 0}
+      onCancel={onCancel}
+    >
+      <ShapeEditor
+        shapes={shapes}
+        width={drawing.width}
+        height={drawing.height}
+        photoUrl={photoUrl}
+        onChange={(next, key) => {
+          const at = Date.now();
+          setHistory((h) => commit(h, next, key, at));
+        }}
+      />
+      <footer>
+        <p className="hint" aria-live="polite">
+          {shapes.length ? t('Jumlah bentuk: {n}.', { n: shapes.length }) : t('Tidak ada bentuk lagi.')}
+        </p>
+        <button
+          type="button"
+          className="strong"
+          disabled={!shapes.length || !history.past.length}
+          onClick={() => onDone({ ...drawing, shapes })}
+        >
+          <Check size={17} aria-hidden="true" />
+          {t('Simpan perubahan')}
+        </button>
+      </footer>
+    </Room>
   );
 }
 
