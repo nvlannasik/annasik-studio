@@ -45,6 +45,7 @@ async function openEditor(page: Page, photo: Awaited<ReturnType<typeof signPhoto
   await button(page, 'Lanjut').click();
   await expect(button(page, 'Rapikan')).toBeEnabled(LONG);
   await button(page, 'Rapikan').click();
+  await expect(shapes(page).first()).toBeVisible();
 }
 const tool = (page: Page, name: 'Pilih' | 'Titik' | 'Pena') =>
   page.getByRole('radiogroup', { name: 'Alat' }).getByRole('radio', { name, exact: true }).check();
