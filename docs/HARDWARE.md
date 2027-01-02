@@ -20,13 +20,19 @@ Pelat belakang: "Cutting Plotter", Type 721, 85-264 V, 1 A. Stiker di mesin: **J
 - Pulpen bisa dipasang di tempat pisau dan menggambar dari app.
 - Lembar yang tidak dipindah: digambar pulpen, pulpen diganti pisau, lalu dipotong setelah letaknya dicatat ulang ("Lembar tidak dipindah"). Menurut Noval hasilnya presisi (dicatat 26 Des 2026). Angka selisihnya tidak dicatat.
 
-### Selisih bidik ujung pisau (1 Jan 2027)
+### Selisih bidik ujung pisau (1 dan 2 Jan 2027)
 Lembar digambar pulpen, lalu dipotong pisau. Selisihnya diukur dari foto Noval, jadi ketelitiannya sekitar 0,1 mm.
-- **Ujung pisau yang tampak tepat di tanda + sebenarnya sekitar 1,2 mm di kanannya.** Ujungnya menggantung di atas bahan, jadi letaknya tergantung arah mata. Dengan satu tanda saja ("Lembar tidak dipindah"), kesembilan stiker kartu bergeser 1 sampai 1,4 mm ke kanan. Di arah gulungan selisihnya hampir 0.
+- **Lembar pertama bergeser 1 sampai 1,4 mm ke kanan**, di kesembilan stiker kartu, dengan satu tanda saja ("Lembar tidak dipindah"). Di arah gulungan selisihnya hampir 0. Dugaannya: ujung pisau menggantung di atas bahan, jadi letak yang tampak tergantung arah mata. Selisih itu tidak selalu ada (lihat lembar ketiga).
 - **Tiga tanda tidak menghilangkan selisih ini**, karena ketiganya meleset sama jauh. Ukuran dan kemiringannya tetap terbaca benar.
 - App bisa mengukurnya tanpa laser: "Potong tanda + kecil", geser sampai ujung pisau tampak tepat di tengahnya, lalu "Simpan letak laser". Alat yang terpasang harus pisau. Saat diukur dengan pulpen, koreksinya berlebihan: lembar uji berikutnya meleset 0,6 sampai 0,85 mm ke kiri dan 0,2 mm ke depan.
-- **Pengukuran ulang dengan pisau belum terbukti.** Angka yang tersimpan ternyata 0 cm (dibaca Noval, 2 Jan 2027), bukan sekitar 0,12 cm seperti perkiraan dari lembar pertama. Belum diketahui apakah ujung pisaunya memang tampak tepat, atau angkanya disimpan sebelum digeser. Ukur lagi sebelum memotong lembar berikutnya.
-- Di kedua lembar, kotaknya tidak miring dan ukurannya sama dengan gambar pulpen, dari pojok ke pojok A4.
+- **Lembar ketiga pas tanpa koreksi (2 Jan 2027).** Angka yang tersimpan 0 cm. Ujung pisau dibidik ke tanda 1, lalu "Potong tanda + kecil" tepat di tempat itu: sayatannya menimpa tanda pulpen. Setelah ketiga tanda dicatat (ukuran 100%, miring 0°), garis potong pas dengan garis pulpen menurut Noval, dinilai dengan mata. Jadi bidikan yang tepat tidak butuh koreksi.
+- **Cara memeriksa bidikan tanpa menebak:** bidik tanda +, geser 1 cm ke kanan dan 1 cm ke bawah, "Mulai potong dari sini", lalu "Potong tanda + kecil". Jarak sayatan ke tanda + adalah selisihnya.
+- Di dua lembar pertama, kotaknya tidak miring dan ukurannya sama dengan gambar pulpen, dari pojok ke pojok A4.
+
+### Jiplakan dan urutan potong (dites Noval di stiker beralas, 2 Jan 2027)
+- **Garis hasil jiplakan halus di bahan.** Gambar contoh selebar 16 cm (cangkir dan tulisan) dijiplak dari foto buatan, digambar pulpen, lalu dipotong pisau. Lengkungan dan hurufnya halus menurut Noval.
+- **Bentuk yang sama besar dipotong menurut urutan objeknya.** Sembilan kotak 4 x 2,5 cm dipotong baris demi baris. Sebelum 2 Jan 2027 urutannya acak, karena luasnya berbeda sangat kecil akibat pembulatan.
+- Kotaknya terukur 4 x 2,5 cm.
 
 ### Batal dari app (26 Des 2026)
 - Pisau terangkat setelah batal dari app, menurut Noval.
@@ -140,7 +146,6 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 - Lapisan warna polyflex: apakah tumpukannya benar sekitar 1 mm di hasil potong, dan apakah 1 mm cukup untuk ketelitian heat press.
 - Apakah tombol Origin menggeser batas gerak mesin sendiri. Anggap tidak: batas ujung 69 cm harus dijaga app.
 - Apakah bahan benar bergeser di 1,5 cm terakhir lembaran.
-- Urutan potong bentuk yang sama besar. Sampai 1 Jan 2027 urutannya acak, karena luasnya berbeda sangat kecil akibat pembulatan. Sejak 2 Jan 2027 mengikuti urutan objek, jadi lembar stiker kartu mestinya dipotong baris demi baris. Lolos tes otomatis dan golden file tidak berubah, tetapi belum dites di mesin.
 - Ujung kiri dan kanan roller. Dari foto, tekstur di kanan masih ada sampai sekitar 10,5 cm. Saran klip di app menganggap roller ada di seluruh jangkauan pisau.
 - Apakah `IN;` mengubah titik nol. v1 menghindarinya dengan mengirim `IN;` hanya sekali per koneksi.
 - Memotong dari kartu SD tanpa komputer. Menunya ada, tetapi slot dan jenis berkasnya belum diketahui.

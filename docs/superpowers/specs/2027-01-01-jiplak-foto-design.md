@@ -90,3 +90,5 @@ Tiap tahap bisa dipakai sendiri, dan ditunjukkan dulu sebelum lanjut.
 - Font pada tulisan yang kecil dan buram: garisnya menebal di foto, jadi font yang lebih tebal bisa berada di urutan pertama.
 
 Sudah terbukti 1 Jan 2027: mencocokkan 540 font di Chrome butuh 5 sampai 10 detik di Mac Apple Silicon.
+
+Sudah terbukti 2 Jan 2027: jiplakan satu warna selebar 16 cm terpotong halus di stiker beralas.
