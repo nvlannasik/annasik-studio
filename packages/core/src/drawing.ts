@@ -59,6 +59,6 @@ export function encodeDrawing(marks: Point[], art: Path[], cut: Path[], o: JobOp
   checkOnSheet(bounds(lines), o);
   return encode(
     inMachine(lines, o).map(({ pts }) => pts),
-    o,
+    { ...o, direct: !!o.sheet?.matrix },
   );
 }

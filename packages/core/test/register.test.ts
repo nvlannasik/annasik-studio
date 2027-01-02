@@ -142,8 +142,9 @@ describe('cutting a printed sheet', () => {
     const sheet = { ...options.sheet!, matrix };
     const here = cutPoints({ ...options, sheet });
     const there = cutPoints({ ...options, sheet, origin: [30, 20] });
-    expect(there.slice(1, -1)).toEqual(here.slice(1, -1));
-    expect(there[0]).toEqual([30, 20]);
+    // Straight to the first shape: the corner of the sheet is not where the blade is.
+    expect(there.slice(0, -1)).toEqual(here.slice(0, -1));
+    expect(there[0]).not.toEqual([30, 20]);
     expect(there.at(-1)).toEqual([30, 20]);
   });
   test('the frame goes around the printed design', () => {

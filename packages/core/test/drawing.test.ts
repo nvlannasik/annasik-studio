@@ -93,7 +93,9 @@ test('a used sheet is drawn on where it lies, and nothing is drawn beside it', (
   const art = [line([20, 20], [60, 20])];
   // From the origin, as long as nobody knows better.
   expect(toPlt(encodeDrawing([], art, [], options()))).toBe('IN;PU100,300;PU300,500;PD300,900;PU;PU100,300;');
-  expect(toPlt(encodeDrawing([], art, [], options([1, 0, 0, 1, 40, 25])))).toContain('PU450,600;PD450,1000;');
+  expect(toPlt(encodeDrawing([], art, [], options([1, 0, 0, 1, 40, 25])))).toBe(
+    'IN;PU450,600;PD450,1000;PU;PU100,300;',
+  );
   for (const beside of [line([20, 20], [101, 20]), line([20, 20], [20, 101]), line([-1, 20], [20, 20])])
     expect(() => encodeDrawing([], [beside], [], options([1, 0, 0, 1, 40, 25]))).toThrow(EncodeError);
 });

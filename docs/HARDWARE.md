@@ -140,6 +140,7 @@ Mesinnya bukan mesin ini, jadi isinya petunjuk:
 
 ## Belum terbukti (tanyakan atau tes)
 - Kecepatan sebenarnya untuk angka panel selain 20 dan 57.
+- Potong setelah tanda dicatat, tanpa ke pojok lembar dulu. Sejak 2 Jan 2027 pisau langsung dari tanda terakhir ke bentuk pertama. Sebelumnya app mengirimnya ke pojok lembar dulu, yang oleh Noval terlihat seperti pulang ke titik nol. Koordinat garis potongnya sama; yang perlu dilihat di mesin: gerakan awalnya, dan bentuk pertama tetap pas.
 - Setelan v1 yang akhirnya dipakai saat berhasil (HPGL atau DMPL, sinyal aktivasi CDC menyala atau tidak). Diasumsikan bawaan.
 - Nomor endpoint USB. App menampilkannya saat terhubung. Kelas antarmukanya sudah terbukti.
 - Mengirim ke mesin dari Raspberry Pi lewat `/dev/usb/lp0`, dan apakah sambungan USB-nya stabil selama satu potongan penuh.

@@ -25,6 +25,8 @@ export interface EncodeOptions {
   origin: Point;
   control?: Control | undefined;
   penUp?: boolean | undefined;
+  /** Goes to the first shape at once, when the blade does not wait at `origin`. It still ends there. */
+  direct?: boolean | undefined;
 }
 export interface Command {
   text: string;
@@ -118,7 +120,7 @@ export function encode(toolpaths: Point[][], o: EncodeOptions): Command[] {
     last = to;
   };
 
-  move('U', start);
+  if (!o.direct) move('U', start);
   for (const path of toolpaths) {
     path.forEach((point, i) => {
       const to = map(point);

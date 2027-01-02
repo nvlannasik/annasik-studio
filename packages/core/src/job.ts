@@ -3,7 +3,7 @@ import { type Command, EncodeError, type EncodeOptions, encode } from './hpgl';
 import { copyPlaces, type LayoutItem, type LayoutOptions, layout } from './layout';
 import { toolpath } from './toolpath';
 
-export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp'> {
+export interface JobOptions extends LayoutOptions, Omit<EncodeOptions, 'penUp' | 'direct'> {
   /** Drag knife offset in mm; 0 for a pen. */
   offset: number;
   /** How far closed shapes are cut past their start, in mm. */
@@ -91,7 +91,7 @@ export function buildJob(design: LayoutItem[], o: JobOptions): Job {
   };
   try {
     checkOnSheet(box, o);
-    job.commands = encode(toolpaths, o);
+    job.commands = encode(toolpaths, { ...o, direct: !!o.sheet?.matrix });
   } catch (e) {
     if (!(e instanceof EncodeError)) throw e;
     job.problem = e;

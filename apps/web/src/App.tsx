@@ -1075,7 +1075,7 @@ export function App() {
   }
   /** For shapes that are not part of the job, which the encoder may still refuse. */
   function sendShapes(title: string, shapes: Point[][], done: string, penUp = false, from = machine.origin) {
-    const options: EncodeOptions = { ...toJobOptions(settings, design, from), penUp };
+    const options: EncodeOptions = { ...toJobOptions(settings, design, from), penUp, direct: !!matrix };
     try {
       return send(title, encode(shapes, options), done, null, from);
     } catch (e) {

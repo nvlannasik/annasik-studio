@@ -1827,7 +1827,8 @@ test('a printed sheet is cut after its three marks are recorded', async ({ page 
   await cut.click();
   await expect(page.getByRole('status')).toContainText('Semua data terkirim');
   // The mark is 8 mm from the corner, so the sheet starts 12 mm to the left and 2 mm further.
-  const moved = straight.replace('IN;', '').replace(/(P[UD])(\d+),(\d+);/g, (_, pen, along, across) => {
+  // Not by way of the corner of the sheet, which lies near the zero of the machine.
+  const moved = straight.replace('IN;PU0,0;', '').replace(/(P[UD])(\d+),(\d+);/g, (_, pen, along, across) => {
     return `${pen}${Number(along) + 80},${Number(across) + 480};`;
   });
   expect((await received(page)).slice(before)).toBe(moved);
@@ -1995,7 +1996,8 @@ test('the marks can be aimed at with the laser of the machine', async ({ page })
   const before = (await received(page)).length;
   await button(page, 'Potong sekarang').click();
   await expect(status).toContainText('Semua data terkirim');
-  const moved = straight.replace('IN;', '').replace(/(P[UD])(\d+),(\d+);/g, (_, pen, along, across) => {
+  // Not by way of the corner of the sheet, which lies near the zero of the machine.
+  const moved = straight.replace('IN;PU0,0;', '').replace(/(P[UD])(\d+),(\d+);/g, (_, pen, along, across) => {
     return `${pen}${Number(along) + 80},${Number(across) + 480};`;
   });
   expect((await received(page)).slice(before)).toBe(moved);
