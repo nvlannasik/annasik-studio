@@ -87,6 +87,13 @@ describe('sending a job', () => {
     expect(session.state).toMatchObject({ origin: [30, 40], head: [30, 40], busy: false });
   });
 
+  test('can end elsewhere, and then the start of the cut stays', async () => {
+    const { session } = setup();
+    await session.jog([30, 40], machine);
+    await session.send(commands('PU1,1;'), pacing, undefined, [30, 40]);
+    expect(session.state).toMatchObject({ origin: [0, 0], head: [30, 40], busy: false });
+  });
+
   test('moves the start of the cut past what was cut', async () => {
     const { link, session } = setup();
     await session.jog([30, 40], machine);

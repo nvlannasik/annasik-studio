@@ -36,9 +36,6 @@ export function dash(line: Point[]): Point[][] {
   return dashes.filter((points) => points.length > 1);
 }
 
-/** From where the cut starts to the middle of the cross that a laser is measured with. */
-export const LASER_CROSS: Point = [10, 10];
-
 /** What a pen draws on a sheet in place of a printer: the marks, the art, and dashes where it will be cut. */
 export function penDrawing(marks: Point[], art: Path[], cut: Path[]): Point[][] {
   // A pen draws where it is, so there is no offset to make up for.

@@ -60,6 +60,13 @@ export function LaserPanel({
               'Kalau mesinmu punya laser, tanda + di lembar cetak bisa dibidik dengan titik merahnya. Ukur dulu jaraknya dari pisau: pasang bahan bekas, lalu potong satu tanda +. Ukur lagi setelah pisau dilepas.',
             )}
       </p>
+      {!isCut && (
+        <p className="hint">
+          {t(
+            'Tanda + dipotong tepat di posisi pisau sekarang. Jadi bidikan dengan ujung pisau juga bisa diperiksa: bidik tanda + di lembar, potong, lalu lihat apakah keduanya berimpit.',
+          )}
+        </p>
+      )}
       {isCut && (
         <button type="button" className="strong" disabled={!canSave} onClick={onSave}>
           <Crosshair size={17} aria-hidden="true" />

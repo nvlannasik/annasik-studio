@@ -274,11 +274,15 @@ This was not tested with a real printer yet. Start with one sheet.
 
 Some machines have a laser beside the blade. Its red dot is easier to put on a mark than the tip of the blade. The app only has to know how far the two are apart. Measure that once, at **Laser dot** in the **Machine** tab:
 
-1. Load scrap material with the blade in the holder, and click **Cut a small +**.
+1. Load scrap material with the blade in the holder. Move the blade over it, at least 1 cm from the corner, and click **Cut a small +**. It is cut exactly where the blade is.
 2. Turn on the laser. On a Jinka Pro 721, press Setup until the Laser menu, then V+. It stays on when you leave the menu. V- turns it off. Do not look straight into it.
 3. Move until the red dot is exactly in the middle of the +, with the smallest step at the end. Click **Save laser position**.
 
 From then on **Aim at the marks with the red dot** is on: put the dot on each mark instead of the blade, and the app adds the distance by itself. **Trace border** still follows the blade, so watch its tip there. Measure again after the blade was taken out of the holder. The machine does not look for the marks by itself.
+
+### Check how well you aim
+
+The tip of the blade hangs a little above the sheet, so where it seems to be depends on where you look from. To see how far you are off, aim at a + on the sheet as you always do and click **Cut a small +** in the **Machine** tab. When the cut lies on the +, your aim is right. Then aim at all three marks from that same place.
 
 ### With a pen instead of a printer
 

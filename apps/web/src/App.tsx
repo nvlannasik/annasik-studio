@@ -13,9 +13,9 @@ import {
   encodeDrawing,
   extent,
   footprint,
-  LASER_CROSS,
   laserOffset,
   liftBlade,
+  MARK_ARM_MM,
   MAX_FEED_MM,
   MAX_TOOL_MM,
   type Matrix,
@@ -429,8 +429,8 @@ export function App() {
   const [matrix, setMatrix] = useState<Matrix>();
   /** How it lay before another tool was put in. Still true if nobody moved it. */
   const [lastMatrix, setLastMatrix] = useState<Matrix>();
-  /** The cross that was just cut to measure the laser, and where the blade went after it. */
-  const [cross, setCross] = useState<{ at: Point; from: Point }>();
+  /** The middle of the cross that was just cut, where the blade was. */
+  const [cross, setCross] = useState<Point>();
   /** From the blade to what the marks are aimed at with: the dot of the laser, or the blade itself. */
   const aim: Point = (settings.laserOn && settings.laser) || [0, 0];
   const forgetMarks = () => {
@@ -830,10 +830,20 @@ export function App() {
     session.setOrigin([Math.max(0, found[4]), Math.max(0, found[5])]);
   }
   const lookAtBlade = aim[0] || aim[1] ? [t('Lihat ujung pisau, bukan titik merah.')] : [];
+  /** How the sheet lay when that was last known. */
+  const before: Matrix = lastMatrix ?? [1, 0, 0, 1, 0, 0];
   function recordMark() {
     const next: Point[] = [...found, [machine.head[0] + aim[0], machine.head[1] + aim[1]]];
     if (next.length < 3) {
       setFound(next);
+      if (next.length === 1) {
+        // The sheet is drawn where this mark says that it lies.
+        const [x, y] = placeOn(before, marks[0]!);
+        session.setOrigin([
+          Math.max(0, before[4] + next[0]![0] - x),
+          Math.max(0, before[5] + next[0]![1] - y),
+        ]);
+      }
       return say(
         t('Tanda {n} dicatat. Lanjut ke tanda {place}.', {
           n: next.length,
@@ -899,7 +909,6 @@ export function App() {
   function goToMark() {
     const [first, next] = [marks[0], marks[found.length]];
     if (!first || !next) return;
-    const before: Matrix = lastMatrix ?? [1, 0, 0, 1, 0, 0];
     const [x, y] = placeOn(before, next);
     // From the first mark on, that one tells where the sheet is.
     const from = placeOn(before, first);
@@ -969,13 +978,20 @@ export function App() {
     say(t('Koneksi diputus.'));
   }
 
-  async function send(title: string, commands: Command[], done: string, design: typeof cut = null) {
+  /** `end` is where the blade is left, when that is not at the start of the cut. */
+  async function send(
+    title: string,
+    commands: Command[],
+    done: string,
+    design: typeof cut = null,
+    end?: Point,
+  ) {
     const since = performance.now();
     const running = { ratio: 0, left: null, isSent: false, isStalled: false, took: 0 };
     setRun({ title, job: design && job, phase: 'running', ...running });
     setCut(null);
     say(t('Mengirim ke mesin.'));
-    const result = await session.send(commands, pacing, liftBlade(toMachine(settings)));
+    const result = await session.send(commands, pacing, liftBlade(toMachine(settings)), end);
     // Without its cable the machine was not stopped by the user.
     const isUnplugged = settings.link !== 'simulator' && device.current === null;
     if (result === 'sent' && pacing.enabled)
@@ -1058,28 +1074,34 @@ export function App() {
     );
   }
   /** For shapes that are not part of the job, which the encoder may still refuse. */
-  function sendShapes(title: string, shapes: Point[][], done: string, penUp = false) {
-    const options: EncodeOptions = { ...toJobOptions(settings, design, machine.origin), penUp };
+  function sendShapes(title: string, shapes: Point[][], done: string, penUp = false, from = machine.origin) {
+    const options: EncodeOptions = { ...toJobOptions(settings, design, from), penUp };
     try {
-      return send(title, encode(shapes, options), done);
+      return send(title, encode(shapes, options), done, null, from);
     } catch (e) {
       if (!(e instanceof EncodeError)) throw e;
       say(explainProblem(e, unit, limits), true);
     }
   }
+  /** Where the blade is and not at the start of the cut, which is where the sheet is drawn. */
   async function cutCross() {
-    const { origin } = machine;
+    const { head } = machine;
     setCross(undefined);
+    if (Math.min(...head) < MARK_ARM_MM)
+      return say(t('Geser pisau minimal 1 cm ke kiri dan ke atas dulu, supaya tanda + muat.'), true);
     const result = await sendShapes(
       t('Sedang memotong tanda +'),
-      penDrawing([LASER_CROSS], [], []),
-      t('Nyalakan laser, geser titiknya ke tengah tanda + tadi, lalu klik Simpan letak laser.'),
+      penDrawing([[0, 0]], [], []),
+      t(
+        'Tanda + dipotong di posisi pisau. Untuk mengukur laser, geser titik merahnya ke tengah tanda itu, lalu klik Simpan letak laser.',
+      ),
+      false,
+      head,
     );
-    if (result === 'sent')
-      setCross({ at: [origin[0] + LASER_CROSS[0], origin[1] + LASER_CROSS[1]], from: origin });
+    if (result === 'sent') setCross(head);
   }
   function saveLaser() {
-    const laser = cross && laserOffset(cross.at, machine.head);
+    const laser = cross && laserOffset(cross, machine.head);
     if (!laser)
       return say(t('Terlalu jauh dari tanda + tadi. Tepatkan titik merahnya di tanda itu dulu.'), true);
     changeSettings({ laser, laserOn: true });
@@ -1659,7 +1681,7 @@ export function App() {
                     canCut={machine.connected && !machine.busy && !machine.moving}
                     onCut={cutCross}
                     isCut={!!cross}
-                    canSave={!!cross && !machine.moving && dist(cross.from, machine.head) > 0}
+                    canSave={!!cross && !machine.moving && dist(cross, machine.head) > 0}
                     onSave={saveLaser}
                   />
                 }

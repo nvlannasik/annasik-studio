@@ -26,7 +26,7 @@ Lembar digambar pulpen, lalu dipotong pisau. Selisihnya diukur dari foto Noval, 
 - **Tiga tanda tidak menghilangkan selisih ini**, karena ketiganya meleset sama jauh. Ukuran dan kemiringannya tetap terbaca benar.
 - App bisa mengukurnya tanpa laser: "Potong tanda + kecil", geser sampai ujung pisau tampak tepat di tengahnya, lalu "Simpan letak laser". Alat yang terpasang harus pisau. Saat diukur dengan pulpen, koreksinya berlebihan: lembar uji berikutnya meleset 0,6 sampai 0,85 mm ke kiri dan 0,2 mm ke depan.
 - **Lembar ketiga pas tanpa koreksi (2 Jan 2027).** Angka yang tersimpan 0 cm. Ujung pisau dibidik ke tanda 1, lalu "Potong tanda + kecil" tepat di tempat itu: sayatannya menimpa tanda pulpen. Setelah ketiga tanda dicatat (ukuran 100%, miring 0°), garis potong pas dengan garis pulpen menurut Noval, dinilai dengan mata. Jadi bidikan yang tepat tidak butuh koreksi.
-- **Cara memeriksa bidikan tanpa menebak:** bidik tanda +, geser 1 cm ke kanan dan 1 cm ke bawah, "Mulai potong dari sini", lalu "Potong tanda + kecil". Jarak sayatan ke tanda + adalah selisihnya.
+- **Cara memeriksa bidikan tanpa menebak:** bidik tanda +, lalu "Potong tanda + kecil". Jarak sayatan ke tanda + adalah selisihnya. Sejak 2 Jan 2027 tanda itu dipotong tepat di posisi pisau. Waktu dites, tanda itu masih dipotong 1 cm dari awal potong, jadi pisaunya digeser dulu. Cara yang baru belum dites di mesin.
 - Di dua lembar pertama, kotaknya tidak miring dan ukurannya sama dengan gambar pulpen, dari pojok ke pojok A4.
 
 ### Jiplakan dan urutan potong (dites Noval di stiker beralas, 2 Jan 2027)

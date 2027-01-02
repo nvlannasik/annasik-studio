@@ -104,8 +104,16 @@ export class MachineSession {
     this.set({ head: [0, 0], origin: [0, 0] });
   }
 
-  /** Ends when the blade is thought to be done, or without pacing when everything was sent. `lift` is for a stop. */
-  async send(commands: Command[], pacing: Pacing, lift?: Command): Promise<SendResult> {
+  /**
+   * Ends when the blade is thought to be done, or without pacing when everything was sent. `lift` is for a stop, and
+   * `end` is where the commands leave the blade.
+   */
+  async send(
+    commands: Command[],
+    pacing: Pacing,
+    lift?: Command,
+    end: Point = this.state.origin,
+  ): Promise<SendResult> {
     const link = this.link;
     if (!link || this.state.busy || this.state.moving || !commands.length) return 'refused';
     const speed = Math.max(5, pacing.speed);
@@ -195,7 +203,7 @@ export class MachineSession {
       // Not after an unplugged cable: then there is no machine to lift anything.
       if (lift && this.link === link) await this.finish(link, lift, writing);
     }
-    if (result === 'sent') this.set({ head: this.state.origin });
+    if (result === 'sent') this.set({ head: end });
     else await this.closeAfterError(link);
     this.set({ busy: false });
     return result;

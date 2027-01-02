@@ -496,8 +496,12 @@ export const en = {
   'Potong tanda + kecil': 'Cut a small +',
   'Simpan letak laser': 'Save laser position',
   'Sedang memotong tanda +': 'Cutting the +',
-  'Nyalakan laser, geser titiknya ke tengah tanda + tadi, lalu klik Simpan letak laser.':
-    'Turn on the laser, move its dot to the middle of that +, then click Save laser position.',
+  'Tanda + dipotong tepat di posisi pisau sekarang. Jadi bidikan dengan ujung pisau juga bisa diperiksa: bidik tanda + di lembar, potong, lalu lihat apakah keduanya berimpit.':
+    'The + is cut exactly where the blade is now. So you can also check how well you aim with the tip of the blade: aim at a + on the sheet, cut, and see whether the two lie on each other.',
+  'Geser pisau minimal 1 cm ke kiri dan ke atas dulu, supaya tanda + muat.':
+    'First move the blade at least 1 cm to the left and up, so that the + fits.',
+  'Tanda + dipotong di posisi pisau. Untuk mengukur laser, geser titik merahnya ke tengah tanda itu, lalu klik Simpan letak laser.':
+    'The + was cut where the blade is. To measure the laser, move its red dot to the middle of that +, then click Save laser position.',
   'Terlalu jauh dari tanda + tadi. Tepatkan titik merahnya di tanda itu dulu.':
     'Too far from that +. Put the red dot exactly on it first.',
   'Letak laser disimpan. Sekarang tanda + bisa dibidik dengan titik merah.':

@@ -1936,6 +1936,8 @@ async function recordMarks(page: Page) {
   await button(page, 'Geser ke kiri').click();
   await button(page, 'Geser ke atas').click();
   await button(page, 'Catat tanda 1').click();
+  // From here on the sheet is drawn where it lies.
+  await expect(page.getByText('1,2 × 0,2 cm')).toBeVisible();
   for (const n of [2, 3]) {
     await button(page, `Geser ke tanda ${n}`).click();
     await button(page, `Catat tanda ${n}`).click();
@@ -1954,14 +1956,24 @@ test('the marks can be aimed at with the laser of the machine', async ({ page })
   await expect(cross).toBeDisabled();
   await connect(page);
   await expect(aim).toHaveCount(0);
+  // At the very corner half of it would be beside the machine.
   await cross.click();
-  await expect(status).toContainText('Nyalakan laser');
-  // A cross of 6 mm, with its middle 10 mm from the start.
-  expect(await received(page)).toBe('IN;PU0,0;PU400,280;PD400,520;PU;PU280,400;PD520,400;PU;PU0,0;');
+  await expect(status).toContainText('Geser pisau minimal 1 cm ke kiri dan ke atas dulu');
+  expect(await received(page)).toBe('');
+  await page.getByLabel('Langkah geser').selectOption('1 cm');
+  for (const name of ['kiri', 'atas']) await button(page, `Geser ke ${name}`).click();
+  const moves = (await received(page)).length;
+  await cross.click();
+  await expect(status).toContainText('Tanda + dipotong di posisi pisau');
+  // A cross of 6 mm with its middle where the blade is, which comes back there. The sheet stays where it is drawn.
+  expect((await received(page)).slice(moves)).toBe(
+    'PU400,400;PU400,280;PD400,520;PU;PU280,400;PD520,400;PU;PU400,400;',
+  );
+  await expect(page.getByText('1 × 1 cm')).toBeVisible();
+  await expect(page.getByText('0 × 0 cm')).toBeVisible();
   // The blade is still where the machine left it, so nobody has aimed yet.
   await expect(save).toBeDisabled();
-  await page.getByLabel('Langkah geser').selectOption('1 cm');
-  for (const name of ['kiri', 'kiri', 'atas', 'atas']) await button(page, `Geser ke ${name}`).click();
+  for (const name of ['kiri', 'atas']) await button(page, `Geser ke ${name}`).click();
   await save.click();
   await expect(page.getByText('1 cm di kanan dan 1 cm di depan pisau')).toBeVisible();
   await expect(aim).toBeChecked();
