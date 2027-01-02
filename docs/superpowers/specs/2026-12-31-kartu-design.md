@@ -109,7 +109,7 @@ Panduan itu tidak menyebut ukuran kertas yang dipilih untuk dua kartu, cara dua 
 - Apakah dua halaman seukuran kartu mengisi slot 1 dan 2 dalam satu kali masuk, dan apakah halaman berikutnya meminta baki diisi lagi. Kalau driver meminta satu halaman berisi dua kartu, app butuh susunan "2 kartu per baki" dengan ukuran baki yang diukur dulu.
 - Apakah kertas stiker A4 masuk dengan lancar.
 - Apakah kartu e-money yang dibeli Noval menerima tinta inkjet.
-- Apakah stiker 0,5 mm lebih kecil cukup rapi, dan apakah kartunya masih terbaca setelah ditempeli.
+- Terbukti 2 Jan 2027, menurut Noval: stiker 0,5 mm lebih kecil rapi di kartu, dan kartunya masih terbaca setelah ditempeli. Stikernya belum dari printer.
 
 ## Tes
 - `core`: kolom diganti, juga yang kosong dan yang tidak dikenal; CSV dengan koma dan baris baru di dalam sel; pencocokan foto; nomor urut; teks mengecil dengan tepi yang tetap; susunan stiker tidak menyentuh tanda, tidak bertumpuk, dan tidak keluar lembar.

@@ -367,7 +367,7 @@ For cards that do not take ink, such as an ordinary e-money card. The cards are 
 
 **Smaller than the card** is how far the sticker stays inside the edge of the card on every side, 0.5 mm unless you change it. **Bleed** is how far the print goes past the cut line. The blade settings are those of **Printed stickers** in the **Machine** tab, and other materials keep theirs.
 
-A sticker makes the card thicker. That is fine for cards that are held against a reader, but not for machines that take the card in. Do not cover the number of the card. Try one card first: whether 0.5 mm is neat enough, and whether a card still reads with a sticker on it, has not been tested yet.
+A sticker makes the card thicker. That is fine for cards that are held against a reader, but not for machines that take the card in. Do not cover the number of the card. One e-money card was tried with a plain sticker: 0.5 mm looked neat, and the card still read. Cards differ, so try one of yours first.
 
 ### Get the print in the right place
 

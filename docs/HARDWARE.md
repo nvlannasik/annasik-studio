@@ -33,6 +33,7 @@ Lembar digambar pulpen, lalu dipotong pisau. Selisihnya diukur dari foto Noval, 
 - **Garis hasil jiplakan halus di bahan.** Gambar contoh selebar 16 cm (cangkir dan tulisan) dijiplak dari foto buatan, digambar pulpen, lalu dipotong pisau. Lengkungan dan hurufnya halus menurut Noval.
 - **Bentuk yang sama besar dipotong menurut urutan objeknya.** Sembilan kotak 4 x 2,5 cm dipotong baris demi baris. Sebelum 2 Jan 2027 urutannya acak, karena luasnya berbeda sangat kecil akibat pembulatan.
 - Kotaknya terukur 4 x 2,5 cm.
+- **Stiker di kartu e-money rapi dan kartunya masih terbaca** menurut Noval. Stikernya 53 x 84,6 mm, yaitu 0,5 mm lebih kecil dari kartu di tiap sisi. Stikernya polos, belum dari printer.
 
 ### Batal dari app (26 Des 2026)
 - Pisau terangkat setelah batal dari app, menurut Noval.
