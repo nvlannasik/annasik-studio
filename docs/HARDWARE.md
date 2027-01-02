@@ -25,7 +25,7 @@ Lembar digambar pulpen, lalu dipotong pisau. Selisihnya diukur dari foto Noval, 
 - **Ujung pisau yang tampak tepat di tanda + sebenarnya sekitar 1,2 mm di kanannya.** Ujungnya menggantung di atas bahan, jadi letaknya tergantung arah mata. Dengan satu tanda saja ("Lembar tidak dipindah"), kesembilan stiker kartu bergeser 1 sampai 1,4 mm ke kanan. Di arah gulungan selisihnya hampir 0.
 - **Tiga tanda tidak menghilangkan selisih ini**, karena ketiganya meleset sama jauh. Ukuran dan kemiringannya tetap terbaca benar.
 - App bisa mengukurnya tanpa laser: "Potong tanda + kecil", geser sampai ujung pisau tampak tepat di tengahnya, lalu "Simpan letak laser". Alat yang terpasang harus pisau. Saat diukur dengan pulpen, koreksinya berlebihan: lembar uji berikutnya meleset 0,6 sampai 0,85 mm ke kiri dan 0,2 mm ke depan.
-- Setelah diukur ulang dengan pisau, angkanya cocok dengan perkiraan menurut Noval. Lembar yang dipotong dengan angka baru itu belum ada.
+- **Pengukuran ulang dengan pisau belum terbukti.** Angka yang tersimpan ternyata 0 cm (dibaca Noval, 2 Jan 2027), bukan sekitar 0,12 cm seperti perkiraan dari lembar pertama. Belum diketahui apakah ujung pisaunya memang tampak tepat, atau angkanya disimpan sebelum digeser. Ukur lagi sebelum memotong lembar berikutnya.
 - Di kedua lembar, kotaknya tidak miring dan ukurannya sama dengan gambar pulpen, dari pojok ke pojok A4.
 
 ### Batal dari app (26 Des 2026)
